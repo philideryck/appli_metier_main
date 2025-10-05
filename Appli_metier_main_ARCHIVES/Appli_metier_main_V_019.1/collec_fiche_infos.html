@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NotesFlow - Système de notes simplifié</title>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:300,400,600,700&family=Poppins:400,500,600,700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    :root {
+      --primary: #007bff;
+      --primary-dark: #0056b3;
+      --secondary: #6c757d;
+      --success: #28a745;
+      --success-dark: #1e7e34;
+      --danger: #dc3545;
+      --warning: #ffc107;
+      --info: #17a2b8;
+      --gray-50: #f9fafb;
+      --gray-100: #f3f4f6;
+      --gray-200: #e5e7eb;
+      --gray-300: #d1d5db;
+      --gray-500: #6b7280;
+      --gray-600: #4b5563;
+      --gray-700: #374151;
+      --gray-800: #1f2937;
+    }
+    
+    body {
+      font-family: 'Open Sans', sans-serif;
+      background: var(--gray-50);
+      color: var(--gray-800);
+    }
+    
+    .app {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      padding: 20px 32px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+    
+    .header-content {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .header-content {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+    }
+    
+    .header-actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    
+    .header-btn {
+      padding: 8px 16px;
+      background: rgba(255, 255, 255, 0.2);
+      color: white;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 13px;
+    }
+    
+    .header-btn:hover {
+      background: rgba(255, 255, 255, 0.3);
+      transform: translateY(-1px);
+    }
+    
+    .logo {
+      font-size: 24px;
+      font-weight: 700;
+      font-family: 'Poppins', sans-serif;
+    }
+    
+    .header-stats {
+      display: flex;
+      gap: 24px;
+      font-size: 14px;
+    }
+    
+    .stat-badge {
+      background: rgba(255, 255, 255, 0.2);
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+    
+    /* Quick Capture */
+    .quick-bar {
+      background: white;
+      padding: 20px 32px;
+      border-bottom: 1px solid var(--gray-200);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    }
+    
+    .quick-input-group {
+      display: flex;
+      gap: 12px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    
+    .quick-input {
+      flex: 1;
+      padding: 14px 20px;
+      border: 2px solid var(--gray-200);
+      border-radius: 8px;
+      font-size: 15px;
+      transition: all 0.2s;
+    }
+    
+    .quick-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+    }
+    
+    .quick-btn {
+      padding: 14px 28px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .quick-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
+    }
+    
+    /* Main Layout */
+    .main-layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 0;
+    }
+    
+    /* Sidebar */
+    .sidebar {
+      background: white;
+      border-right: 1px solid var(--gray-200);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 2px 0 10px rgba(0, 0, 0, 0.05);
+    }
+    
+    .sidebar-header {
+      padding: 20px;
+      border-bottom: 1px solid var(--gray-200);
+      background: var(--gray-50);
+    }
+    
+    .sidebar-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--gray-700);
+      font-family: 'Poppins', sans-serif;
+    }
+    
+    .search-box {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--gray-200);
+    }
+    
+    .search-input {
+      width: 100%;
+      padding: 10px 14px;
+      border: 2px solid var(--gray-200);
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    
+    .search-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    
+    .tags-section {
+      padding: 20px;
+      border-bottom: 1px solid var(--gray-200);
+    }
+    
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--gray-500);
+      margin-bottom: 12px;
+      letter-spacing: 0.5px;
+    }
+    
+    .tag-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    
+    .tag-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: var(--gray-50);
+    }
+    
+    .tag-item:hover {
+      background: var(--gray-100);
+      transform: translateX(4px);
+    }
+    
+    .tag-item.active {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      font-weight: 600;
+    }
+    
+    .tag-name {
+      font-size: 14px;
+    }
+    
+    .tag-count {
+      background: rgba(0, 0, 0, 0.1);
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    
+    .notes-list {
+      padding: 16px;
+    }
+    
+    .note-item {
+      background: white;
+      border: 1px solid var(--gray-200);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      border-left: 4px solid transparent;
+    }
+    
+    .note-item:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      border-left-color: var(--primary);
+    }
+    
+    .note-item.selected {
+      background: linear-gradient(135deg, #e3f2fd, #f3e5f5);
+      border-left-color: var(--primary);
+      border-color: var(--primary);
+    }
+    
+    .note-title {
+      font-weight: 700;
+      color: var(--gray-800);
+      margin-bottom: 8px;
+      font-size: 15px;
+    }
+    
+    .note-preview {
+      font-size: 13px;
+      color: var(--gray-600);
+      line-height: 1.5;
+      margin-bottom: 8px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    
+    .note-tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    
+    .mini-tag {
+      background: var(--primary);
+      color: white;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    
+    .note-meta {
+      font-size: 12px;
+      color: var(--gray-500);
+    }
+    
+    /* Main Content */
+    .main-content {
+      background: var(--gray-50);
+      padding: 32px;
+    }
+    
+    .content-wrapper {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    
+    .detail-card {
+      background: white;
+      border-radius: 12px;
+      padding: 32px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      border: 1px solid var(--gray-200);
+    }
+    
+    .detail-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 24px;
+      padding-bottom: 24px;
+      border-bottom: 2px solid var(--gray-200);
+    }
+    
+    .detail-title-input {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--gray-800);
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 8px 0;
+      width: 100%;
+      font-family: 'Poppins', sans-serif;
+      transition: border-color 0.2s;
+    }
+    
+    .detail-title-input:focus {
+      outline: none;
+      border-bottom-color: var(--primary);
+    }
+    
+    .detail-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    
+    .btn {
+      padding: 10px 18px;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+    }
+    
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
+    }
+    
+    .btn-success {
+      background: linear-gradient(135deg, var(--success), var(--success-dark));
+      color: white;
+    }
+    
+    .btn-success:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
+    }
+    
+    .btn-danger {
+      background: var(--danger);
+      color: white;
+    }
+    
+    .btn-danger:hover {
+      background: #c82333;
+      transform: translateY(-2px);
+    }
+    
+    .detail-section {
+      margin-bottom: 24px;
+    }
+    
+    .section-header {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gray-700);
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    .detail-input,
+    .detail-textarea {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid var(--gray-200);
+      border-radius: 8px;
+      font-size: 15px;
+      font-family: inherit;
+      transition: all 0.2s;
+    }
+    
+    .detail-input:focus,
+    .detail-textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+    }
+    
+    .detail-textarea {
+      min-height: 200px;
+      resize: vertical;
+      line-height: 1.6;
+    }
+    
+    .tag-editor {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding: 12px;
+      background: var(--gray-50);
+      border-radius: 8px;
+      border: 2px solid var(--gray-200);
+    }
+    
+    .tag-badge {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      padding: 6px 12px;
+      border-radius: 16px;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .tag-remove {
+      background: none;
+      border: none;
+      color: white;
+      cursor: pointer;
+      font-size: 16px;
+      padding: 0;
+      opacity: 0.8;
+    }
+    
+    .tag-remove:hover {
+      opacity: 1;
+    }
+    
+    .tag-input-box {
+      flex: 1;
+      min-width: 120px;
+      background: white;
+      border: 1px solid var(--gray-300);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+    
+    .tag-input-box:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    
+    .empty-state {
+      text-align: center;
+      padding: 80px 40px;
+      color: var(--gray-500);
+    }
+    
+    .empty-icon {
+      font-size: 64px;
+      margin-bottom: 20px;
+      opacity: 0.5;
+    }
+    
+    .empty-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--gray-700);
+      margin-bottom: 12px;
+    }
+    
+    .empty-text {
+      font-size: 16px;
+      line-height: 1.6;
+    }
+    
+    .keyboard-hint {
+      display: inline-block;
+      background: var(--gray-200);
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 13px;
+      font-weight: 600;
+      margin: 0 4px;
+    }
+    
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    
+    ::-webkit-scrollbar-track {
+      background: var(--gray-100);
+    }
+    
+    ::-webkit-scrollbar-thumb {
+      background: var(--gray-300);
+      border-radius: 5px;
+    }
+    
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--gray-400);
+    }
+    
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .main-layout {
+        grid-template-columns: 280px 1fr;
+      }
+    }
+    
+    @media (max-width: 768px) {
+      .main-layout {
+        grid-template-columns: 1fr;
+      }
+      
+      .sidebar {
+        display: none;
+      }
+      
+      .header-stats {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+
+  <script>
+    const { useState, useEffect, useMemo, useRef } = React;
+    const h = React.createElement;
+
+    const uid = () => Date.now() + Math.random().toString(36).slice(2);
+    const now = () => new Date().toISOString();
+    const timeAgo = (iso) => {
+      const diff = Date.now() - new Date(iso).getTime();
+      const minutes = Math.floor(diff / 60000);
+      const hours = Math.floor(diff / 3600000);
+      const days = Math.floor(diff / 86400000);
+      if (days > 0) return `${days}j`;
+      if (hours > 0) return `${hours}h`;
+      if (minutes > 0) return `${minutes}min`;
+      return 'maintenant';
+    };
+
+    const LS_KEY = 'notesflow_simple';
+
+    function App() {
+      const [notes, setNotes] = useState([]);
+      const [selectedId, setSelectedId] = useState(null);
+      const [selectedTag, setSelectedTag] = useState('');
+      const [quickText, setQuickText] = useState('');
+      const [searchTerm, setSearchTerm] = useState('');
+      const quickInputRef = useRef(null);
+      const fileInputRef = useRef(null);
+
+      useEffect(() => {
+        const saved = localStorage.getItem(LS_KEY);
+        if (saved) {
+          try {
+            const parsed = JSON.parse(saved);
+            setNotes(Array.isArray(parsed) ? parsed : []);
+          } catch (e) {}
+        }
+      }, []);
+
+      useEffect(() => {
+        localStorage.setItem(LS_KEY, JSON.stringify(notes));
+      }, [notes]);
+
+      useEffect(() => {
+        const onKey = (e) => {
+          if (e.key === 'n' && (e.ctrlKey || e.metaKey)) {
+            e.preventDefault();
+            quickInputRef.current?.focus();
+          }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+      }, []);
+
+      const exportJSON = () => {
+        const dataStr = JSON.stringify(notes, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `notesflow-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+
+      const importJSON = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          try {
+            const imported = JSON.parse(event.target.result);
+            if (!Array.isArray(imported)) {
+              alert('Format JSON invalide : doit être un tableau de notes');
+              return;
+            }
+            
+            if (confirm(`Importer ${imported.length} note(s) ? Cela fusionnera avec vos notes existantes.`)) {
+              setNotes(prev => [...imported, ...prev]);
+            }
+          } catch (error) {
+            alert('Erreur lors de l\'importation : fichier JSON invalide');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      };
+
+      const allTags = useMemo(() => {
+        const counts = new Map();
+        notes.forEach(n => {
+          (n.tags || []).forEach(t => {
+            counts.set(t, (counts.get(t) || 0) + 1);
+          });
+        });
+        return Array.from(counts.entries())
+          .sort((a, b) => b[1] - a[1])
+          .map(([tag, count]) => ({ tag, count }));
+      }, [notes]);
+
+      const filtered = useMemo(() => {
+        let result = notes;
+        
+        if (selectedTag) {
+          result = result.filter(n => n.tags?.includes(selectedTag));
+        }
+        
+        if (searchTerm) {
+          const q = searchTerm.toLowerCase();
+          result = result.filter(n => 
+            n.title?.toLowerCase().includes(q) ||
+            n.content?.toLowerCase().includes(q) ||
+            n.tags?.some(t => t.toLowerCase().includes(q))
+          );
+        }
+        
+        return result.sort((a, b) => 
+          new Date(b.updatedAt) - new Date(a.updatedAt)
+        );
+      }, [notes, selectedTag, searchTerm]);
+
+      const selected = useMemo(() => {
+        return notes.find(n => n.id === selectedId) || null;
+      }, [notes, selectedId]);
+
+      const handleQuickCapture = () => {
+        if (!quickText.trim()) return;
+        
+        const newNote = {
+          id: uid(),
+          title: quickText.trim(),
+          content: '',
+          tags: [],
+          createdAt: now(),
+          updatedAt: now()
+        };
+        
+        setNotes(prev => [newNote, ...prev]);
+        setSelectedId(newNote.id);
+        setQuickText('');
+      };
+
+      const updateNote = (id, patch) => {
+        setNotes(prev => prev.map(n => 
+          n.id === id ? { ...n, ...patch, updatedAt: now() } : n
+        ));
+      };
+
+      const deleteNote = (id) => {
+        if (!confirm('Supprimer cette note ?')) return;
+        setNotes(prev => prev.filter(n => n.id !== id));
+        if (selectedId === id) setSelectedId(null);
+      };
+
+      const addTag = (noteId, tag) => {
+        const note = notes.find(n => n.id === noteId);
+        if (!note) return;
+        const tags = Array.from(new Set([...(note.tags || []), tag]));
+        updateNote(noteId, { tags });
+      };
+
+      const removeTag = (noteId, tag) => {
+        const note = notes.find(n => n.id === noteId);
+        if (!note) return;
+        const tags = (note.tags || []).filter(t => t !== tag);
+        updateNote(noteId, { tags });
+      };
+
+      return h('div', { className: 'app' },
+        h('div', { className: 'header' },
+          h('div', { className: 'header-content' },
+            h('div', { className: 'logo' }, '📝 NotesFlow'),
+            h('div', { className: 'header-stats' },
+              h('div', { className: 'stat-badge' }, `${notes.length} notes`),
+              h('div', { className: 'stat-badge' }, `${allTags.length} tags`)
+            )
+          )
+        ),
+
+        h('div', { className: 'quick-bar' },
+          h('div', { className: 'quick-input-group' },
+            h('input', {
+              ref: quickInputRef,
+              className: 'quick-input',
+              placeholder: '✨ Nouvelle note rapide... (Ctrl+N)',
+              value: quickText,
+              onChange: e => setQuickText(e.target.value),
+              onKeyDown: e => {
+                if (e.key === 'Enter') handleQuickCapture();
+              }
+            }),
+            h('button', {
+              className: 'quick-btn',
+              onClick: handleQuickCapture
+            }, '➕ Créer')
+          )
+        ),
+
+        h('div', { className: 'main-layout' },
+          h('div', { className: 'sidebar' },
+            h('div', { className: 'sidebar-header' },
+              h('div', { className: 'sidebar-title' }, '📂 Organisation')
+            ),
+
+            h('div', { className: 'search-box' },
+              h('input', {
+                className: 'search-input',
+                placeholder: '🔍 Rechercher...',
+                value: searchTerm,
+                onChange: e => setSearchTerm(e.target.value)
+              })
+            ),
+
+            h('div', { className: 'tags-section' },
+              h('div', { className: 'section-label' }, 'Tags'),
+              h('div', { className: 'tag-list' },
+                allTags.length === 0 
+                  ? h('div', { style: { padding: '12px', color: 'var(--gray-500)', fontSize: '13px' } }, 
+                      'Aucun tag'
+                    )
+                  : allTags.map(({ tag, count }) =>
+                      h('div', {
+                        key: tag,
+                        className: 'tag-item' + (selectedTag === tag ? ' active' : ''),
+                        onClick: () => setSelectedTag(selectedTag === tag ? '' : tag)
+                      },
+                        h('div', { className: 'tag-name' }, '#' + tag),
+                        h('div', { className: 'tag-count' }, count)
+                      )
+                    )
+              )
+            ),
+
+            h('div', { className: 'notes-list' },
+              filtered.length === 0
+                ? h('div', { style: { padding: '20px', textAlign: 'center', color: 'var(--gray-500)' } },
+                    'Aucune note'
+                  )
+                : filtered.map(note =>
+                    h('div', {
+                      key: note.id,
+                      className: 'note-item' + (note.id === selectedId ? ' selected' : ''),
+                      onClick: () => setSelectedId(note.id)
+                    },
+                      h('div', { className: 'note-title' }, note.title),
+                      note.content && h('div', { className: 'note-preview' }, note.content),
+                      note.tags?.length > 0 && h('div', { className: 'note-tags' },
+                        note.tags.slice(0, 3).map(t =>
+                          h('div', { key: t, className: 'mini-tag' }, '#' + t)
+                        )
+                      ),
+                      h('div', { className: 'note-meta' }, timeAgo(note.updatedAt))
+                    )
+                  )
+            )
+          ),
+
+          h('div', { className: 'main-content' },
+            h('div', { className: 'content-wrapper' },
+              !selected
+                ? h('div', { className: 'empty-state' },
+                    h('div', { className: 'empty-icon' }, '📝'),
+                    h('div', { className: 'empty-title' }, 'Bienvenue dans NotesFlow'),
+                    h('div', { className: 'empty-text' },
+                      'Créez une note avec',
+                      h('span', { className: 'keyboard-hint' }, 'Ctrl+N'),
+                      'ou sélectionnez une note existante'
+                    )
+                  )
+                : h(DetailView, {
+                    note: selected,
+                    onUpdate: (patch) => updateNote(selected.id, patch),
+                    onDelete: () => deleteNote(selected.id),
+                    onAddTag: (tag) => addTag(selected.id, tag),
+                    onRemoveTag: (tag) => removeTag(selected.id, tag),
+                    allTags: allTags.map(t => t.tag)
+                  })
+            )
+          )
+        )
+      );
+    }
+
+    function DetailView({ note, onUpdate, onDelete, onAddTag, onRemoveTag, allTags }) {
+      const [tagInput, setTagInput] = useState('');
+      const [modified, setModified] = useState(false);
+      const [saveMessage, setSaveMessage] = useState('');
+
+      const handleUpdate = (patch) => {
+        onUpdate(patch);
+        setModified(true);
+        setSaveMessage('');
+      };
+
+      const handleSave = () => {
+        setModified(false);
+        setSaveMessage('✅ Sauvegardé !');
+        setTimeout(() => setSaveMessage(''), 2000);
+      };
+
+      const handleAddTag = () => {
+        if (!tagInput.trim()) return;
+        onAddTag(tagInput.trim());
+        setTagInput('');
+        setModified(true);
+      };
+
+      const handleRemoveTag = (tag) => {
+        onRemoveTag(tag);
+        setModified(true);
+      };
+
+      return h('div', { className: 'detail-card' },
+        saveMessage && h('div', {
+          style: {
+            background: 'linear-gradient(135deg, var(--success), var(--success-dark))',
+            color: 'white',
+            padding: '12px 20px',
+            borderRadius: '8px',
+            marginBottom: '16px',
+            fontWeight: '600',
+            textAlign: 'center'
+          }
+        }, saveMessage),
+
+        h('div', { className: 'detail-header' },
+          h('input', {
+            className: 'detail-title-input',
+            value: note.title,
+            onChange: e => handleUpdate({ title: e.target.value }),
+            placeholder: 'Titre de la note...'
+          }),
+          h('div', { className: 'detail-actions' },
+            modified && h('button', {
+              className: 'btn btn-success',
+              onClick: handleSave
+            }, '💾 Sauvegarder'),
+            h('button', {
+              className: 'btn btn-danger',
+              onClick: onDelete
+            }, '🗑️')
+          )
+        ),
+
+        h('div', { className: 'detail-section' },
+          h('div', { className: 'section-header' }, '🏷️ Tags'),
+          h('div', { className: 'tag-editor' },
+            note.tags?.map(tag =>
+              h('div', { key: tag, className: 'tag-badge' },
+                '#' + tag,
+                h('button', {
+                  className: 'tag-remove',
+                  onClick: () => handleRemoveTag(tag)
+                }, '×')
+              )
+            ),
+            h('input', {
+              className: 'tag-input-box',
+              placeholder: 'Nouveau tag...',
+              value: tagInput,
+              onChange: e => setTagInput(e.target.value),
+              onKeyDown: e => {
+                if (e.key === 'Enter' || e.key === ',') {
+                  e.preventDefault();
+                  handleAddTag();
+                }
+              }
+            })
+          )
+        ),
+
+        h('div', { className: 'detail-section' },
+          h('div', { className: 'section-header' }, '📄 Contenu'),
+          h('textarea', {
+            className: 'detail-textarea',
+            value: note.content,
+            onChange: e => handleUpdate({ content: e.target.value }),
+            placeholder: 'Écrivez vos notes ici...'
+          })
+        ),
+
+        h('div', { style: { marginTop: '24px', paddingTop: '24px', borderTop: '1px solid var(--gray-200)', fontSize: '13px', color: 'var(--gray-500)' } },
+          `Créée ${timeAgo(note.createdAt)} • Modifiée ${timeAgo(note.updatedAt)}`
+        )
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+  </script>
+</body>
+</html>

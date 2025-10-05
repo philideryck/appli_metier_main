@@ -1,0 +1,8 @@
+[
+  {
+    "id": 1755778767215,
+    "subject": "Sérialisation",
+    "category": "Avis technique sur la sérialisation ou non de matériels - Lionel TACHET",
+    "content": "1/ Ouvrir SharePoint : copier le NNO (https://portail-ct--rns.intradef.gouv.fr/sites/CNSO_SICL_DAOG_FIABILISATION/_layouts/15/start.aspx#/SitePages/Accueil.aspx)\n2/ Ouvrir SILICIUM : aller dans \"rechercher un article (NNO)\" + exécuter l'analyse\n3/ Marquer dans SharePoint : \"Nom - conduite MCO\" + \"Observations - conduite MCO\" => \"ok pour sérialisation\"\n4/ \"Motif (si refus) : à renseigner\n"
+  }
+]

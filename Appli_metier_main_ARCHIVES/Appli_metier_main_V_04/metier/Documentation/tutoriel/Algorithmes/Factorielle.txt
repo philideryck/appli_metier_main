@@ -1,0 +1,25 @@
+ALGORITHME factorielle
+VARIABLES
+   n, i : ENTIER
+   factorielle : REEL
+DEBUT
+    ECRIRE("veuillez saisir un nombre : ")
+    LIRE(n)
+    SI n > 0 ALORS
+        factorielle <-- 1 
+        POUR i de 1 A n PAR PAS DE 1 FAIRE 
+            factorielle <-- factorielle * i
+        FIN POUR 
+        ECRIRE("La factorielle est : ", factorielle)
+    SINON 
+        SI n = 0 ALORS
+            ECRIRE("La factorielle est de 1 ")
+        SINON 
+            ECRIRE("Veuillez entre un nombre positif")
+        FIN SI
+    FIN SI 
+FIN
+
+
+
+

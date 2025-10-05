@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Timeline CRUD</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Bootstrap & Icons -->
+  <link href="assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="assets/css/style.css" rel="stylesheet">
+
+  <style>
+    .activity {
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 1.2rem;
+    }
+
+    .activity-item {
+      display: flex;
+      align-items: flex-start;
+    }
+
+    .activity-label {
+      width: 80px;
+      font-weight: bold;
+    }
+
+    .activity-badge {
+      margin: 0 1rem;
+      font-size: 12px;
+    }
+
+    .activity-content {
+      flex: 1;
+    }
+  </style>
+</head>
+
+<body>
+
+  <main id="main" class="main container mt-5">
+
+    <div class="pagetitle">
+      <h1>Timeline CRUD</h1>
+      <nav>
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="index.html">Accueil</a></li>
+          <li class="breadcrumb-item active">Timeline</li>
+        </ol>
+      </nav>
+    </div>
+
+    <!-- Formulaire d’ajout -->
+    <div class="card">
+      <div class="card-body pt-4">
+        <h5 class="card-title">Ajouter une action</h5>
+        <form id="actionForm" class="row g-3">
+          <div class="col-md-4">
+            <input type="text" class="form-control" id="title" placeholder="Titre" required>
+          </div>
+          <div class="col-md-4">
+            <input type="text" class="form-control" id="desc" placeholder="Description">
+          </div>
+          <div class="col-md-2">
+            <select class="form-select" id="level">
+              <option value="success">Succès</option>
+              <option value="danger">Urgent</option>
+              <option value="info">Info</option>
+              <option value="warning">Alerte</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100">Ajouter</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Timeline CRUD -->
+    <div class="card mt-3">
+      <div class="card-body pt-4">
+        <h5 class="card-title">Historique des actions</h5>
+        <div id="timeline" class="activity"></div>
+      </div>
+    </div>
+
+    <!-- Modale d’édition -->
+    <div class="modal fade" id="editModal" tabindex="-1">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <form id="editForm">
+            <div class="modal-header">
+              <h5 class="modal-title">Modifier l’action</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+              <input type="hidden" id="editId">
+              <div class="mb-3">
+                <label class="form-label">Titre</label>
+                <input type="text" class="form-control" id="editTitle" required>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Description</label>
+                <input type="text" class="form-control" id="editDesc">
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Niveau</label>
+                <select class="form-select" id="editLevel">
+                  <option value="success">Succès</option>
+                  <option value="danger">Urgent</option>
+                  <option value="info">Info</option>
+                  <option value="warning">Alerte</option>
+                </select>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="submit" class="btn btn-success">Enregistrer</button>
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Scripts -->
+  <script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script>
+    const form = document.getElementById('actionForm');
+    const timeline = document.getElementById('timeline');
+    let actions = [];
+
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      const newAction = {
+        id: Date.now(),
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        title: title.value,
+        desc: desc.value,
+        level: level.value
+      };
+      actions.push(newAction);
+      renderTimeline();
+      form.reset();
+    };
+
+    function renderTimeline() {
+      timeline.innerHTML = '';
+      actions.forEach(action => {
+        const item = document.createElement('div');
+        item.className = 'activity-item';
+        item.innerHTML = `
+          <div class="activity-label">${action.time}</div>
+          <i class="bi bi-circle-fill activity-badge text-${action.level} align-self-start"></i>
+          <div class="activity-content">
+            <strong>${action.title}</strong> – ${action.desc}
+            <button class="btn btn-sm btn-outline-secondary ms-2" onclick="editAction(${action.id})">
+              <i class="bi bi-pencil"></i>
+            </button>
+            <button class="btn btn-sm btn-outline-danger ms-1" onclick="deleteAction(${action.id})">
+              <i class="bi bi-trash"></i>
+            </button>
+          </div>
+        `;
+        timeline.appendChild(item);
+      });
+    }
+
+    function deleteAction(id) {
+      actions = actions.filter(a => a.id !== id);
+      renderTimeline();
+    }
+
+    function editAction(id) {
+      const a = actions.find(a => a.id === id);
+      document.getElementById('editId').value = a.id;
+      document.getElementById('editTitle').value = a.title;
+      document.getElementById('editDesc').value = a.desc;
+      document.getElementById('editLevel').value = a.level;
+      new bootstrap.Modal(document.getElementById('editModal')).show();
+    }
+
+    document.getElementById('editForm').onsubmit = function (e) {
+      e.preventDefault();
+      const id = parseInt(document.getElementById('editId').value);
+      const i = actions.findIndex(a => a.id === id);
+      if (i >= 0) {
+        actions[i].title = document.getElementById('editTitle').value;
+        actions[i].desc = document.getElementById('editDesc').value;
+        actions[i].level = document.getElementById('editLevel').value;
+        renderTimeline();
+        bootstrap.Modal.getInstance(document.getElementById('editModal')).hide();
+      }
+    };
+  </script>
+
+</body>
+</html>

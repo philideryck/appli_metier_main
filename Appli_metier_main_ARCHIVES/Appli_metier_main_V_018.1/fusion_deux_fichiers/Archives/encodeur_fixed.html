@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Encodeur / Ré-encodage UTF‑8 — React CDN</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#111827; --muted:#94a3b8; --text:#e5e7eb; --accent:#22d3ee; --warn:#f59e0b; --bad:#ef4444; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"; background:#0b1020; color:var(--text); }
+    header { padding:18px 20px; background:linear-gradient(180deg,#0ea5e9 0%,#22d3ee 100%); color:#001018; font-weight:800; letter-spacing:.3px; }
+    header small { font-weight:600; opacity:.9 }
+    main { max-width:1080px; margin:24px auto; padding:0 16px 60px; }
+    .card { background: #0f172a; border:1px solid #1f2a44; border-radius:16px; box-shadow: 0 10px 30px rgba(0,0,0,.25); overflow:hidden; }
+    .card h2 { margin:0; padding:16px 18px; background:#0a1225; border-bottom:1px solid #1f2a44; font-size:18px; }
+    .grid { display:grid; grid-template-columns: 1fr; gap:14px; padding:16px; }
+    @media (min-width: 840px) {
+      .grid-2 { grid-template-columns: 1fr 1fr; }
+      .grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+    }
+    label { font-size:13px; color:var(--muted); margin-bottom:6px; display:block; }
+    input[type="file"], select, input[type="text"] { width:100%; padding:10px 12px; border-radius:10px; background:#0a1225; color:var(--text); border:1px solid #233253; }
+    .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .btn { cursor:pointer; padding:10px 14px; border-radius:12px; border:1px solid #204663; background:#0c1d2b; color:#d8f3ff; font-weight:700; }
+    .btn:hover { filter:brightness(1.08); }
+    .btn-primary { background:#0e7490; border-color:#155e75; }
+    .btn-warn { background:#7c3aed; border-color:#5b21b6; }
+    .btn-ghost { background:transparent; border-color:#374151; color:#cbd5e1; }
+    .badge { display:inline-flex; align-items:center; gap:6px; padding:6px 10px; font-size:12px; border-radius:999px; background:#071126; border:1px solid #21335d; color:#c7dbff; }
+    .muted { color:var(--muted); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+    textarea { width:100%; min-height:260px; padding:12px; background:#050a18; color:#e7eefb; border:1px solid #1a2650; border-radius:14px; resize:vertical; }
+    .footer { margin-top:12px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    .hint { font-size:12px; color:#9fb4d9; }
+    .error { color:#fecaca; background:#3b0c15; border:1px solid #dc2626; padding:10px 12px; border-radius:12px; }
+    .ok { color:#d1fae5; background:#064e3b; border:1px solid #10b981; padding:10px 12px; border-radius:12px; }
+    .pill { padding:6px 9px; border-radius:999px; background:#041326; border:1px solid #1e3a5f; }
+    .kpis { display:flex; gap:10px; flex-wrap:wrap; }
+    .kpis .pill { font-size:12px; color:#c7dbff; }
+    .divider { height:1px; background:#1f2a44; margin:8px 0 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div style="max-width:1080px;margin:0 auto;padding:0 16px;">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:20px">Encodeur / Ré‑encodage texte & CSV → UTF‑8</div>
+          <small>React CDN • Détection simple + sélection manuelle des encodages</small>
+        </div>
+        <div class="badge">
+          <span>🔤</span><span class="mono">UTF‑8</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="card">
+      <h2>1) Fichier source & encodage</h2>
+      <div class="grid grid-3">
+        <div>
+          <label>Choisir un fichier (.txt, .csv, .tsv…)</label>
+          <input id="file-input" type="file" />
+        </div>
+        <div>
+          <label>Forcer encodage source (optionnel)</label>
+          <select id="encoding-select"></select>
+        </div>
+        <div id="custom-enc-box" style="display:none;">
+          <label>Autre… (saisie manuelle de l’encodage)</label>
+          <input id="custom-enc" type="text" placeholder="ex. windows-1252, shift_jis, gbk" />
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="row">
+          <button id="btn-preview" class="btn btn-primary">🔎 Prévisualiser</button>
+          <button id="btn-download" class="btn btn-warn" disabled>💾 Télécharger en UTF‑8</button>
+          <button id="btn-clear" class="btn btn-ghost">🧹 Effacer</button>
+        </div>
+        <div class="kpis" id="kpis"></div>
+        <div id="status"></div>
+      </div>
+    </div>
+
+    <div style="height:16px"></div>
+
+    <div class="card">
+      <h2>2) Prévisualisation & édition (UTF‑8)</h2>
+      <div class="grid">
+        <textarea id="preview" placeholder="La prévisualisation en UTF‑8 apparaîtra ici après décodage…"></textarea>
+        <div class="footer">
+          <div class="hint">
+            Astuce : si les caractères sont bizarres (“Ã©”, “Â°”…), essayez un autre encodage (p. ex. <span class="mono">windows-1252</span>, <span class="mono">iso-8859-15</span>, <span class="mono">shift_jis</span>, <span class="mono">gbk</span>).
+          </div>
+          <div class="muted">Sortie : <span class="mono">UTF‑8 sans BOM</span></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- React & Babel CDN -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    // --- Encodages proposés dans la liste --- //
+    const POPULAR_ENCODINGS = [
+      "auto",
+      "utf-8", "utf-8-sig",
+      "windows-1252", "iso-8859-1", "iso-8859-15",
+      "windows-1250", "windows-1251", "windows-1254", "windows-1256",
+      "macintosh", "koi8-r", "koi8-u",
+      "utf-16le", "utf-16be",
+      "shift_jis", "euc-jp",
+      "euc-kr",
+      "gbk", "gb18030",
+      "big5",
+      "__custom__"
+    ];
+
+    // Map d'alias -> label accepté par TextDecoder
+    const ENCODING_ALIASES = {
+      "utf8":"utf-8",
+      "utf-8":"utf-8",
+      "utf-8-sig":"utf-8",    // on supprimera BOM
+      "unicode":"utf-16le",
+      "utf-16":"utf-16le",
+      "utf-16le":"utf-16le",
+      "utf-16be":"utf-16be",
+      "latin1":"windows-1252",
+      "latin-1":"windows-1252",
+      "iso-8859-1":"windows-1252", // les navigateurs mappent souvent 8859-1 -> cp1252
+      "windows-1252":"windows-1252",
+      "cp1252":"windows-1252",
+      "iso-8859-15":"iso-8859-15",
+      "mac":"macintosh",
+      "macintosh":"macintosh",
+      "koi8-r":"koi8-r",
+      "koi8-u":"koi8-u",
+      "windows-1250":"windows-1250",
+      "windows-1251":"windows-1251",
+      "windows-1254":"windows-1254",
+      "windows-1256":"windows-1256",
+      "shift_jis":"shift_jis",
+      "sjis":"shift_jis",
+      "euc-jp":"euc-jp",
+      "euc-kr":"euc-kr",
+      "gbk":"gbk",
+      "gb18030":"gb18030",
+      "big5":"big5"
+    };
+
+    // BOMs
+    function detectBOM(buffer) {
+      const b = new Uint8Array(buffer);
+      if (b.length >= 3 && b[0] === 0xEF && b[1] === 0xBB && b[2] === 0xBF) return "utf-8";
+      if (b.length >= 2 && b[0] === 0xFF && b[1] === 0xFE) return "utf-16le";
+      if (b.length >= 2 && b[0] === 0xFE && b[1] === 0xFF) return "utf-16be";
+      return null;
+    }
+
+    function stripUTF8BOM(text) {
+      if (text.charCodeAt(0) === 0xFEFF) return text.slice(1);
+      // Certains navigateurs ne marquent pas U+FEFF, on tente le trio EF BB BF
+      if (text.length >= 1 && text[0] === "\\uFEFF") return text.slice(1);
+      return text;
+    }
+
+    function normalizeEncoding(label) {
+      if (!label) return "";
+      const key = String(label).trim().toLowerCase();
+      return ENCODING_ALIASES[key] || key;
+    }
+
+    function tryDecode(buffer, label) {
+      // Tente un décodage strict, puis lâche si besoin
+      try {
+        const td = new TextDecoder(label || "utf-8", { fatal: true });
+        return td.decode(buffer);
+      } catch (e) {
+        // fallback permissif
+        try {
+          const td = new TextDecoder(label || "utf-8");
+          return td.decode(buffer);
+        } catch (e2) {
+          return null;
+        }
+      }
+    }
+
+    function autoDetectDecode(buffer) {
+      const bom = detectBOM(buffer);
+      if (bom) {
+        let txt = tryDecode(buffer, bom);
+        if (!txt) throw new Error("Échec de décodage malgré BOM: " + bom);
+        if (bom === "utf-8") txt = stripUTF8BOM(txt);
+        return { encoding: bom, text: txt, via: "BOM" };
+      }
+      // Essai UTF-8 strict
+      let txt = null;
+      try {
+        txt = new TextDecoder("utf-8", { fatal: true }).decode(buffer);
+        return { encoding: "utf-8", text: txt, via: "UTF‑8 (strict)" };
+      } catch {}
+      // Sinon essaye windows-1252 (très courant en Europe)
+      txt = tryDecode(buffer, "windows-1252");
+      if (txt !== null) {
+        return { encoding: "windows-1252", text: txt, via: "Heuristique (cp1252)" };
+      }
+      // Dernier essai permissif utf-8
+      txt = tryDecode(buffer, "utf-8");
+      if (txt !== null) {
+        return { encoding: "utf-8", text: txt, via: "UTF‑8 (permissif)" };
+      }
+      throw new Error("Impossible de décoder automatiquement le fichier.");
+    }
+
+    function measureWeirdness(str) {
+      const total = str.length || 1;
+      const repl = (str.match(/\\uFFFD/g) || []).length;
+      const badSeq = (str.match(/[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F]/g) || []).length;
+      const ratio = (repl + badSeq) / total;
+      return { repl, badSeq, ratio: +ratio.toFixed(4) };
+    }
+
+    // --- App "vanilla + React minimum" --- //
+    const elFile = document.getElementById("file-input");
+    const elSelect = document.getElementById("encoding-select");
+    const elCustomBox = document.getElementById("custom-enc-box");
+    const elCustom = document.getElementById("custom-enc");
+    const elPreview = document.getElementById("preview");
+    const elStatus = document.getElementById("status");
+    const elKPIs = document.getElementById("kpis");
+    const btnPreview = document.getElementById("btn-preview");
+    const btnDownload = document.getElementById("btn-download");
+    const btnClear = document.getElementById("btn-clear");
+
+    // Populate select
+    function populateSelect() {
+      elSelect.innerHTML = "";
+      for (const enc of POPULAR_ENCODINGS) {
+        const opt = document.createElement("option");
+        opt.value = enc;
+        if (enc === "auto") { opt.textContent = "🔎 Auto (détection)"; }
+        else if (enc === "__custom__") { opt.textContent = "✍️ Autre… (saisie)"; }
+        else { opt.textContent = enc.toUpperCase(); }
+        elSelect.appendChild(opt);
+      }
+      elSelect.value = "auto";
+    }
+    populateSelect();
+
+    elSelect.addEventListener("change", () => {
+      elCustomBox.style.display = elSelect.value === "__custom__" ? "block" : "none";
+    });
+
+    let lastDecodedText = "";
+    let lastUsedEncoding = "utf-8";
+    let lastVia = "—";
+    let lastFileName = "";
+
+    function setStatus(kind, html) {
+      elStatus.innerHTML = "";
+      const div = document.createElement("div");
+      div.className = kind === "error" ? "error" : (kind === "ok" ? "ok" : "hint");
+      div.innerHTML = html;
+      elStatus.appendChild(div);
+    }
+
+    function setKPIs(data) {
+      elKPIs.innerHTML = "";
+      const mk = (label, value) => {
+        const d = document.createElement("div");
+        d.className = "pill";
+        d.innerHTML = "<span class='muted'>" + label + ":</span> <span class='mono'>" + value + "</span>";
+        return d;
+      };
+      elKPIs.appendChild(mk("Encodage utilisé", data.encoding || "—"));
+      elKPIs.appendChild(mk("Méthode", data.via || "—"));
+      elKPIs.appendChild(mk("Lignes", (data.lines || 0).toString()));
+      elKPIs.appendChild(mk("Anomalies", `�:${data.weird?.repl||0} ctrl:${data.weird?.badSeq||0} (${(100*(data.weird?.ratio||0)).toFixed(2)}%)`));
+      if (lastFileName) elKPIs.appendChild(mk("Fichier", lastFileName));
+    }
+
+    function readAsArrayBuffer(file) {
+      return new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onerror = () => reject(fr.error);
+        fr.onload = () => resolve(fr.result);
+        fr.readAsArrayBuffer(file);
+      });
+    }
+
+    async function handlePreview() {
+      const file = elFile.files?.[0];
+      if (!file) { setStatus("error", "Veuillez choisir un fichier."); return; }
+      lastFileName = file.name;
+      setStatus("hint", "Lecture du fichier…");
+
+      try {
+        const buffer = await readAsArrayBuffer(file);
+        const choice = elSelect.value;
+        let usedEncoding = "utf-8";
+        let via = "—";
+        let text = "";
+
+        if (choice === "auto") {
+          const res = autoDetectDecode(buffer);
+          usedEncoding = res.encoding;
+          via = res.via;
+          text = res.text;
+        } else if (choice === "__custom__") {
+          const custom = normalizeEncoding(elCustom.value);
+          if (!custom) throw new Error("Veuillez saisir un label d’encodage valide.");
+          const decoded = tryDecode(buffer, custom);
+          if (decoded === null) throw new Error("Décodage impossible avec l’encodage saisi : " + custom);
+          usedEncoding = custom;
+          via = "Saisie personnalisée";
+          text = decoded;
+        } else {
+          const label = normalizeEncoding(choice);
+          const decoded = tryDecode(buffer, label);
+          if (decoded === null) throw new Error("Décodage impossible avec l’encodage : " + label);
+          usedEncoding = label;
+          via = "Sélection manuelle";
+          text = decoded;
+        }
+
+        // Traitement BOM éventuel
+        if (usedEncoding === "utf-8") text = stripUTF8BOM(text);
+
+        lastDecodedText = text;
+        lastUsedEncoding = usedEncoding;
+        lastVia = via;
+
+        // Afficher
+        elPreview.value = text;
+        btnDownload.disabled = false;
+
+        const weird = measureWeirdness(text);
+        setKPIs({ encoding: usedEncoding, via, lines: (text.match(/\\n/g) || []).length + 1, weird });
+        setStatus("ok", "Décodage réussi : <b>" + usedEncoding + "</b> (" + via + ").");
+      } catch (err) {
+        btnDownload.disabled = true;
+        lastDecodedText = "";
+        setKPIs({ encoding: "—", via: "—", lines: 0, weird: { repl:0, badSeq:0, ratio:0 } });
+        setStatus("error", "Erreur: " + (err?.message || String(err)));
+      }
+    }
+
+    function downloadUTF8() {
+      const txt = elPreview.value || lastDecodedText || "";
+      const blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      const name = lastFileName ? lastFileName.replace(/\\.(txt|csv|tsv|log|json|xml|md)$/i, "") : "texte";
+      a.href = URL.createObjectURL(blob);
+      a.download = name + "_UTF8.txt";
+      document.body.appendChild(a);
+      a.click();
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }
+
+    function clearAll() {
+      elFile.value = "";
+      elPreview.value = "";
+      lastDecodedText = "";
+      lastUsedEncoding = "utf-8";
+      lastVia = "—";
+      lastFileName = "";
+      btnDownload.disabled = true;
+      setKPIs({ encoding: "—", via: "—", lines: 0, weird: { repl:0, badSeq:0, ratio:0 } });
+      setStatus("", "");
+    }
+
+    btnPreview.addEventListener("click", handlePreview);
+    btnDownload.addEventListener("click", downloadUTF8);
+    btnClear.addEventListener("click", clearAll);
+  </script>
+</body>
+</html>

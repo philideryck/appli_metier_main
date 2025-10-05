@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Information manager</title>
+
+  <!-- Bootstrap & NiceAdmin -->
+  <link href="assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet"/>
+  <link href="assets/css/style.css" rel="stylesheet"/>
+
+  <!-- React + Babel -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script crossorigin src="https://unpkg.com/babel-standalone@6.26.0/babel.min.js"></script>
+</head>
+<body>
+
+<!-- Header -->
+<header id="header" class="header fixed-top d-flex align-items-center">
+  <div class="d-flex align-items-center justify-content-between">
+    <a href="index.html" class="logo d-flex align-items-center">
+      <img src="assets/img/logo.png" alt="">
+      <span class="d-none d-lg-block">NiceAdmin</span>
+    </a>
+    <i class="bi bi-list toggle-sidebar-btn"></i>
+  </div>
+</header>
+
+  <!-- ======= Sidebar ======= -->
+  <aside id="sidebar" class="sidebar">
+
+    <ul class="sidebar-nav" id="sidebar-nav">
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="index.html">
+          <i class="bi bi-file-earmark"></i>
+          <span>Accueil</span>
+        </a>
+      </li><!-- End index -->
+
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="document-manager.html">
+          <i class="bi bi-file-earmark"></i>
+          <span>Documents manager</span>
+        </a>
+      </li><!-- End document-manager -->
+
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="timeline-action.html">
+          <i class="bi bi-file-earmark"></i>
+          <span>Timeline action</span>
+        </a>
+      </li><!-- End timeline-action -->
+    </ul>
+  </aside><!-- End Sidebar-->
+
+<!-- Main -->
+<main id="main" class="main">
+  <div class="pagetitle">
+    <h1>Information manager</h1>
+    <nav>
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="index.html">Accueil</a></li>
+        <li class="breadcrumb-item active"><a href="document-manager.html">Documents</a></li>
+        <li class="breadcrumb-item active"><a href="timeline-action.html">Action</a></li>
+      </ol>
+    </nav>
+  </div>
+
+    <section class="section dashboard">
+      <div class="row">
+        <!-- Formulaire d'ajout -->
+        <div class="col-lg-12">
+          <div class="card">
+            <div class="card-body">
+              <h5 class="card-title">Ajouter un document</h5>
+              <form id="docForm" class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label">Titre</label>
+                  <input type="text" id="title" class="form-control" required>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Type</label>
+                  <select id="type" class="form-select">
+                    <option value="pdf">PDF</option>
+                    <option value="texte">Texte</option>
+                    <option value="autre">Autre</option>
+                  </select>
+                </div>
+                <div class="col-12">
+                  <label class="form-label">Description</label>
+                  <textarea id="desc" class="form-control" rows="2"></textarea>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Ajouter un fichier</label>
+                  <input type="file" id="file" class="form-control">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Lien (optionnel)</label>
+                  <input type="url" id="url" class="form-control" placeholder="ou collez une URL manuellement">
+                </div>
+                <div class="col-12">
+                  <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i> Ajouter le document
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+        <!-- Liste et boutons -->
+        <div class="col-lg-12">
+          <div class="card">
+            <div class="card-body">
+              <h5 class="card-title">Documents enregistrés</h5>
+              <ul id="docList" class="list-group"></ul>
+              <button onclick="saveToJSON()" class="btn btn-success mt-3">
+                <i class="bi bi-download"></i> Sauvegarder JSON
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+<!-- Footer -->
+<footer id="footer" class="footer">
+  <div class="copyright">
+    &copy; 2025 <strong><span>NiceAdmin</span></strong>. Tous droits réservés.
+  </div>
+</footer>
+
+<!-- React App -->
+<script type="text/babel">
+  const STORAGE_KEY = 'copiedInfoBlocks';
+
+  function InformationManager() {
+    const [infos, setInfos] = React.useState(() => {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      return saved ? JSON.parse(saved) : [];
+    });
+
+    const [subject, setSubject] = React.useState('');
+    const [category, setCategory] = React.useState('');
+    const [text, setText] = React.useState('');
+    const [editId, setEditId] = React.useState(null);
+
+    const saveToStorage = (data) => {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    };
+
+    const handleAdd = () => {
+      if (text.trim() && subject.trim()) {
+        const newItem = {
+          id: editId || Date.now(),
+          subject,
+          category,
+          content: text
+        };
+        const newList = editId
+          ? infos.map(i => i.id === editId ? newItem : i)
+          : [...infos, newItem];
+        setInfos(newList);
+        saveToStorage(newList);
+        setText('');
+        setSubject('');
+        setCategory('');
+        setEditId(null);
+      }
+    };
+
+    const handleEdit = (id) => {
+      const item = infos.find(i => i.id === id);
+      setText(item.content);
+      setSubject(item.subject);
+      setCategory(item.category);
+      setEditId(id);
+    };
+
+    const handleDelete = (id) => {
+      const updated = infos.filter(i => i.id !== id);
+      setInfos(updated);
+      saveToStorage(updated);
+    };
+
+    const exportJSON = () => {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(infos, null, 2));
+      const dl = document.createElement('a');
+      dl.setAttribute("href", dataStr);
+      dl.setAttribute("download", "informations.json");
+      dl.click();
+    };
+
+    return (
+      <div className="card">
+        <div className="card-body pt-4">
+          <h5 className="card-title">Ajouter / Modifier une information</h5>
+
+          <input
+            className="form-control mb-2"
+            placeholder="Sujet de l'information"
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+          />
+
+          <input
+            className="form-control mb-2"
+            placeholder="Catégorie de l'information"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          />
+
+          <textarea
+            className="form-control mb-3"
+            rows="4"
+            placeholder="Contenu / Copier-coller ici..."
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          ></textarea>
+
+          <div className="d-flex gap-2">
+            <button onClick={handleAdd} className="btn btn-primary">
+              {editId ? 'Modifier' : 'Ajouter'}
+            </button>
+            <button onClick={exportJSON} className="btn btn-success">
+              Exporter JSON
+            </button>
+          </div>
+
+          <hr />
+          <h5 className="card-title mt-4">Informations enregistrées</h5>
+          {infos.length === 0 && <p>Aucune information enregistrée.</p>}
+
+          <ul className="list-group">
+            {infos.map(info => (
+              <li key={info.id} className="list-group-item">
+                <div className="fw-bold">{info.subject}</div>
+                <small className="text-muted">{info.category}</small>
+                <pre className="mt-2 mb-0">{info.content}</pre>
+                <div className="mt-2">
+                  <button onClick={() => handleEdit(info.id)} className="btn btn-sm btn-outline-secondary me-1">
+                    <i className="bi bi-pencil"></i>
+                  </button>
+                  <button onClick={() => handleDelete(info.id)} className="btn btn-sm btn-outline-danger">
+                    <i className="bi bi-trash"></i>
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    );
+  }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(<InformationManager />);
+</script>
+
+<!-- Bootstrap JS -->
+<script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script src="assets/js/main.js"></script>
+</body>
+</html>

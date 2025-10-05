@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Timeline des Actions</title>
+
+  <!-- Styles du template NiceAdmin (Bootstrap 4) -->
+  <link href="assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="assets/css/style.css" rel="stylesheet">
+
+  <style>
+    .activity {
+      display: flex;
+      flex-direction: column-reverse; /* affichage inversé pour timeline */
+      gap: 1rem;
+    }
+    .activity-item {
+      display: flex;
+      align-items: flex-start;
+    }
+    .activite-label {
+      width: 80px;
+      font-weight: bold;
+    }
+    .activity-badge {
+      margin: 0 1rem;
+      font-size: 12px;
+    }
+    .activity-content {
+      flex: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sidebar & Header de NiceAdmin -->
+  <aside id="sidebar" class="sidebar">
+    <ul class="sidebar-nav" id="sidebar-nav">
+      <!-- Exemples de liens existants -->
+      <li class="nav-item">
+        <a class="nav-link" href="index.html">
+          <i class="bi bi-house"></i>
+          <span>Accueil</span>
+        </a>
+      </li>
+      <!-- Ton lien actuel pour la page Timeline -->
+      <li class="nav-item">
+        <a class="nav-link active" href="timeline_actions.html">
+          <i class="bi bi-list-task"></i>
+          <span>Timeline Actions</span>
+        </a>
+      </li>
+      <!-- Ajoute ici les autres liens de ta sidebar -->
+    </ul>
+  </aside>
+
+  <main id="main" class="main container mt-4">
+    <div class="pagetitle">
+      <h1>Timeline des Actions</h1>
+      <nav>
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="index.html">Accueil</a></li>
+          <li class="breadcrumb-item active">Actions</li>
+        </ol>
+      </nav>
+    </div>
+
+    <section class="section">
+      <div class="card">
+        <div class="card-body pt-4">
+          <h5 class="card-title">Ajouter une action</h5>
+          <form id="actionForm" class="row g-3">
+            <div class="col-md-4">
+              <input type="text" class="form-control" id="title" placeholder="Titre" required>
+            </div>
+            <div class="col-md-4">
+              <input type="text" class="form-control" id="desc" placeholder="Description">
+            </div>
+            <div class="col-md-2">
+              <select class="form-select" id="level">
+                <option value="success">Succès</option>
+                <option value="danger">Urgent</option>
+                <option value="info">Info</option>
+                <option value="warning">Alerte</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <button type="submit" class="btn btn-primary w-100">Ajouter</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="card mt-3">
+        <div class="card-body pt-4">
+          <h5 class="card-title">Actions enregistrées</h5>
+          <div id="timeline" class="activity"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Scripts du template NiceAdmin -->
+  <script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/js/main.js"></script>
+
+  <script>
+    const form = document.getElementById('actionForm');
+    const timeline = document.getElementById('timeline');
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+
+      const title = document.getElementById('title').value.trim();
+      const desc = document.getElementById('desc').value.trim();
+      const level = document.getElementById('level').value;
+      const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+
+      const item = document.createElement('div');
+      item.className = 'activity-item';
+
+      item.innerHTML = `
+        <div class="activite-label">${time}</div>
+        <i class="bi bi-circle-fill activity-badge text-${level} align-self-start"></i>
+        <div class="activity-content">
+          <strong>${title}</strong>${desc ? ' – ' + desc : ''}
+          <button class="btn btn-sm btn-outline-danger ms-3" onclick="this.closest('.activity-item').remove()">Supprimer</button>
+        </div>
+      `;
+
+      // Insertion en haut de la timeline
+      timeline.prepend(item);
+
+      form.reset();
+    });
+  </script>
+
+</body>
+</html>

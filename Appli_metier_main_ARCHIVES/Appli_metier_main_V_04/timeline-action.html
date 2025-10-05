@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Timeline CRUD</title>
+  <link href="assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="assets/css/style.css" rel="stylesheet">
+
+  <style>
+    .activity {
+      border-left: 2px solid #0d6efd;
+      margin-left: 20px;
+      padding-left: 20px;
+    }
+    .activity-item {
+      position: relative;
+      padding-left: 30px;
+      margin-bottom: 20px;
+    }
+    .activity-item::before {
+      content: "";
+      position: absolute;
+      left: -13px;
+      top: 5px;
+      width: 12px;
+      height: 12px;
+      background-color: #0d6efd;
+      border-radius: 50%;
+    }
+    .activity-item .text-dark::before {
+      background-color: #212529 !important;
+    }
+    .activity-item .text-danger::before {
+      background-color: #dc3545 !important;
+    }
+    .activity-item .text-success::before {
+      background-color: #198754 !important;
+    }
+    .activity-item .text-info::before {
+      background-color: #0dcaf0 !important;
+    }
+    .activity-item .text-warning::before {
+      background-color: #ffc107 !important;
+    }
+  </style>
+</head>
+<body>
+
+ <!-- ======= Sidebar ======= -->
+ <aside id="sidebar" class="sidebar">
+
+  <ul class="sidebar-nav" id="sidebar-nav">
+    <li class="nav-item">
+      <a class="nav-link collapsed" href="index.html">
+        <i class="bi bi-file-earmark"></i>
+        <span>Accueil</span>
+      </a>
+    </li><!-- End index -->
+    <li class="nav-item">
+      <a class="nav-link collapsed" href="document-manager.html">
+        <i class="bi bi-file-earmark"></i>
+        <span>Documents manager</span>
+      </a>
+    </li><!-- End document-manager -->
+    <li class="nav-item">
+      <a class="nav-link collapsed" href="information-manager.html">
+        <i class="bi bi-file-earmark"></i>
+        <span>Information manager</span>
+      </a>
+    </li><!-- End document-manager -->
+  </ul>
+</aside><!-- End Sidebar-->
+
+<!-- Main -->
+<main id="main" class="main">
+<div class="pagetitle">
+  <h1>Timeline actions</h1>
+  <nav>
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="index.html">Accueil</a></li>
+      <li class="breadcrumb-item active"><a href="document-manager.html">Documents</a></li>
+      <li class="breadcrumb-item active"><a href="information-manager.html">Informations</a></li>
+    </ol>
+  </nav>
+</div>
+
+  <section class="section dashboard">
+    <div class="row">
+      <!-- Formulaire d'ajout -->
+      <div class="col-lg-12">
+        <div class="card">
+          <div class="card-body">
+            <h5 class="card-title">Ajouter un document</h5>
+            <form id="docForm" class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Titre</label>
+                <input type="text" id="title" class="form-control" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Type</label>
+                <select id="type" class="form-select">
+                  <option value="pdf">PDF</option>
+                  <option value="texte">Texte</option>
+                  <option value="autre">Autre</option>
+                </select>
+              </div>
+              <div class="col-12">
+                <label class="form-label">Description</label>
+                <textarea id="desc" class="form-control" rows="2"></textarea>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Ajouter un fichier</label>
+                <input type="file" id="file" class="form-control">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Lien (optionnel)</label>
+                <input type="url" id="url" class="form-control" placeholder="ou collez une URL manuellement">
+              </div>
+              <div class="col-12">
+                <button type="submit" class="btn btn-primary">
+                  <i class="bi bi-plus-circle"></i> Ajouter le document
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+      <!-- Liste et boutons -->
+      <div class="col-lg-12">
+        <div class="card">
+          <div class="card-body">
+            <h5 class="card-title">Documents enregistrés</h5>
+            <ul id="docList" class="list-group"></ul>
+            <button onclick="saveToJSON()" class="btn btn-success mt-3">
+              <i class="bi bi-download"></i> Sauvegarder JSON
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Vendor JS -->
+<script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+
+<!-- Timeline Logic -->
+<script>
+  const form = document.getElementById('actionForm');
+  const timeline = document.getElementById('timeline');
+  let actions = JSON.parse(localStorage.getItem('actionsTimeline')) || [];
+
+  function saveToLocal() {
+    localStorage.setItem('actionsTimeline', JSON.stringify(actions));
+  }
+
+  form.onsubmit = function(e) {
+    e.preventDefault();
+    const action = {
+      id: Date.now(),
+      datetime: new Date().toLocaleString(),
+      title: title.value,
+      desc: desc.value,
+      level: level.value
+    };
+    actions.push(action);
+    saveToLocal();
+    renderTimeline();
+    form.reset();
+  };
+
+  function renderTimeline() {
+    timeline.innerHTML = '';
+    actions.slice().reverse().forEach(a => {
+      const item = document.createElement('div');
+      item.className = 'activity-item';
+      item.innerHTML = `
+        <div class="text-${a.level}">
+          <strong>${a.title}</strong> – ${a.desc || ''}
+          <br><small class="text-muted">${a.datetime}</small>
+          <br>
+          <button class="btn btn-sm btn-outline-secondary mt-2" onclick="editAction(${a.id})"><i class="bi bi-pencil"></i></button>
+          <button class="btn btn-sm btn-outline-danger mt-2" onclick="deleteAction(${a.id})"><i class="bi bi-trash"></i></button>
+        </div>`;
+      timeline.appendChild(item);
+    });
+  }
+
+  function deleteAction(id) {
+    actions = actions.filter(a => a.id !== id);
+    saveToLocal();
+    renderTimeline();
+  }
+
+  function editAction(id) {
+    const a = actions.find(x => x.id === id);
+    document.getElementById('editId').value = a.id;
+    document.getElementById('editTitle').value = a.title;
+    document.getElementById('editDesc').value = a.desc;
+    document.getElementById('editLevel').value = a.level;
+    new bootstrap.Modal(document.getElementById('editModal')).show();
+  }
+
+  document.getElementById('editForm').onsubmit = function(e) {
+    e.preventDefault();
+    const id = +document.getElementById('editId').value;
+    const idx = actions.findIndex(a => a.id === id);
+    actions[idx].title = document.getElementById('editTitle').value;
+    actions[idx].desc = document.getElementById('editDesc').value;
+    actions[idx].level = document.getElementById('editLevel').value;
+    saveToLocal();
+    renderTimeline();
+    bootstrap.Modal.getInstance(document.getElementById('editModal')).hide();
+  };
+
+  renderTimeline();
+</script>
+</body>
+</html>

@@ -1,0 +1,2078 @@
+np<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gestionnaire de Documents - Version Optimisée</title>
+  <style>
+    :root {
+      --primary: #3b82f6;
+      --primary-dark: #1d4ed8;
+      --success: #10b981;
+      --success-dark: #059669;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --danger-dark: #dc2626;
+      --gray-50: #f8fafc;
+      --gray-100: #f1f5f9;
+      --gray-200: #e2e8f0;
+      --gray-300: #cbd5e1;
+      --gray-400: #94a3b8;
+      --gray-500: #64748b;
+      --gray-600: #475569;
+      --gray-700: #334155;
+      --gray-800: #1e293b;
+      --gray-900: #0f172a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body { 
+      margin: 0; 
+      padding: 0; 
+      height: 100%; 
+      width: 100%; 
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+      background: var(--gray-50);
+      overflow: hidden;
+    }
+    
+    .app-container {
+      display: flex;
+      height: 100vh;
+      width: 100vw;
+    }
+    
+    /* Sidebar améliorée */
+    .sidebar {
+      width: 400px;
+      background: linear-gradient(180deg, #ffffff, var(--gray-50));
+      border-right: 2px solid var(--gray-200);
+      display: flex;
+      flex-direction: column;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 4px 0 15px rgba(0, 0, 0, 0.08);
+      overflow: hidden;
+      position: relative;
+    }
+    
+    .sidebar.collapsed {
+      width: 70px;
+    }
+    
+    .sidebar-header {
+      padding: 24px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 80px;
+      position: relative;
+    }
+    
+    .sidebar-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin: 0;
+      transition: opacity 0.3s ease;
+    }
+    
+    .sidebar.collapsed .sidebar-title {
+      opacity: 0;
+      pointer-events: none;
+    }
+    
+    .toggle-btn {
+      background: rgba(255, 255, 255, 0.15);
+      border: none;
+      color: white;
+      padding: 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1.1rem;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+    }
+    
+    .toggle-btn:hover {
+      background: rgba(255, 255, 255, 0.25);
+      transform: scale(1.05);
+    }
+    
+    /* Recherche optimisée */
+    .search-container {
+      padding: 20px;
+      border-bottom: 1px solid var(--gray-200);
+      background: var(--gray-50);
+      transition: all 0.3s ease;
+    }
+    
+    .sidebar.collapsed .search-container {
+      opacity: 0;
+      pointer-events: none;
+      padding: 0;
+      height: 0;
+    }
+    
+    .search-input {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid var(--gray-200);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      transition: all 0.3s ease;
+      margin-bottom: 12px;
+      background: white;
+    }
+    
+    .search-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+      transform: translateY(-1px);
+    }
+    
+    .search-stats {
+      font-size: 0.85rem;
+      color: var(--gray-500);
+      text-align: center;
+      font-weight: 500;
+    }
+    
+    /* Liste des fiches améliorée */
+    .records-index {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 0;
+    }
+    
+    .sidebar.collapsed .records-index {
+      opacity: 0;
+      pointer-events: none;
+    }
+    
+    .record-item {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--gray-100);
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      background: white;
+      margin: 4px 8px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+    }
+    
+    .record-item:hover {
+      background: var(--gray-50);
+      border-color: var(--primary);
+      transform: translateX(4px);
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+    }
+    
+    .record-item.active {
+      background: linear-gradient(135deg, #eff6ff, #dbeafe);
+      border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
+      transform: translateX(4px);
+    }
+    
+    .record-item.modified {
+      border-color: var(--warning);
+      background: linear-gradient(135deg, #fffbeb, #fef3c7);
+      animation: gentle-pulse 2s infinite;
+    }
+    
+    .record-item-title {
+      font-weight: 600;
+      color: var(--gray-800);
+      font-size: 1rem;
+      margin-bottom: 8px;
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    
+    .record-item-meta {
+      font-size: 0.8rem;
+      color: var(--gray-500);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 8px;
+    }
+    
+    .record-item-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    
+    .mini-tag {
+      background: var(--primary);
+      color: white;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+    
+    .record-status {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+    
+    .record-status.has-link { background: var(--primary); }
+    .record-status.has-docs { background: var(--warning); }
+    .record-status.modified { 
+      background: var(--danger);
+      animation: pulse 2s infinite;
+    }
+    
+    /* Mode édition */
+    .edit-mode-indicator {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: linear-gradient(135deg, var(--warning), #f59e0b);
+      color: white;
+      padding: 12px 20px;
+      border-radius: 25px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      z-index: 1000;
+      box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+      animation: slideInFromRight 0.5s ease;
+    }
+    
+    .view-mode-toggle {
+      display: flex;
+      background: var(--gray-100);
+      border-radius: 8px;
+      padding: 4px;
+      margin-bottom: 20px;
+    }
+    
+    .view-mode-btn {
+      flex: 1;
+      padding: 10px 16px;
+      border: none;
+      background: transparent;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      font-size: 0.9rem;
+    }
+    
+    .view-mode-btn.active {
+      background: white;
+      color: var(--primary);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .view-mode-btn:not(.active) {
+      color: var(--gray-600);
+    }
+    
+    .view-mode-btn:hover:not(.active) {
+      background: rgba(255,255,255,0.5);
+    }
+    
+    /* Zone principale optimisée */
+    .main-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--gray-50);
+    }
+    
+    .main-header {
+      padding: 24px 32px;
+      background: white;
+      border-bottom: 1px solid var(--gray-200);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+    
+    .main-title {
+      margin: 0;
+      color: var(--gray-800);
+      font-size: 1.6rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    
+    .main-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 32px;
+    }
+    
+    /* Boutons d'action améliorés */
+    .action-buttons {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 20px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: 10px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      text-decoration: none;
+      white-space: nowrap;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+      transition: left 0.5s;
+    }
+    
+    .btn:hover::before {
+      left: 100%;
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+    }
+    
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4);
+    }
+    
+    .btn-success {
+      background: linear-gradient(135deg, var(--success), var(--success-dark));
+      color: white;
+      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+    }
+    
+    .btn-success:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(16, 185, 129, 0.4);
+    }
+    
+    .btn-secondary {
+      background: white;
+      color: var(--gray-600);
+      border-color: var(--gray-300);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+    .btn-secondary:hover {
+      background: var(--gray-50);
+      border-color: var(--gray-400);
+      transform: translateY(-1px);
+    }
+    
+    .btn-danger {
+      background: linear-gradient(135deg, var(--danger), var(--danger-dark));
+      color: white;
+      box-shadow: 0 4px 15px rgba(239, 68, 68, 0.3);
+    }
+    
+    .btn-danger:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(239, 68, 68, 0.4);
+    }
+    
+    /* Champs de formulaire améliorés */
+    .form-container {
+      background: white;
+      padding: 32px;
+      border-radius: 16px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+      border: 1px solid var(--gray-200);
+    }
+    
+    .form-section {
+      margin-bottom: 28px;
+    }
+    
+    .form-section h4 {
+      margin: 0 0 16px 0;
+      color: var(--gray-700);
+      font-size: 1.1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--gray-100);
+    }
+    
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    
+    .form-field {
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .form-field label {
+      margin-bottom: 8px;
+      color: var(--gray-700);
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    
+    .form-field input,
+    .form-field textarea {
+      padding: 14px 16px;
+      border: 2px solid var(--gray-200);
+      border-radius: 10px;
+      font-size: 1rem;
+      transition: all 0.3s ease;
+      background: white;
+      font-family: inherit;
+    }
+    
+    .form-field input:focus,
+    .form-field textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+      transform: translateY(-1px);
+    }
+    
+    .form-field textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+    
+    /* Styles pour les champs modifiés */
+    .modified-field {
+      background: linear-gradient(135deg, #fffbeb, #fef3c7) !important;
+      border-color: var(--warning) !important;
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.1) !important;
+    }
+    
+    .modified-badge {
+      background: linear-gradient(135deg, var(--warning), #f59e0b);
+      color: white;
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-weight: 700;
+      margin-left: 12px;
+      animation: gentle-pulse 2s infinite;
+    }
+    
+    /* Vue détaillée améliorée */
+    .record-detail {
+      background: linear-gradient(135deg, #ffffff, #f8fafc);
+      padding: 0;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.08);
+      border: 1px solid var(--gray-200);
+      overflow: hidden;
+    }
+    
+    .record-detail-header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      padding: 32px;
+      margin-bottom: 0;
+      border-bottom: none;
+      border-radius: 20px 20px 0 0;
+    }
+    
+    .record-detail-title {
+      flex: 1;
+      font-size: 1.8rem;
+      font-weight: 900;
+      margin: 0 0 16px 0;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .record-detail-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+    
+    .record-detail-body {
+      padding: 32px;
+    }
+    
+    .detail-section {
+      margin-bottom: 32px;
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+      border: 1px solid var(--gray-100);
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .detail-section::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background: linear-gradient(180deg, var(--primary), var(--primary-dark));
+      border-radius: 0 4px 4px 0;
+    }
+    
+    .detail-section:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+    }
+    
+    .detail-section h5 {
+      margin: 0 0 16px 0;
+      color: var(--gray-700);
+      font-size: 1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--gray-100);
+      position: relative;
+    }
+    
+    .detail-section h5::after {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      left: 0;
+      width: 40px;
+      height: 2px;
+      background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+      border-radius: 1px;
+    }
+    
+    .detail-content {
+      color: var(--gray-700);
+      line-height: 1.8;
+      font-size: 1rem;
+    }
+    
+    .detail-meta {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      margin-bottom: 32px;
+      padding: 32px;
+      background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+      border-radius: 0 0 20px 20px;
+      margin-top: -32px;
+      margin-left: -32px;
+      margin-right: -32px;
+    }
+    
+    .meta-item {
+      background: white;
+      padding: 20px;
+      border-radius: 16px;
+      border: 1px solid var(--gray-200);
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .meta-item::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: linear-gradient(90deg, var(--primary), var(--success), var(--warning));
+    }
+    
+    .meta-item:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 40px rgba(59, 130, 246, 0.15);
+    }
+    
+    .meta-label {
+      font-size: 0.85rem;
+      color: var(--gray-500);
+      font-weight: 700;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .meta-value {
+      color: var(--gray-800);
+      font-weight: 600;
+      font-size: 1.1rem;
+    }
+    
+    /* Styles spécifiques pour les champs de saisie en consultation */
+    .detail-section input,
+    .detail-section textarea {
+      width: 100%;
+      padding: 16px 20px;
+      border: 2px solid var(--gray-200);
+      border-radius: 12px;
+      font-size: 1rem;
+      transition: all 0.3s ease;
+      background: white;
+      font-family: inherit;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    
+    .detail-section input:focus,
+    .detail-section textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1), 0 4px 20px rgba(59, 130, 246, 0.15);
+      transform: translateY(-1px);
+    }
+    
+    .detail-section textarea {
+      min-height: 140px;
+      resize: vertical;
+      line-height: 1.6;
+    }
+    
+    /* Amélioration des tags dans la vue détaillée */
+    .detail-tags-container {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+      padding: 16px;
+      background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+      border-radius: 12px;
+      border: 1px solid #bae6fd;
+    }
+    
+    .detail-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      border-radius: 25px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .detail-tag::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+      transition: left 0.5s;
+    }
+    
+    .detail-tag:hover::before {
+      left: 100%;
+    }
+    
+    .detail-tag:hover {
+      transform: translateY(-2px) scale(1.05);
+      box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4);
+    }
+    
+    .detail-tag.active {
+      background: linear-gradient(135deg, var(--success), var(--success-dark));
+      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+    }
+    
+    /* Amélioration de l'affichage des liens */
+    .detail-link-display {
+      background: linear-gradient(135deg, #f0f9ff, #dbeafe);
+      border: 2px solid var(--primary);
+      border-radius: 16px;
+      padding: 20px;
+      margin-top: 16px;
+      box-shadow: 0 8px 32px rgba(59, 130, 246, 0.15);
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .detail-link-display::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: linear-gradient(90deg, var(--primary), var(--success));
+    }
+    
+    .detail-link-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      font-weight: 700;
+      color: var(--primary-dark);
+      font-size: 1.1rem;
+    }
+    
+    .detail-link-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    
+    .detail-link-btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+    }
+    
+    .detail-link-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4);
+    }
+    
+    /* Amélioration des fichiers joints */
+    .detail-files-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+    
+    .detail-file-item {
+      background: linear-gradient(135deg, #fefefe, #f8fafc);
+      border: 2px solid var(--gray-200);
+      border-radius: 16px;
+      padding: 20px;
+      text-decoration: none;
+      color: var(--gray-700);
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .detail-file-item::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background: linear-gradient(180deg, var(--warning), #f59e0b);
+    }
+    
+    .detail-file-item:hover {
+      transform: translateY(-4px);
+      border-color: var(--primary);
+      box-shadow: 0 12px 40px rgba(59, 130, 246, 0.15);
+    }
+    
+    .detail-file-icon {
+      font-size: 2rem;
+      opacity: 0.8;
+    }
+    
+    .detail-file-info {
+      flex: 1;
+    }
+    
+    .detail-file-name {
+      font-weight: 600;
+      font-size: 1rem;
+      margin-bottom: 4px;
+    }
+    
+    .detail-file-type {
+      font-size: 0.85rem;
+      color: var(--gray-500);
+    }
+    
+    /* Tags améliorés */
+    .tags-container {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+    
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      background: linear-gradient(135deg, #e0e7ff, #c7d2fe);
+      color: #3730a3;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      border: 2px solid transparent;
+    }
+    
+    .tag:hover {
+      background: linear-gradient(135deg, #c7d2fe, #a5b4fc);
+      border-color: #3730a3;
+      transform: translateY(-1px);
+    }
+    
+    .tag.active {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+    }
+    
+    /* Messages de statut */
+    .save-success {
+      background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+      color: #047857;
+      padding: 16px 20px;
+      border-radius: 12px;
+      margin: 16px 0;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border: 2px solid #10b981;
+      animation: slideInFromTop 0.5s ease;
+      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.2);
+    }
+    
+
+    
+    /* États vides améliorés */
+    .empty-state {
+      text-align: center;
+      padding: 80px 20px;
+      color: var(--gray-500);
+    }
+    
+    .empty-state-icon {
+      font-size: 4rem;
+      margin-bottom: 20px;
+      opacity: 0.7;
+    }
+    
+    .empty-state-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: var(--gray-700);
+    }
+    
+    .empty-state-description {
+      font-size: 1rem;
+      line-height: 1.6;
+      max-width: 400px;
+      margin: 0 auto;
+    }
+    
+    /* Raccourcis clavier */
+    .keyboard-shortcuts {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: rgba(0,0,0,0.8);
+      color: white;
+      padding: 16px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      z-index: 1000;
+    }
+    
+    .keyboard-shortcuts.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    
+    /* Responsive */
+    @media (max-width: 768px) {
+      .sidebar {
+        position: absolute;
+        left: -400px;
+        z-index: 1000;
+        height: 100%;
+      }
+      
+      .sidebar.open {
+        left: 0;
+      }
+      
+      .main-content {
+        width: 100%;
+      }
+      
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+      
+      .detail-meta {
+        grid-template-columns: 1fr;
+      }
+      
+      .action-buttons {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      
+      .btn {
+        justify-content: center;
+      }
+    }
+    
+    /* Animations */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    @keyframes slideInFromRight {
+      from { opacity: 0; transform: translateX(100px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    
+    @keyframes slideInFromTop {
+      from { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    @keyframes gentle-pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.8; transform: scale(1.02); }
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    
+    .fade-in {
+      animation: fadeIn 0.5s ease;
+    }
+    
+    /* Mode lecture/édition */
+    .readonly-field {
+      background: var(--gray-50);
+      border-color: var(--gray-200);
+      cursor: default;
+    }
+    
+    .readonly-field:focus {
+      background: var(--gray-50);
+      border-color: var(--gray-200);
+      box-shadow: none;
+      transform: none;
+    }
+    
+    /* Auto-sauvegarde */
+    .auto-save-indicator {
+      position: fixed;
+      top: 80px;
+      right: 20px;
+      background: var(--success);
+      color: white;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateX(100px);
+      transition: all 0.3s ease;
+      z-index: 1000;
+    }
+    
+    .auto-save-indicator.visible {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script>
+    const { useState, useEffect, createElement, useMemo, useCallback, useRef } = React;
+
+    // Fonctions utilitaires
+    function convertSlashes(str) {
+      return str.replaceAll("\\", "/");
+    }
+
+    function toHyperlink(text) {
+      if (!text) return "";
+      let cleaned = convertSlashes(text.trim());
+      if (/^[a-zA-Z]:\//.test(cleaned) || cleaned.startsWith("/")) {
+        return "file://" + cleaned;
+      }
+      if (/^(https?|ftp|mailto):\/\//i.test(cleaned)) return cleaned;
+      if (/^[a-zA-Z0-9][a-zA-Z0-9.+-]*:/.test(cleaned)) return cleaned;
+      return "https://" + cleaned;
+    }
+
+    function getLinkType(text) {
+      if (!text) return "";
+      let cleaned = convertSlashes(text.trim());
+      if (/^[a-zA-Z]:\//.test(cleaned) || cleaned.startsWith("/")) return "Fichier local";
+      if (/^https?:\/\//i.test(cleaned)) return "Lien web";
+      if (/^ftp:\/\//i.test(cleaned)) return "Serveur FTP";
+      if (/^mailto:/i.test(cleaned)) return "Email";
+      return "Lien externe";
+    }
+
+    function getFileIcon(url) {
+      const ext = url.split('.').pop()?.toLowerCase() || '';
+      const iconMap = {
+        'pdf': '📄', 'doc': '📝', 'docx': '📝', 'xls': '📊', 'xlsx': '📊',
+        'ppt': '📽️', 'pptx': '📽️', 'jpg': '🖼️', 'jpeg': '🖼️', 'png': '🖼️',
+        'gif': '🖼️', 'mp4': '🎥', 'mp3': '🎵', 'zip': '📦', 'txt': '📃'
+      };
+      return iconMap[ext] || '📎';
+    }
+
+    function formatDate(dateString) {
+      return new Date(dateString).toLocaleDateString('fr-FR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function getPrefixMessage(text) {
+      if (!text.trim()) return "";
+      let trimmed = text.trim();
+      if (/^(file:\/\/|https?:\/\/|ftp:\/\/|mailto:)/i.test(trimmed))
+        return "Préfixe détecté dans le lien, conversion directe.";
+      if (/^[a-zA-Z]:\\|^[a-zA-Z]:\/|^\//.test(trimmed))
+        return "Préfixe 'file://' ajouté automatiquement pour un lien local.";
+      if (/^[\w\.-]+\.[a-z]{2,}/i.test(trimmed))
+        return "Préfixe 'https://' ajouté automatiquement pour un lien externe.";
+      return "Préfixe ajouté automatiquement : file:// pour un chemin local, https:// pour un lien externe.";
+    }
+
+    // Hook pour la sauvegarde automatique
+    function useAutoSave(callback, delay = 2000) {
+      const [isAutoSaving, setIsAutoSaving] = useState(false);
+      const timeoutRef = useRef();
+
+      const triggerAutoSave = useCallback(() => {
+        if (timeoutRef.current) {
+          clearTimeout(timeoutRef.current);
+        }
+        
+        timeoutRef.current = setTimeout(() => {
+          setIsAutoSaving(true);
+          callback();
+          setTimeout(() => setIsAutoSaving(false), 1500);
+        }, delay);
+      }, [callback, delay]);
+
+      useEffect(() => {
+        return () => {
+          if (timeoutRef.current) {
+            clearTimeout(timeoutRef.current);
+          }
+        };
+      }, []);
+
+      return { triggerAutoSave, isAutoSaving };
+    }
+
+
+
+
+
+    // Composant principal de l'application
+    function App() {
+      const [records, setRecords] = useState([]);
+      const [originalRecords, setOriginalRecords] = useState(new Map());
+      const [modifiedRecords, setModifiedRecords] = useState(new Set());
+      const [saveMessages, setSaveMessages] = useState({});
+      const [currentView, setCurrentView] = useState('index');
+      const [selectedRecordId, setSelectedRecordId] = useState(null);
+      const [editMode, setEditMode] = useState(false);
+      const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+      const [searchTerm, setSearchTerm] = useState("");
+      const [currentPage, setCurrentPage] = useState(1);
+      const [selectedTag, setSelectedTag] = useState("");
+      const [showKeyboardShortcuts, setShowKeyboardShortcuts] = useState(false);
+      const [fields, setFields] = useState({
+        title: "", emitters: "", recipients: "", link: "",
+        text: "", tags: "", files: []
+      });
+
+      const recordsPerPage = 12;
+
+      // Auto-sauvegarde pour les modifications
+      const autoSaveCallback = useCallback(() => {
+        if (selectedRecordId && modifiedRecords.has(selectedRecordId)) {
+          saveRecordChanges(selectedRecordId);
+        }
+      }, [selectedRecordId, modifiedRecords]);
+
+      const { triggerAutoSave, isAutoSaving } = useAutoSave(autoSaveCallback, 3000);
+
+      // Chargement et sauvegarde des données
+      useEffect(() => {
+        try {
+          const saved = JSON.parse(localStorage.getItem("records") || "[]");
+          if (Array.isArray(saved)) {
+            setRecords(saved);
+            const originalMap = new Map();
+            saved.forEach(record => {
+              originalMap.set(record.id, { ...record });
+            });
+            setOriginalRecords(originalMap);
+          }
+        } catch (e) {
+          console.error("Erreur lors du chargement:", e);
+        }
+      }, []);
+
+      useEffect(() => {
+        try {
+          localStorage.setItem("records", JSON.stringify(records));
+        } catch (e) {
+          console.error("Erreur lors de la sauvegarde:", e);
+        }
+      }, [records]);
+
+      // Gestion des raccourcis clavier
+      useEffect(() => {
+        const handleKeyDown = (e) => {
+          // Ctrl+S pour sauvegarder
+          if (e.ctrlKey && e.key === 's') {
+            e.preventDefault();
+            if (selectedRecordId && modifiedRecords.has(selectedRecordId)) {
+              saveRecordChanges(selectedRecordId);
+            }
+          }
+          // Ctrl+E pour basculer en mode édition
+          if (e.ctrlKey && e.key === 'e') {
+            e.preventDefault();
+            if (currentView === 'detail') {
+              setEditMode(!editMode);
+            }
+          }
+          // Ctrl+N pour nouvelle fiche
+          if (e.ctrlKey && e.key === 'n') {
+            e.preventDefault();
+            setCurrentView('form');
+          }
+          // F1 pour afficher les raccourcis
+          if (e.key === 'F1') {
+            e.preventDefault();
+            setShowKeyboardShortcuts(!showKeyboardShortcuts);
+          }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+      }, [editMode, selectedRecordId, modifiedRecords, currentView, showKeyboardShortcuts]);
+
+      // Filtrage et pagination des fiches
+      const filteredRecords = useMemo(() => {
+        return records.filter(record => {
+          if (selectedTag && !(record.tags || []).includes(selectedTag)) {
+            return false;
+          }
+
+          if (!searchTerm) return true;
+          const searchLower = searchTerm.toLowerCase();
+          return (
+            record.title?.toLowerCase().includes(searchLower) ||
+            record.emitters?.toLowerCase().includes(searchLower) ||
+            record.recipients?.toLowerCase().includes(searchLower) ||
+            record.text?.toLowerCase().includes(searchLower) ||
+            (record.tags || []).some(tag => tag.toLowerCase().includes(searchLower))
+          );
+        }).sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+      }, [records, searchTerm, selectedTag]);
+
+      const paginatedRecords = useMemo(() => {
+        const startIndex = (currentPage - 1) * recordsPerPage;
+        return filteredRecords.slice(startIndex, startIndex + recordsPerPage);
+      }, [filteredRecords, currentPage]);
+
+      const totalPages = Math.ceil(filteredRecords.length / recordsPerPage);
+
+      // Fonction pour détecter si une fiche a été modifiée
+      const isRecordModified = (recordId, currentRecord) => {
+        const original = originalRecords.get(recordId);
+        if (!original) return false;
+        
+        return (
+          original.title !== currentRecord.title ||
+          original.emitters !== currentRecord.emitters ||
+          original.recipients !== currentRecord.recipients ||
+          original.link !== currentRecord.link ||
+          original.text !== currentRecord.text ||
+          JSON.stringify(original.tags || []) !== JSON.stringify(currentRecord.tags || [])
+        );
+      };
+
+      // Fonction pour marquer une fiche comme modifiée
+      const markAsModified = (recordId) => {
+        setModifiedRecords(prev => new Set([...prev, recordId]));
+        setSaveMessages(prev => {
+          const newMessages = { ...prev };
+          delete newMessages[recordId];
+          return newMessages;
+        });
+        triggerAutoSave();
+      };
+
+      // Fonction pour sauvegarder les modifications d'une fiche
+      const saveRecordChanges = (recordId) => {
+        const record = records.find(r => r.id === recordId);
+        if (record) {
+          setOriginalRecords(prev => new Map(prev.set(recordId, { ...record })));
+          setModifiedRecords(prev => {
+            const newSet = new Set(prev);
+            newSet.delete(recordId);
+            return newSet;
+          });
+          setSaveMessages(prev => ({
+            ...prev,
+            [recordId]: "Modifications sauvegardées avec succès !"
+          }));
+          setTimeout(() => {
+            setSaveMessages(prev => {
+              const newMessages = { ...prev };
+              delete newMessages[recordId];
+              return newMessages;
+            });
+          }, 3000);
+        }
+      };
+
+      // Fonction pour gérer les changements avec détection
+      const handleRecordChange = (recordId, field, value) => {
+        setRecords(prev => {
+          const updated = prev.map(r => {
+            if (r.id === recordId) {
+              const updatedRecord = { ...r, [field]: value };
+              if (isRecordModified(recordId, updatedRecord)) {
+                markAsModified(recordId);
+              } else {
+                setModifiedRecords(prevMod => {
+                  const newSet = new Set(prevMod);
+                  newSet.delete(recordId);
+                  return newSet;
+                });
+              }
+              return updatedRecord;
+            }
+            return r;
+          });
+          return updated;
+        });
+      };
+
+      // Gestion du collage d'images
+      const handlePasteImage = e => {
+        const items = e.clipboardData.items;
+        for (let item of items) {
+          if (item.type.startsWith("image")) {
+            const blob = item.getAsFile();
+            const reader = new FileReader();
+            reader.onload = () => {
+              setFields(f => ({
+                ...f,
+                files: [...f.files, {
+                  id: Date.now() + Math.random(),
+                  name: 'capture_' + new Date().toISOString().slice(0,19) + '.png',
+                  type: 'image/png',
+                  dataUrl: reader.result
+                }]
+              }));
+            };
+            reader.readAsDataURL(blob);
+          }
+        }
+      };
+
+      // Ajout d'une nouvelle fiche
+      const addRecord = () => {
+        if (!fields.title.trim() || !fields.text.trim()) return;
+
+        const newRecord = {
+          id: Date.now(),
+          title: fields.title.trim(),
+          emitters: fields.emitters.trim(),
+          recipients: fields.recipients.trim(),
+          link: fields.link.trim(),
+          text: fields.text.trim(),
+          tags: fields.tags.split(',').map(t => t.trim()).filter(Boolean),
+          documents: fields.files,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+
+        setRecords(prev => [newRecord, ...prev]);
+        setOriginalRecords(prev => new Map(prev.set(newRecord.id, { ...newRecord })));
+        setFields({
+          title: "", emitters: "", recipients: "", link: "",
+          text: "", tags: "", files: []
+        });
+        setCurrentView('detail');
+        setSelectedRecordId(newRecord.id);
+        setEditMode(false);
+      };
+
+      // Suppression d'une fiche
+      const removeRecord = (id) => {
+        if (window.confirm("Êtes-vous sûr de vouloir supprimer cette fiche ?")) {
+          setRecords(prev => prev.filter(r => r.id !== id));
+          setOriginalRecords(prev => {
+            const newMap = new Map(prev);
+            newMap.delete(id);
+            return newMap;
+          });
+          setModifiedRecords(prev => {
+            const newSet = new Set(prev);
+            newSet.delete(id);
+            return newSet;
+          });
+          if (selectedRecordId === id) {
+            setCurrentView('index');
+            setSelectedRecordId(null);
+            setEditMode(false);
+          }
+        }
+      };
+
+      // Upload de fichiers
+      const handleFileUpload = e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          setFields(f => ({
+            ...f,
+            files: [...f.files, {
+              id: Date.now(),
+              name: file.name,
+              type: file.type,
+              dataUrl: reader.result
+            }]
+          }));
+        };
+        reader.readAsDataURL(file);
+      };
+
+      // Sélection d'une fiche
+      const selectRecord = (recordId) => {
+        // Vérifier s'il y a des modifications non sauvegardées
+        if (selectedRecordId && modifiedRecords.has(selectedRecordId)) {
+          if (window.confirm("Vous avez des modifications non sauvegardées. Voulez-vous les sauvegarder avant de changer de fiche ?")) {
+            saveRecordChanges(selectedRecordId);
+          }
+        }
+        
+        setSelectedRecordId(recordId);
+        setCurrentView('detail');
+        setEditMode(false);
+      };
+
+      // Obtenir la fiche sélectionnée
+      const selectedRecord = records.find(r => r.id === selectedRecordId);
+
+      // Extraction des tags uniques
+      const allTags = useMemo(() => {
+        return Array.from(new Set(records.flatMap(r => r.tags || []))).sort();
+      }, [records]);
+
+      // Rendu de l'élément de fiche dans l'index
+      const renderRecordItem = (record) => {
+        const hasLink = Boolean(record.link);
+        const hasDocs = Boolean(record.documents?.length);
+        const isModified = modifiedRecords.has(record.id);
+        
+        let statusClass = '';
+        if (isModified) statusClass = 'modified';
+        else if (hasLink) statusClass = 'has-link';
+        else if (hasDocs) statusClass = 'has-docs';
+
+        return createElement("div", {
+          key: record.id,
+          className: `record-item ${selectedRecordId === record.id ? 'active' : ''} ${isModified ? 'modified' : ''}`,
+          onClick: () => selectRecord(record.id)
+        },
+          createElement("div", { className: `record-status ${statusClass}` }),
+          createElement("div", { className: "record-item-title" }, 
+            record.title || "Sans titre",
+            isModified && createElement("span", { className: "modified-badge" }, "Modifié")
+          ),
+          createElement("div", { className: "record-item-meta" },
+            createElement("span", null, "📅 ", formatDate(record.createdAt || new Date().toISOString())),
+            record.emitters && createElement("span", null, "👤 ", record.emitters)
+          ),
+          record.tags && record.tags.length > 0 && createElement("div", { className: "record-item-tags" },
+            record.tags.slice(0, 3).map((tag, i) =>
+              createElement("span", { key: i, className: "mini-tag" }, tag)
+            ),
+            record.tags.length > 3 && createElement("span", { className: "mini-tag" }, `+${record.tags.length - 3}`)
+          )
+        );
+      };
+
+      // Rendu de la pagination
+      const renderPagination = () => {
+        if (totalPages <= 1) return null;
+
+        const pages = [];
+        const maxVisiblePages = 5;
+        const startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+        const endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+
+        if (startPage > 1) {
+          pages.push(createElement("button", {
+            key: 1,
+            className: "btn btn-secondary",
+            style: { padding: '8px 12px', fontSize: '0.8rem' },
+            onClick: () => setCurrentPage(1)
+          }, "1"));
+          if (startPage > 2) {
+            pages.push(createElement("span", { key: "ellipsis1", style: { padding: '8px' } }, "..."));
+          }
+        }
+
+        for (let i = startPage; i <= endPage; i++) {
+          pages.push(createElement("button", {
+            key: i,
+            className: `btn ${currentPage === i ? 'btn-primary' : 'btn-secondary'}`,
+            style: { padding: '8px 12px', fontSize: '0.8rem' },
+            onClick: () => setCurrentPage(i)
+          }, i));
+        }
+
+        if (endPage < totalPages) {
+          if (endPage < totalPages - 1) {
+            pages.push(createElement("span", { key: "ellipsis2", style: { padding: '8px' } }, "..."));
+          }
+          pages.push(createElement("button", {
+            key: totalPages,
+            className: "btn btn-secondary",
+            style: { padding: '8px 12px', fontSize: '0.8rem' },
+            onClick: () => setCurrentPage(totalPages)
+          }, totalPages));
+        }
+
+        return createElement("div", { 
+          style: { 
+            padding: '16px 20px', 
+            borderTop: '1px solid var(--gray-200)', 
+            display: 'flex', 
+            justifyContent: 'center', 
+            gap: '6px', 
+            background: 'var(--gray-50)' 
+          } 
+        }, pages);
+      };
+
+      // Rendu du formulaire
+      const renderForm = () => {
+        return createElement("div", { className: "fade-in" },
+          
+          createElement("div", { className: "form-container" },
+            createElement("div", { className: "form-section" },
+              createElement("h4", null, "📋 Informations principales"),
+              createElement("div", { className: "form-field" },
+                createElement("label", null, "Titre de la fiche *"),
+                createElement("input", {
+                  required: true,
+                  autoFocus: true,
+                  value: fields.title,
+                  onChange: e => setFields(f => ({ ...f, title: e.target.value })),
+                  placeholder: "Saisissez le titre de la fiche..."
+                })
+              ),
+              createElement("div", { className: "form-row" },
+                createElement("div", { className: "form-field" },
+                  createElement("label", null, "Émetteur(s)"),
+                  createElement("input", {
+                    value: fields.emitters,
+                    onChange: e => setFields(f => ({ ...f, emitters: e.target.value })),
+                    placeholder: "Qui a créé/envoyé ce document ?"
+                  })
+                ),
+                createElement("div", { className: "form-field" },
+                  createElement("label", null, "Destinataire(s)"),
+                  createElement("input", {
+                    value: fields.recipients,
+                    onChange: e => setFields(f => ({ ...f, recipients: e.target.value })),
+                    placeholder: "À qui est destiné ce document ?"
+                  })
+                )
+              )
+            ),
+
+            createElement("div", { className: "form-section" },
+              createElement("h4", null, "🔗 Lien et localisation"),
+              createElement("div", { className: "form-field" },
+                createElement("label", null, "Lien vers le document"),
+                createElement("input", {
+                  value: fields.link,
+                  onChange: e => setFields(f => ({ ...f, link: e.target.value })),
+                  placeholder: "URL, chemin local, lien Drive..."
+                })
+              )
+            ),
+
+            createElement("div", { className: "form-section" },
+              createElement("h4", null, "📝 Contenu et classification"),
+              createElement("div", { className: "form-field" },
+                createElement("label", null, "Mots-clés (tags)"),
+                createElement("input", {
+                  value: fields.tags,
+                  onChange: e => setFields(f => ({ ...f, tags: e.target.value })),
+                  placeholder: "Séparez par des virgules: urgent, finance, 2024..."
+                })
+              ),
+              createElement("div", { className: "form-field" },
+                createElement("label", null, "Contenu de la fiche *"),
+                createElement("textarea", {
+                  required: true,
+                  value: fields.text,
+                  onChange: e => setFields(f => ({ ...f, text: e.target.value })),
+                  onPaste: handlePasteImage,
+                  placeholder: "Décrivez le contenu, les points importants..."
+                })
+              )
+            ),
+
+            createElement("div", { className: "form-section" },
+              createElement("h4", null, "📎 Fichiers joints"),
+              createElement("div", { className: "form-field" },
+                createElement("label", null, "Ajouter un fichier"),
+                createElement("input", {
+                  type: "file",
+                  accept: ".pdf,.csv,.doc,.docx,.xlsx,.txt,image/*",
+                  onChange: handleFileUpload
+                })
+              ),
+              fields.files.length > 0 && createElement("div", { style: { marginTop: '12px' } },
+                createElement("h5", { style: { marginBottom: '12px' } }, `📎 ${fields.files.length} fichier(s) joint(s):`),
+                fields.files.map(file =>
+                  createElement("div", {
+                    key: file.id,
+                    style: {
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '12px',
+                      background: 'var(--gray-50)',
+                      borderRadius: '8px',
+                      marginBottom: '6px',
+                      border: '1px solid var(--gray-200)'
+                    }
+                  },
+                    createElement("span", null, getFileIcon(file.name)),
+                    createElement("span", { style: { flex: 1, fontWeight: '500' } }, file.name),
+                    createElement("button", {
+                      type: "button",
+                      className: "btn btn-danger",
+                      style: { padding: '6px 10px', fontSize: '0.8rem' },
+                      onClick: () => setFields(f => ({
+                        ...f,
+                        files: f.files.filter(df => df.id !== file.id)
+                      }))
+                    }, "×")
+                  )
+                )
+              )
+            ),
+
+            createElement("button", {
+              type: "submit",
+              className: "btn btn-primary",
+              style: { width: '100%', padding: '16px', fontSize: '1.1rem', fontWeight: '700' },
+              onClick: e => { e.preventDefault(); addRecord(); }
+            }, "💾 Créer la fiche")
+          )
+        );
+      };
+
+      // Rendu de la vue détaillée avec modification
+      const renderDetail = () => {
+        if (!selectedRecord) {
+          return createElement("div", { className: "empty-state" },
+            createElement("div", { className: "empty-state-icon" }, "📄"),
+            createElement("div", { className: "empty-state-title" }, "Aucune fiche sélectionnée"),
+            createElement("div", { className: "empty-state-description" }, 
+              "Sélectionnez une fiche dans le répertoire pour l'afficher ici"
+            )
+          );
+        }
+
+        const isModified = modifiedRecords.has(selectedRecord.id);
+
+        return createElement("div", { className: "record-detail fade-in" },
+          // Indicateur de mode édition
+          editMode && createElement("div", { className: "edit-mode-indicator" },
+            "✏️ Mode édition actif"
+          ),
+
+          // Indicateur d'auto-sauvegarde
+          isAutoSaving && createElement("div", { className: "auto-save-indicator visible" },
+            "💾 Sauvegarde automatique..."
+          ),
+
+          createElement("div", { className: "record-detail-header" },
+            createElement("div", null,
+              createElement("h2", { className: "record-detail-title" }, 
+                "📄 ",
+                selectedRecord.title || "Sans titre",
+                isModified && createElement("span", { className: "modified-badge" }, "Modifié")
+              ),
+              createElement("div", { className: "view-mode-toggle" },
+                createElement("button", {
+                  className: `view-mode-btn ${!editMode ? 'active' : ''}`,
+                  onClick: () => setEditMode(false)
+                }, "👁️ Lecture"),
+                createElement("button", {
+                  className: `view-mode-btn ${editMode ? 'active' : ''}`,
+                  onClick: () => setEditMode(true)
+                }, "✏️ Édition")
+              )
+            ),
+            createElement("div", { className: "record-detail-actions" },
+              isModified && createElement("button", {
+                className: "btn btn-success",
+                onClick: () => saveRecordChanges(selectedRecord.id)
+              }, "💾 Sauvegarder"),
+              createElement("button", {
+                className: "btn btn-secondary",
+                onClick: () => setCurrentView('form')
+              }, "➕ Nouveau"),
+              createElement("button", {
+                className: "btn btn-danger",
+                onClick: () => removeRecord(selectedRecord.id)
+              }, "🗑️ Supprimer")
+            )
+          ),
+
+          createElement("div", { className: "record-detail-body" },
+            // Message de sauvegarde
+            saveMessages[selectedRecord.id] && createElement("div", { className: "save-success" }, 
+              "✅ ", saveMessages[selectedRecord.id]
+            ),
+
+            // Métadonnées en haut
+            createElement("div", { className: "detail-meta" },
+              createElement("div", { className: "meta-item" },
+                createElement("div", { className: "meta-label" }, "📅 Date de création"),
+                createElement("div", { className: "meta-value" }, formatDate(selectedRecord.createdAt || new Date().toISOString()))
+              ),
+              selectedRecord.updatedAt && selectedRecord.updatedAt !== selectedRecord.createdAt && createElement("div", { className: "meta-item" },
+                createElement("div", { className: "meta-label" }, "🔄 Dernière modification"),
+                createElement("div", { className: "meta-value" }, formatDate(selectedRecord.updatedAt))
+              ),
+              selectedRecord.emitters && createElement("div", { className: "meta-item" },
+                createElement("div", { className: "meta-label" }, "👤 Émetteur(s)"),
+                createElement("div", { className: "meta-value" }, selectedRecord.emitters)
+              ),
+              selectedRecord.recipients && createElement("div", { className: "meta-item" },
+                createElement("div", { className: "meta-label" }, "📧 Destinataire(s)"),
+                createElement("div", { className: "meta-value" }, selectedRecord.recipients)
+              )
+            ),
+
+            // Section Titre
+            createElement("div", { className: "detail-section" },
+              createElement("h5", null, "📋 Titre du document"),
+              createElement("input", {
+                type: "text",
+                value: selectedRecord.title || "",
+                onChange: e => {
+                  handleRecordChange(selectedRecord.id, 'title', e.target.value);
+                  setRecords(prev => prev.map(r => 
+                    r.id === selectedRecord.id 
+                      ? { ...r, updatedAt: new Date().toISOString() }
+                      : r
+                  ));
+                },
+                placeholder: "Titre de la fiche",
+                className: `${isModified ? "modified-field" : ""} ${!editMode ? "readonly-field" : ""}`,
+                readOnly: !editMode
+              })
+            ),
+
+            // Section Émetteurs/Destinataires
+            createElement("div", { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' } },
+              createElement("div", { className: "detail-section" },
+                createElement("h5", null, "👤 Émetteur(s)"),
+                createElement("input", {
+                  type: "text",
+                  value: selectedRecord.emitters || "",
+                  onChange: e => {
+                    handleRecordChange(selectedRecord.id, 'emitters', e.target.value);
+                    setRecords(prev => prev.map(r => 
+                      r.id === selectedRecord.id 
+                        ? { ...r, updatedAt: new Date().toISOString() }
+                        : r
+                    ));
+                  },
+                  placeholder: "Qui a créé ou envoyé ce document ?",
+                  className: `${isModified ? "modified-field" : ""} ${!editMode ? "readonly-field" : ""}`,
+                  readOnly: !editMode
+                })
+              ),
+              createElement("div", { className: "detail-section" },
+                createElement("h5", null, "📧 Destinataire(s)"),
+                createElement("input", {
+                  type: "text",
+                  value: selectedRecord.recipients || "",
+                  onChange: e => {
+                    handleRecordChange(selectedRecord.id, 'recipients', e.target.value);
+                    setRecords(prev => prev.map(r => 
+                      r.id === selectedRecord.id 
+                        ? { ...r, updatedAt: new Date().toISOString() }
+                        : r
+                    ));
+                  },
+                  placeholder: "À qui est destiné ce document ?",
+                  className: `${isModified ? "modified-field" : ""} ${!editMode ? "readonly-field" : ""}`,
+                  readOnly: !editMode
+                })
+              )
+            ),
+
+            // Section Lien
+            createElement("div", { className: "detail-section" },
+              createElement("h5", null, "🔗 Lien vers le document"),
+              createElement("input", {
+                type: "text",
+                value: selectedRecord.link || "",
+                onChange: e => {
+                  handleRecordChange(selectedRecord.id, 'link', e.target.value);
+                  setRecords(prev => prev.map(r => 
+                    r.id === selectedRecord.id 
+                      ? { ...r, updatedAt: new Date().toISOString() }
+                      : r
+                  ));
+                },
+                placeholder: "URL, chemin local, lien Drive...",
+                className: `${isModified ? "modified-field" : ""} ${!editMode ? "readonly-field" : ""}`,
+                readOnly: !editMode
+              }),
+              selectedRecord.link && createElement("div", { className: "detail-link-display" },
+                createElement("div", { className: "detail-link-header" },
+                  createElement("span", { style: { fontSize: '1.4em' } }, getFileIcon(selectedRecord.link)),
+                  createElement("span", null, "Document lié - ", getLinkType(selectedRecord.link))
+                ),
+                createElement("div", { className: "detail-link-actions" },
+                  createElement("a", {
+                    href: toHyperlink(selectedRecord.link),
+                    target: "_blank",
+                    rel: "noopener noreferrer",
+                    className: "detail-link-btn"
+                  }, "🚀 Ouvrir le lien"),
+                  createElement("button", {
+                    className: "detail-link-btn",
+                    style: { background: 'linear-gradient(135deg, var(--success), var(--success-dark))' },
+                    onClick: () => navigator.clipboard.writeText(toHyperlink(selectedRecord.link))
+                  }, "📋 Copier l'URL")
+                )
+              )
+            ),
+
+            // Section Tags
+            createElement("div", { className: "detail-section" },
+              createElement("h5", null, "🏷️ Mots-clés et classification"),
+              createElement("input", {
+                type: "text",
+                value: (selectedRecord.tags || []).join(', '),
+                onChange: e => {
+                  const tags = e.target.value.split(',').map(t => t.trim()).filter(Boolean);
+                  handleRecordChange(selectedRecord.id, 'tags', tags);
+                  setRecords(prev => prev.map(r => 
+                    r.id === selectedRecord.id 
+                      ? { ...r, updatedAt: new Date().toISOString() }
+                      : r
+                  ));
+                },
+                placeholder: "Mots-clés séparés par des virgules...",
+                className: `${isModified ? "modified-field" : ""} ${!editMode ? "readonly-field" : ""}`,
+                readOnly: !editMode
+              }),
+              selectedRecord.tags && selectedRecord.tags.length > 0 && createElement("div", { 
+                className: "detail-tags-container"
+              },
+                selectedRecord.tags.map((tag, i) =>
+                  createElement("span", { 
+                    key: i, 
+                    className: `detail-tag ${selectedTag === tag ? 'active' : ''}`,
+                    onClick: () => setSelectedTag(selectedTag === tag ? "" : tag)
+                  }, "🏷️ ", tag)
+                )
+              )
+            ),
+
+            // Section Contenu
+            createElement("div", { className: "detail-section" },
+              createElement("h5", null, "📝 Contenu du document"),
+              createElement("textarea", {
+                value: selectedRecord.text || "",
+                onChange: e => {
+                  handleRecordChange(selectedRecord.id, 'text', e.target.value);
+                  setRecords(prev => prev.map(r => 
+                    r.id === selectedRecord.id 
+                      ? { ...r, updatedAt: new Date().toISOString() }
+                      : r
+                  ));
+                },
+                placeholder: "Décrivez le contenu, les points importants, les actions à prendre...",
+                className: `${isModified ? "modified-field" : ""} ${!editMode ? "readonly-field" : ""}`,
+                readOnly: !editMode
+              })
+            ),
+
+            // Section Fichiers joints
+            selectedRecord.documents && selectedRecord.documents.length > 0 && createElement("div", { className: "detail-section" },
+              createElement("h5", null, "📎 Fichiers joints (", selectedRecord.documents.length, ")"),
+              createElement("div", { className: "detail-files-container" },
+                selectedRecord.documents.map(doc =>
+                  createElement("a", {
+                    key: doc.id,
+                    href: doc.dataUrl,
+                    download: doc.name,
+                    className: "detail-file-item"
+                  },
+                    createElement("div", { className: "detail-file-icon" }, getFileIcon(doc.name)),
+                    createElement("div", { className: "detail-file-info" },
+                      createElement("div", { className: "detail-file-name" }, doc.name),
+                      createElement("div", { className: "detail-file-type" }, doc.type || "Fichier")
+                    )
+                  )
+                )
+              )
+            )
+          )
+        );
+      };
+
+      // Rendu de la vue d'index
+      const renderIndex = () => {
+        return createElement("div", { className: "empty-state" },
+          createElement("div", { className: "empty-state-icon" }, "🗂️"),
+          createElement("div", { className: "empty-state-title" }, "Gestionnaire de Documents"),
+          createElement("div", { className: "empty-state-description" }, 
+            "Sélectionnez une fiche dans le répertoire à gauche pour l'afficher, ou créez une nouvelle fiche.",
+            createElement("br"), createElement("br"),
+            "Raccourcis clavier :",
+            createElement("br"),
+            "• Ctrl+N : Nouvelle fiche",
+            createElement("br"),
+            "• Ctrl+E : Mode édition (dans une fiche)",
+            createElement("br"),
+            "• Ctrl+S : Sauvegarder",
+            createElement("br"),
+            "• F1 : Afficher/masquer les raccourcis"
+          )
+        );
+      };
+
+      // Rendu principal
+      return createElement("div", { className: "app-container" },
+        // Raccourcis clavier
+        createElement("div", { 
+          className: `keyboard-shortcuts ${showKeyboardShortcuts ? 'visible' : ''}` 
+        },
+          createElement("div", { style: { fontWeight: 'bold', marginBottom: '8px' } }, "Raccourcis clavier :"),
+          createElement("div", null, "Ctrl+N : Nouvelle fiche"),
+          createElement("div", null, "Ctrl+E : Mode édition"),
+          createElement("div", null, "Ctrl+S : Sauvegarder"),
+          createElement("div", null, "F1 : Afficher/masquer cette aide")
+        ),
+
+        // Sidebar - Répertoire des fiches
+        createElement("div", { className: `sidebar ${sidebarCollapsed ? 'collapsed' : ''}` },
+          createElement("div", { className: "sidebar-header" },
+            createElement("h3", { className: "sidebar-title" }, "📁 Répertoire"),
+            createElement("button", {
+              className: "toggle-btn",
+              onClick: () => setSidebarCollapsed(!sidebarCollapsed),
+              title: sidebarCollapsed ? "Développer" : "Réduire"
+            }, sidebarCollapsed ? "▶️" : "◀️")
+          ),
+
+          createElement("div", { className: "search-container" },
+            createElement("input", {
+              className: "search-input",
+              type: "text",
+              placeholder: "Rechercher dans les fiches...",
+              value: searchTerm,
+              onChange: e => {
+                setSearchTerm(e.target.value);
+                setCurrentPage(1); // Reset à la première page lors de la recherche
+              }
+            }),
+            createElement("div", { className: "search-stats" },
+              `${filteredRecords.length} fiche(s) trouvée(s) sur ${records.length} total`
+            )
+          ),
+
+          createElement("div", { className: "records-index" },
+            paginatedRecords.length === 0 
+              ? createElement("div", { style: { padding: '20px', textAlign: 'center', color: 'var(--gray-500)' } },
+                  searchTerm || selectedTag ? "Aucun résultat trouvé" : "Aucune fiche enregistrée"
+                )
+              : paginatedRecords.map(renderRecordItem)
+          ),
+
+          !sidebarCollapsed && renderPagination()
+        ),
+
+        // Zone principale
+        createElement("div", { className: "main-content" },
+          createElement("div", { className: "main-header" },
+            createElement("h1", { className: "main-title" }, 
+              currentView === 'form' ? "📝 Nouvelle fiche" :
+              currentView === 'detail' ? (
+                editMode ? "✏️ Édition de la fiche" : "📄 Consultation de la fiche"
+              ) :
+              "🗂️ Gestionnaire de documents"
+            )
+          ),
+
+          createElement("div", { className: "main-body" },
+            createElement("div", { className: "action-buttons" },
+              createElement("button", {
+                className: `btn ${currentView === 'form' ? 'btn-primary' : 'btn-secondary'}`,
+                onClick: () => {
+                  setCurrentView('form');
+                  setEditMode(false);
+                }
+              }, "➕ Nouvelle fiche"),
+              createElement("button", {
+                className: `btn ${currentView === 'index' ? 'btn-primary' : 'btn-secondary'}`,
+                onClick: () => {
+                  setCurrentView('index');
+                  setEditMode(false);
+                }
+              }, "🏠 Accueil"),
+              records.length > 0 && createElement("div", { 
+                style: { 
+                  padding: '12px 20px', 
+                  background: 'linear-gradient(135deg, var(--gray-100), var(--gray-50))', 
+                  borderRadius: '10px', 
+                  color: 'var(--gray-600)',
+                  fontSize: '0.95rem',
+                  fontWeight: '600',
+                  border: '1px solid var(--gray-200)'
+                } 
+              }, `📊 ${records.length} fiche(s) • ${modifiedRecords.size} modifiée(s)`)
+            ),
+
+            // Filtres par tags
+            allTags.length > 0 && createElement("div", { className: "tags-container" },
+              createElement("span", { 
+                style: { 
+                  fontSize: '1rem', 
+                  fontWeight: '600', 
+                  color: 'var(--gray-600)' 
+                } 
+              },
+                "🏷️ Filtrer par tag:"
+              ),
+              allTags.map(tag =>
+                createElement("span", {
+                  key: tag,
+                  className: `tag ${selectedTag === tag ? 'active' : ''}`,
+                  onClick: () => {
+                    setSelectedTag(selectedTag === tag ? "" : tag);
+                    setCurrentPage(1);
+                  }
+                }, tag)
+              ),
+              selectedTag && createElement("button", {
+                className: "btn btn-secondary",
+                style: { padding: '8px 16px', fontSize: '0.85rem' },
+                onClick: () => {
+                  setSelectedTag("");
+                  setCurrentPage(1);
+                }
+              }, "✕ Effacer")
+            ),
+
+            currentView === 'form' ? renderForm() :
+            currentView === 'detail' ? renderDetail() :
+            renderIndex()
+          )
+        )
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(React.createElement(App));
+  </script>
+</body>
+</html>

@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gestionnaire de Matériel — Portail</title>
+
+  <!-- Favicons -->
+  <link href="./assets/img/favicon.png" rel="icon" />
+  <link href="./assets/img/apple-touch-icon.png" rel="apple-touch-icon" />
+
+  <!-- ========= NiceAdmin / Bootstrap theme ========= -->
+  <!-- Google Fonts -->
+  <link href="https://fonts.gstatic.com" rel="preconnect" />
+  <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,600,600i,700,700i|Nunito:300,300i,400,400i,600,600i,700,700i|Poppins:300,300i,400,400i,500,500i,600,600i,700,700i" rel="stylesheet" />
+
+  <!-- Vendor CSS Files -->
+  <link href="assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet" />
+  <link href="assets/vendor/simple-datatables/style.css" rel="stylesheet" />
+
+  <!-- Template Main CSS File -->
+  <link href="assets/css/style.css" rel="stylesheet" />
+  <link href="assets/css/style2.css" rel="stylesheet">
+  <link href="assets/css/style3.css" rel="stylesheet">
+  <link href="assets/css/style4.css" rel="stylesheet">
+  <link href="assets/css/style5.css" rel="stylesheet">
+
+  <!-- Dependencies -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <!-- Styles personnalisés pour le tableau de bord -->
+  <style>
+    html { scroll-behavior: smooth; }
+    body { overflow-y: auto !important; min-height: 100vh; }
+    .main { min-height: 100vh; padding-bottom: 2rem; }
+    .card { margin-bottom: 1.5rem; }
+    .card-body { padding: 1.5rem; }
+    .section { padding-bottom: 2rem; }
+    .pagetitle h1 { font-weight: 600; }
+
+    /* Styles spécifiques pour le gestionnaire de matériel */
+    .mat-dashboard-row {
+      border: 1px solid #dee2e6;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      background: white;
+      transition: box-shadow 0.2s;
+    }
+
+    .mat-dashboard-row:hover {
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+    .mat-row-header {
+      background: #f8f9fa;
+      padding: 1rem;
+      border-bottom: 1px solid #dee2e6;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .mat-row-data {
+      padding: 1rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .mat-data-section {
+      padding: 0.5rem;
+    }
+
+    .mat-data-label {
+      font-weight: 600;
+      color: #495057;
+      font-size: 0.875rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .mat-data-value {
+      color: #212529;
+      font-size: 0.875rem;
+      word-break: break-word;
+    }
+
+    .mat-charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .mat-chart-box {
+      border: 1px solid #e9ecef;
+      border-radius: 6px;
+      padding: 1rem;
+      background: #fafbfc;
+    }
+
+    .mat-chart-title {
+      font-weight: 600;
+      color: #495057;
+      margin-bottom: 0.5rem;
+      font-size: 0.875rem;
+    }
+
+    .mat-mini-chart {
+      height: 200px;
+      position: relative;
+    }
+
+    .mat-filter-section {
+      background: #f8f9fa;
+      border-radius: 6px;
+      padding: 0.75rem;
+      margin-bottom: 0.75rem;
+      border: 1px solid #e9ecef;
+    }
+
+    .mat-filter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+
+    .mat-filter-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .mat-filter-label {
+      font-size: 0.8rem;
+      font-weight: 500;
+      margin-bottom: 0.2rem;
+      color: #495057;
+    }
+
+    .mat-filter-input, .mat-filter-select {
+      padding: 0.375rem;
+      border: 1px solid #ced4da;
+      border-radius: 4px;
+      font-size: 0.8rem;
+    }
+
+    .mat-filter-input:focus, .mat-filter-select:focus {
+      border-color: #0d6efd;
+      box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+      outline: 0;
+    }
+
+    .mat-column-selector {
+      background: white;
+      border: 1px solid #dee2e6;
+      border-radius: 6px;
+      padding: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .mat-column-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+
+    .mat-column-group {
+      border: 1px solid #e9ecef;
+      border-radius: 4px;
+      padding: 0.5rem;
+      background: #fafbfc;
+    }
+
+    .mat-column-group h6 {
+      margin: 0 0 0.35rem 0;
+      font-size: 0.8rem;
+      color: #495057;
+    }
+
+    .mat-badge-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+    }
+
+    .mat-badge {
+      display: inline-block;
+      padding: 0.25rem 0.5rem;
+      font-size: 0.75rem;
+      border-radius: 0.375rem;
+      border: 1px solid #dee2e6;
+      background: white;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .mat-badge:hover {
+      border-color: #0d6efd;
+    }
+
+    .mat-badge.selected {
+      background: #0d6efd;
+      color: white;
+      border-color: #0d6efd;
+    }
+
+    .mat-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .mat-stat-card {
+      background: white;
+      border: 1px solid #dee2e6;
+      border-radius: 4px;
+      padding: 0.5rem;
+      text-align: center;
+    }
+
+    .mat-stat-number {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #0d6efd;
+    }
+
+    .mat-stat-label {
+      font-size: 0.75rem;
+      color: #6c757d;
+      margin-top: 0.15rem;
+    }
+
+    .mat-no-data {
+      text-align: center;
+      padding: 2rem;
+      color: #6c757d;
+      background: #f8f9fa;
+      border-radius: 8px;
+      margin: 1rem 0;
+    }
+
+    @media (max-width: 768px) {
+      .mat-row-data {
+        grid-template-columns: 1fr;
+      }
+      .mat-charts-grid {
+        grid-template-columns: 1fr;
+      }
+      .mat-filter-grid {
+        grid-template-columns: 1fr;
+      }
+      .mat-column-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ======= Header ======= -->
+  <header id="header" class="header fixed-top d-flex align-items-center">
+    <div class="d-flex align-items-center justify-content-between">
+      <a href="./index.html" class="logo d-flex align-items-center text-decoration-none">
+        <img src="./assets/img/logo.png" alt="Logo" />
+        <span class="d-none d-lg-block ms-2">NiceAdmin</span>
+      </a>
+      <button class="btn btn-link p-0 ms-2 toggle-sidebar-btn" aria-label="Basculer le menu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+
+    <nav class="header-nav ms-auto">
+      <ul class="d-flex align-items-center">
+        <li class="nav-item d-block d-lg-none">
+          <a class="nav-link nav-icon search-bar-toggle" href="#">
+            <i class="bi bi-search"></i>
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- ======= Sidebar ======= -->
+  <aside id="sidebar" class="sidebar">
+    <ul class="sidebar-nav" id="sidebar-nav">
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="index.html">
+          <i class="bi bi-grid"></i>
+          <span>Tableau de bord</span>
+        </a>
+      </li>
+
+      <li class="nav-item">
+        <a class="nav-link" href="gest_mat.html">
+          <i class="bi bi-box-seam"></i>
+          <span>Gestionnaire de Matériel</span>
+        </a>
+      </li>
+
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="ana_mat_import.html">
+          <i class="bi bi-bar-chart"></i>
+          <span>Analyse import matériels</span>
+        </a>
+      </li>
+    </ul>
+  </aside>
+
+  <!-- ======= Main ======= -->
+  <main id="main" class="main">
+    <div class="pagetitle" style="margin-bottom: 0.5rem;">
+      <h1 style="font-size: 1.25rem; margin-bottom: 0.25rem;">Gestionnaire de Matériel</h1>
+      <nav aria-label="fil d'Ariane">
+        <ol class="breadcrumb" style="margin-bottom: 0;">
+          <li class="breadcrumb-item"><a href="index.html">Accueil</a></li>
+          <li class="breadcrumb-item active" aria-current="page">Gestionnaire de Matériel</li>
+        </ol>
+      </nav>
+    </div>
+
+    <section class="section">
+      <div class="row">
+        <div class="col-12">
+          <div class="card">
+            <div class="card-body" style="padding: 1rem;">
+              <h5 class="card-title" style="font-size: 1rem; margin-bottom: 0.75rem; padding-bottom: 0.5rem;">
+                <i class="bi bi-gear-fill me-2 text-primary"></i>
+                Tableau de bord matériel unifié
+              </h5>
+
+              <!-- Import de fichiers -->
+              <div class="mat-filter-section" style="padding: 0.75rem; margin-bottom: 0.75rem;">
+                <h6 class="mb-2" style="font-size: 0.9rem;">
+                  <i class="bi bi-upload me-1"></i>
+                  Import de données
+                </h6>
+                <div class="row g-2">
+                  <div class="col-md-6">
+                    <input type="file" id="fileInput" class="form-control form-control-sm"
+                           accept=".csv,.txt,.json,.xls,.xlsx" />
+                    <div class="form-text" style="font-size: 0.75rem; margin-top: 0.25rem;">Formats: CSV, TXT, JSON, XLS, XLSX</div>
+                  </div>
+                  <div class="col-md-6">
+                    <div class="d-flex gap-1">
+                      <button id="exportCsv" class="btn btn-outline-success btn-sm" style="font-size: 0.8rem; padding: 0.25rem 0.5rem;">
+                        <i class="bi bi-file-earmark-spreadsheet me-1"></i>CSV
+                      </button>
+                      <button id="exportExcel" class="btn btn-outline-success btn-sm" style="font-size: 0.8rem; padding: 0.25rem 0.5rem;">
+                        <i class="bi bi-file-earmark-excel me-1"></i>Excel
+                      </button>
+                      <button id="exportJson" class="btn btn-outline-success btn-sm" style="font-size: 0.8rem; padding: 0.25rem 0.5rem;">
+                        <i class="bi bi-file-text me-1"></i>JSON
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Statistiques -->
+              <div id="statsSection" class="mat-stats-grid" style="display: none;">
+                <div class="mat-stat-card">
+                  <div class="mat-stat-number" id="totalRows">0</div>
+                  <div class="mat-stat-label">Lignes totales</div>
+                </div>
+                <div class="mat-stat-card">
+                  <div class="mat-stat-number" id="filteredRows">0</div>
+                  <div class="mat-stat-label">Lignes filtrées</div>
+                </div>
+                <div class="mat-stat-card">
+                  <div class="mat-stat-number" id="totalColumns">0</div>
+                  <div class="mat-stat-label">Colonnes totales</div>
+                </div>
+                <div class="mat-stat-card">
+                  <div class="mat-stat-number" id="selectedColumns">0</div>
+                  <div class="mat-stat-label">Colonnes affichées</div>
+                </div>
+              </div>
+
+              <!-- Sélection des colonnes -->
+              <div id="columnSelector" class="mat-column-selector" style="display: none;">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <h6 class="mb-0" style="font-size: 0.9rem;">
+                    <i class="bi bi-columns-gap me-1"></i>
+                    Configuration des colonnes
+                  </h6>
+                  <button id="toggleColumnConfig" class="btn btn-outline-primary btn-sm" style="font-size: 0.8rem; padding: 0.25rem 0.5rem;">
+                    <i class="bi bi-chevron-up" id="toggleColumnIcon"></i>
+                    <span id="toggleColumnText">Masquer</span>
+                  </button>
+                </div>
+                <div id="columnConfigContent" class="mat-column-grid">
+                  <div class="mat-column-group">
+                    <h6>Colonnes tableau</h6>
+                    <div id="tableColumns" class="mat-badge-container"></div>
+                  </div>
+                  <div class="mat-column-group">
+                    <h6>📄 Informations détaillées</h6>
+                    <div id="modal1Columns" class="mat-badge-container"></div>
+                  </div>
+                  <div class="mat-column-group">
+                    <h6>📊 Graphique barres verticales</h6>
+                    <div id="modal2Columns" class="mat-badge-container"></div>
+                  </div>
+                  <div class="mat-column-group">
+                    <h6>🥧 Graphique circulaire</h6>
+                    <div id="modal3Columns" class="mat-badge-container"></div>
+                  </div>
+                  <div class="mat-column-group">
+                    <h6>📋 Graphique barres horizontales</h6>
+                    <div id="modal4Columns" class="mat-badge-container"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Filtres -->
+              <div id="filtersSection" class="mat-filter-section" style="display: none;">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <h6 class="mb-0" style="font-size: 0.9rem;">
+                    <i class="bi bi-funnel me-1"></i>
+                    Filtres dynamiques
+                  </h6>
+                  <div class="d-flex gap-1">
+                    <button id="toggleFilters" class="btn btn-outline-primary btn-sm" style="font-size: 0.8rem; padding: 0.25rem 0.5rem;">
+                      <i class="bi bi-chevron-up" id="toggleFiltersIcon"></i>
+                      <span id="toggleFiltersText">Masquer</span>
+                    </button>
+                    <button id="clearAllFilters" class="btn btn-outline-danger btn-sm" style="font-size: 0.8rem; padding: 0.25rem 0.5rem;">
+                      <i class="bi bi-x-circle me-1"></i>
+                      Effacer
+                    </button>
+                  </div>
+                </div>
+                <div id="filtersContent">
+                  <div id="activeFiltersInfo" class="alert alert-info py-1 small" style="display: none; font-size: 0.75rem;"></div>
+                  <div id="filtersContainer" class="mat-filter-grid"></div>
+                </div>
+              </div>
+
+              <!-- Messages -->
+              <div id="messageContainer"></div>
+
+              <!-- Tableau de bord -->
+              <div id="dashboardContainer"></div>
+
+              <!-- Widget de pagination -->
+              <div id="paginationWidget" class="mt-4" style="display: none;">
+                <div class="card">
+                  <div class="card-body py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                      <div class="d-flex align-items-center">
+                        <button id="prevRow" class="btn btn-outline-primary btn-sm me-2" disabled>
+                          <i class="bi bi-chevron-left"></i> Précédent
+                        </button>
+                        <button id="nextRow" class="btn btn-outline-primary btn-sm">
+                          Suivant <i class="bi bi-chevron-right"></i>
+                        </button>
+                      </div>
+                      <div class="text-muted small">
+                        <span id="currentRowInfo">Ligne <span id="currentRowNumber">1</span> sur <span id="totalRows">0</span></span>
+                      </div>
+                      <div class="d-flex align-items-center">
+                        <label class="form-label small mb-0 me-2">Aller à la ligne :</label>
+                        <input type="number" id="gotoRow" class="form-control form-control-sm" style="width: 80px;" min="1" max="1">
+                        <button id="gotoRowBtn" class="btn btn-outline-secondary btn-sm ms-2">
+                          <i class="bi bi-arrow-right"></i>
+                        </button>
+                      </div>
+                    </div>
+                    <div class="mt-2">
+                      <div class="progress" style="height: 4px;">
+                        <div id="progressBar" class="progress-bar" role="progressbar" style="width: 0%"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======= Footer ======= -->
+  <footer id="footer" class="footer">
+    <div class="copyright">
+      &copy; Copyright <strong><span>NiceAdmin</span></strong>. All Rights Reserved
+    </div>
+    <div class="credits">
+      Designed by <a href="https://bootstrapmade.com/">BootstrapMade</a>
+    </div>
+  </footer>
+
+  <a href="#" class="back-to-top d-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-short"></i></a>
+
+  <script>
+    // ================== État global simplifié ==================
+    let appState = {
+      data: [],
+      columns: [],
+      selectedColumns: [],
+      filteredData: [],
+      filters: {},
+      columnsInModal1: [],
+      columnsInModal2: [],
+      columnsInModal3: [],
+      columnsInModal4: [],
+      chartInstances: {},
+      uniqueValues: {},
+      loading: false,
+      error: null,
+      success: null,
+      currentRowIndex: 0,
+      rowsPerPage: 1,
+      columnConfigVisible: true,
+      filtersVisible: true
+    };
+
+    // ================== Fonctions utilitaires ==================
+    function truncateText(text, maxLength = 20) {
+      if (!text || typeof text !== 'string') return 'N/A';
+      if (text.length <= maxLength) return text;
+      return text.substring(0, maxLength - 3) + '...';
+    }
+
+    function safeParseNumber(value) {
+      if (value === null || value === undefined || value === '') return 0;
+      if (typeof value === 'number') return isNaN(value) ? 0 : value;
+
+      let cleanValue = String(value)
+        .replace(/[^\d.,-]/g, '')
+        .replace(',', '.');
+
+      const num = parseFloat(cleanValue);
+      return isNaN(num) ? 0 : num;
+    }
+
+    function normalizeForFilter(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .toLowerCase()
+        .trim()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function isDropdownColumn(columnName) {
+      if (!columnName) return false;
+
+      const normalized = columnName
+        .toLowerCase()
+        .replace(/\*/g, '')
+        .replace(/[àáâãäå]/g, 'a')
+        .replace(/[èéêë]/g, 'e')
+        .replace(/[ìíîï]/g, 'i')
+        .replace(/[òóôõö]/g, 'o')
+        .replace(/[ùúûü]/g, 'u')
+        .replace(/[ç]/g, 'c')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      const dropdownKeywords = [
+        'critere de reparation', 'critere de reparabilite',
+        'etat du materiel', 'etat materiel', 'etat',
+        'magasin', 'emploi', 'statut', 'status', 'condition'
+      ];
+
+      return dropdownKeywords.some(keyword => {
+        const normalizedKeyword = keyword.toLowerCase().trim();
+        return normalized.includes(normalizedKeyword) ||
+               normalizedKeyword.includes(normalized) ||
+               keyword.split(' ').every(word => normalized.includes(word.toLowerCase()));
+      });
+    }
+
+    function showMessage(type, message, duration = 3000) {
+      const container = document.getElementById('messageContainer');
+      const alertClass = type === 'error' ? 'alert-danger' : 'alert-success';
+
+      container.innerHTML = `
+        <div class="alert ${alertClass} alert-dismissible fade show" role="alert">
+          ${message}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      `;
+
+      setTimeout(() => {
+        container.innerHTML = '';
+      }, duration);
+    }
+
+    // ================== Parseurs de fichiers ==================
+    function parseCSV(text) {
+      try {
+        const lines = text.split(/\r?\n/).filter(line => line.trim());
+        if (lines.length === 0) return { headers: [], rows: [] };
+
+        const parseCSVLine = (line) => {
+          const result = [];
+          let current = '';
+          let inQuotes = false;
+
+          for (let i = 0; i < line.length; i++) {
+            const char = line[i];
+            if (char === '"') {
+              inQuotes = !inQuotes;
+            } else if (char === ',' && !inQuotes) {
+              result.push(current.trim().replace(/^"|"$/g, ''));
+              current = '';
+            } else {
+              current += char;
+            }
+          }
+          result.push(current.trim().replace(/^"|"$/g, ''));
+          return result;
+        };
+
+        const headers = parseCSVLine(lines[0]);
+        const rows = [];
+
+        for (let i = 1; i < lines.length; i++) {
+          const values = parseCSVLine(lines[i]);
+          const row = {};
+          headers.forEach((header, index) => {
+            row[header] = values[index] || '';
+          });
+          rows.push(row);
+        }
+
+        return { headers, rows };
+      } catch (err) {
+        console.error('Erreur parsing CSV:', err);
+        return { headers: [], rows: [] };
+      }
+    }
+
+    function parseJSON(text) {
+      try {
+        const json = JSON.parse(text);
+        if (!Array.isArray(json) || json.length === 0) {
+          return { headers: [], rows: [] };
+        }
+        const headers = Object.keys(json[0]);
+        return { headers, rows: json };
+      } catch (err) {
+        console.error('Erreur parsing JSON:', err);
+        return { headers: [], rows: [] };
+      }
+    }
+
+    async function parseExcel(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+            const json = XLSX.utils.sheet_to_json(firstSheet);
+
+            if (json.length === 0) {
+              resolve({ headers: [], rows: [] });
+              return;
+            }
+
+            const headers = Object.keys(json[0]);
+            resolve({ headers, rows: json });
+          } catch (err) {
+            console.error('Erreur parsing Excel:', err);
+            resolve({ headers: [], rows: [] });
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      });
+    }
+
+    // ================== Gestion des données ==================
+    async function handleFileUpload(file) {
+      if (!file) return;
+
+      appState.loading = true;
+      updateUI();
+
+      try {
+        const fileName = file.name.toLowerCase();
+        let result;
+
+        if (fileName.endsWith('.csv') || fileName.endsWith('.txt')) {
+          const text = await file.text();
+          result = parseCSV(text);
+        } else if (fileName.endsWith('.json')) {
+          const text = await file.text();
+          result = parseJSON(text);
+        } else if (fileName.endsWith('.xls') || fileName.endsWith('.xlsx')) {
+          result = await parseExcel(file);
+        } else {
+          throw new Error('Format non supporté');
+        }
+
+        appState.columns = result.headers;
+        appState.data = result.rows;
+        appState.filteredData = result.rows;
+        appState.selectedColumns = [];
+        appState.filters = {};
+        appState.columnsInModal1 = [];
+        appState.columnsInModal2 = [];
+        appState.columnsInModal3 = [];
+        appState.columnsInModal4 = [];
+
+        calculateUniqueValues();
+        appState.loading = false;
+
+        showMessage('success', `Fichier chargé : ${result.rows.length} lignes et ${result.headers.length} colonnes`);
+        updateUI();
+
+      } catch (error) {
+        appState.loading = false;
+        showMessage('error', `Erreur : ${error.message}`);
+        updateUI();
+      }
+    }
+
+    function calculateUniqueValues() {
+      const values = {};
+      appState.columns.forEach(col => {
+        if (isDropdownColumn(col)) {
+          const unique = [...new Set(appState.data.map(row => row[col]).filter(val => val && val.toString().trim() !== ''))];
+          values[col] = unique.sort();
+        }
+      });
+      appState.uniqueValues = values;
+    }
+
+    function filterData() {
+      if (appState.data.length === 0) {
+        appState.filteredData = [];
+        return;
+      }
+
+      let filtered = [...appState.data];
+      const activeFilters = Object.entries(appState.filters).filter(([key, value]) => value && value.trim() !== '');
+
+      activeFilters.forEach(([column, filterValue]) => {
+        const isDropdown = isDropdownColumn(column);
+
+        if (isDropdown) {
+          filtered = filtered.filter(row => row[column] === filterValue);
+        } else {
+          const normalizedFilter = normalizeForFilter(filterValue);
+          filtered = filtered.filter(row => {
+            const cellValue = normalizeForFilter(row[column]);
+            return cellValue.includes(normalizedFilter);
+          });
+        }
+      });
+
+      appState.filteredData = filtered;
+
+      // Réinitialiser l'index de ligne si nécessaire
+      if (appState.currentRowIndex >= filtered.length) {
+        appState.currentRowIndex = Math.max(0, filtered.length - 1);
+      }
+    }
+
+    // ================== Gestion des colonnes ==================
+    function toggleColumn(col, section) {
+      if (section === 'table') {
+        const isUsedInModal = appState.columnsInModal1.includes(col) ||
+                            appState.columnsInModal2.includes(col) ||
+                            appState.columnsInModal3.includes(col) ||
+                            appState.columnsInModal4.includes(col);
+
+        if (isUsedInModal) return;
+
+        if (appState.selectedColumns.includes(col)) {
+          appState.selectedColumns = appState.selectedColumns.filter(c => c !== col);
+        } else {
+          appState.selectedColumns = [...appState.selectedColumns, col];
+        }
+      } else {
+        const modalKey = `columnsInModal${section}`;
+        if (appState[modalKey].includes(col)) {
+          appState[modalKey] = appState[modalKey].filter(c => c !== col);
+        } else {
+          appState[modalKey] = [...appState[modalKey], col];
+        }
+      }
+
+      updateUI();
+    }
+
+    function handleFilterChange(column, value) {
+      appState.filters[column] = value;
+      filterData();
+      updateUI();
+    }
+
+    function clearAllFilters() {
+      appState.filters = {};
+      filterData();
+      updateUI();
+    }
+
+    // ================== Gestion des graphiques ==================
+    function createMiniChart(canvasId, type, data, columns) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+
+      // Détruire le graphique existant
+      if (appState.chartInstances[canvasId]) {
+        appState.chartInstances[canvasId].destroy();
+        delete appState.chartInstances[canvasId];
+      }
+
+      if (!columns || columns.length === 0) return;
+
+      try {
+        const ctx = canvas.getContext('2d');
+        const chartData = [];
+        const labels = [];
+        const colors = [
+          'rgba(54, 162, 235, 0.8)', 'rgba(255, 99, 132, 0.8)',
+          'rgba(255, 206, 86, 0.8)', 'rgba(75, 192, 192, 0.8)',
+          'rgba(153, 102, 255, 0.8)', 'rgba(255, 159, 64, 0.8)'
+        ];
+
+        columns.forEach((col, index) => {
+          const numValue = safeParseNumber(data[col]);
+          chartData.push(numValue);
+          labels.push(truncateText(col, 10));
+        });
+
+        let config = {};
+
+        if (type === 'bar') {
+          config = {
+            type: 'bar',
+            data: {
+              labels: labels,
+              datasets: [{
+                data: chartData,
+                backgroundColor: colors.slice(0, chartData.length),
+                borderWidth: 1
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: { y: { beginAtZero: true } }
+            }
+          };
+        } else if (type === 'pie') {
+          config = {
+            type: 'pie',
+            data: {
+              labels: labels,
+              datasets: [{
+                data: chartData,
+                backgroundColor: colors.slice(0, chartData.length)
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { position: 'bottom' } }
+            }
+          };
+        } else if (type === 'horizontalBar') {
+          config = {
+            type: 'bar',
+            data: {
+              labels: labels,
+              datasets: [{
+                data: chartData,
+                backgroundColor: colors.slice(0, chartData.length),
+                borderWidth: 1
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              indexAxis: 'y',
+              plugins: { legend: { display: false } },
+              scales: { x: { beginAtZero: true } }
+            }
+          };
+        }
+
+        appState.chartInstances[canvasId] = new Chart(ctx, config);
+      } catch (error) {
+        console.error('Erreur création graphique:', error);
+      }
+    }
+
+    // ================== Interface utilisateur ==================
+    function updateUI() {
+      updateStats();
+      updateColumnSelector();
+      updateFilters();
+      updateDashboard();
+    }
+
+    function updateStats() {
+      const statsSection = document.getElementById('statsSection');
+      if (appState.data.length === 0) {
+        statsSection.style.display = 'none';
+        return;
+      }
+
+      statsSection.style.display = 'grid';
+      document.getElementById('totalRows').textContent = appState.data.length;
+      document.getElementById('filteredRows').textContent = appState.filteredData.length;
+      document.getElementById('totalColumns').textContent = appState.columns.length;
+      document.getElementById('selectedColumns').textContent = appState.selectedColumns.length;
+    }
+
+    function updateColumnSelector() {
+      const columnSelector = document.getElementById('columnSelector');
+      if (appState.columns.length === 0) {
+        columnSelector.style.display = 'none';
+        return;
+      }
+
+      columnSelector.style.display = 'block';
+
+      // Mise à jour des sections de colonnes
+      updateColumnSection('tableColumns', 'table');
+      updateColumnSection('modal1Columns', '1');
+      updateColumnSection('modal2Columns', '2');
+      updateColumnSection('modal3Columns', '3');
+      updateColumnSection('modal4Columns', '4');
+    }
+
+    function toggleColumnConfig() {
+      appState.columnConfigVisible = !appState.columnConfigVisible;
+      const content = document.getElementById('columnConfigContent');
+      const icon = document.getElementById('toggleColumnIcon');
+      const text = document.getElementById('toggleColumnText');
+
+      if (appState.columnConfigVisible) {
+        content.style.display = 'grid';
+        icon.className = 'bi bi-chevron-up';
+        text.textContent = 'Masquer';
+      } else {
+        content.style.display = 'none';
+        icon.className = 'bi bi-chevron-down';
+        text.textContent = 'Afficher';
+      }
+    }
+
+    function toggleFiltersConfig() {
+      appState.filtersVisible = !appState.filtersVisible;
+      const content = document.getElementById('filtersContent');
+      const icon = document.getElementById('toggleFiltersIcon');
+      const text = document.getElementById('toggleFiltersText');
+
+      if (appState.filtersVisible) {
+        content.style.display = 'block';
+        icon.className = 'bi bi-chevron-up';
+        text.textContent = 'Masquer';
+      } else {
+        content.style.display = 'none';
+        icon.className = 'bi bi-chevron-down';
+        text.textContent = 'Afficher';
+      }
+    }
+
+    function updateColumnSection(containerId, section) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = '';
+
+      appState.columns.forEach(col => {
+        const badge = document.createElement('span');
+        badge.className = 'mat-badge';
+        badge.textContent = truncateText(col, 15);
+        badge.title = col;
+
+        let isSelected = false;
+        if (section === 'table') {
+          isSelected = appState.selectedColumns.includes(col);
+          const isUsedInModal = appState.columnsInModal1.includes(col) ||
+                              appState.columnsInModal2.includes(col) ||
+                              appState.columnsInModal3.includes(col) ||
+                              appState.columnsInModal4.includes(col);
+          if (isUsedInModal) {
+            badge.style.opacity = '0.5';
+            badge.style.cursor = 'not-allowed';
+          } else {
+            badge.addEventListener('click', () => toggleColumn(col, section));
+          }
+        } else {
+          const modalKey = `columnsInModal${section}`;
+          isSelected = appState[modalKey].includes(col);
+          badge.addEventListener('click', () => toggleColumn(col, section));
+        }
+
+        if (isSelected) {
+          badge.classList.add('selected');
+        }
+
+        container.appendChild(badge);
+      });
+    }
+
+    function updateFilters() {
+      const filtersSection = document.getElementById('filtersSection');
+      if (appState.selectedColumns.length === 0) {
+        filtersSection.style.display = 'none';
+        return;
+      }
+
+      filtersSection.style.display = 'block';
+
+      // Mise à jour de l'info des filtres actifs
+      const activeFilters = Object.entries(appState.filters).filter(([key, value]) => value && value.trim() !== '');
+      const activeFiltersInfo = document.getElementById('activeFiltersInfo');
+
+      if (activeFilters.length > 0) {
+        activeFiltersInfo.style.display = 'block';
+        activeFiltersInfo.textContent = `${activeFilters.length} filtre(s) actif(s): ${activeFilters.map(([col, val]) => `${col}="${val}"`).join(', ')}`;
+      } else {
+        activeFiltersInfo.style.display = 'none';
+      }
+
+      // Mise à jour du conteneur des filtres
+      const filtersContainer = document.getElementById('filtersContainer');
+      filtersContainer.innerHTML = '';
+
+      appState.selectedColumns.forEach(col => {
+        const filterItem = document.createElement('div');
+        filterItem.className = 'mat-filter-item';
+
+        const label = document.createElement('label');
+        label.className = 'mat-filter-label';
+        label.textContent = truncateText(col, 20);
+
+        const isDropdown = isDropdownColumn(col);
+
+        if (isDropdown) {
+          const select = document.createElement('select');
+          select.className = 'mat-filter-select';
+
+          const defaultOption = document.createElement('option');
+          defaultOption.value = '';
+          defaultOption.textContent = 'Tous les éléments';
+          select.appendChild(defaultOption);
+
+          (appState.uniqueValues[col] || []).forEach(value => {
+            const option = document.createElement('option');
+            option.value = value;
+            option.textContent = value;
+            option.selected = appState.filters[col] === value;
+            select.appendChild(option);
+          });
+
+          select.addEventListener('change', (e) => handleFilterChange(col, e.target.value));
+          filterItem.appendChild(label);
+          filterItem.appendChild(select);
+        } else {
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.className = 'mat-filter-input';
+          input.value = appState.filters[col] || '';
+          input.placeholder = 'Rechercher...';
+          input.addEventListener('input', (e) => handleFilterChange(col, e.target.value));
+
+          filterItem.appendChild(label);
+          filterItem.appendChild(input);
+        }
+
+        filtersContainer.appendChild(filterItem);
+      });
+    }
+
+    function updateDashboard() {
+      const dashboardContainer = document.getElementById('dashboardContainer');
+
+      if (appState.filteredData.length === 0 || appState.selectedColumns.length === 0) {
+        dashboardContainer.innerHTML = `
+          <div class="mat-no-data">
+            ${appState.data.length === 0 ?
+              'Aucune donnée chargée. Importez un fichier pour commencer.' :
+              'Sélectionnez des colonnes à afficher dans le tableau.'}
+          </div>
+        `;
+        updatePaginationWidget();
+        return;
+      }
+
+      dashboardContainer.innerHTML = '';
+
+      // Affichage d'une seule ligne à la fois
+      const currentRow = appState.filteredData[appState.currentRowIndex];
+      if (currentRow) {
+        const index = appState.currentRowIndex;
+        const rowDiv = document.createElement('div');
+        rowDiv.className = 'mat-dashboard-row';
+
+        // Header de la ligne
+        const rowHeader = document.createElement('div');
+        rowHeader.className = 'mat-row-header';
+        rowHeader.innerHTML = `
+          <div>
+            <strong>Ligne ${index + 1}</strong>
+            <span class="badge bg-secondary ms-2">${appState.selectedColumns.length} colonnes</span>
+          </div>
+          <div>
+            <button class="btn btn-outline-danger btn-sm" onclick="deleteRow(${index})">
+              <i class="bi bi-trash"></i> Supprimer
+            </button>
+          </div>
+        `;
+
+        // Données de la ligne
+        const rowData = document.createElement('div');
+        rowData.className = 'mat-row-data';
+
+        // Section des données textuelles
+        const dataSection = document.createElement('div');
+        dataSection.className = 'mat-data-section';
+
+        appState.selectedColumns.forEach(col => {
+          const dataItem = document.createElement('div');
+          dataItem.innerHTML = `
+            <div class="mat-data-label">${truncateText(col, 25)}</div>
+            <div class="mat-data-value">${currentRow[col] || '—'}</div>
+          `;
+          dataSection.appendChild(dataItem);
+        });
+
+        // Section graphiques
+        const chartsSection = document.createElement('div');
+        chartsSection.className = 'mat-data-section';
+
+        const chartsGrid = document.createElement('div');
+        chartsGrid.className = 'mat-charts-grid';
+
+        // Ajouter les graphiques selon les colonnes configurées
+        if (appState.columnsInModal1.length > 0) {
+          const detailBox = document.createElement('div');
+          detailBox.className = 'mat-chart-box';
+          detailBox.innerHTML = `
+            <div class="mat-chart-title">📄 Informations détaillées</div>
+            <div style="max-height: 180px; overflow-y: auto; font-size: 0.75rem;">
+              ${appState.columnsInModal1.map(col => `
+                <div style="margin-bottom: 0.5rem;">
+                  <strong>${truncateText(col, 15)}:</strong> ${currentRow[col] || '—'}
+                </div>
+              `).join('')}
+            </div>
+          `;
+          chartsGrid.appendChild(detailBox);
+        }
+
+        if (appState.columnsInModal2.length > 0) {
+          const chartBox = document.createElement('div');
+          chartBox.className = 'mat-chart-box';
+          chartBox.innerHTML = `
+            <div class="mat-chart-title">📊 Barres verticales</div>
+            <div class="mat-mini-chart">
+              <canvas id="chart-bar-${index}"></canvas>
+            </div>
+          `;
+          chartsGrid.appendChild(chartBox);
+        }
+
+        if (appState.columnsInModal3.length > 0) {
+          const chartBox = document.createElement('div');
+          chartBox.className = 'mat-chart-box';
+          chartBox.innerHTML = `
+            <div class="mat-chart-title">🥧 Graphique circulaire</div>
+            <div class="mat-mini-chart">
+              <canvas id="chart-pie-${index}"></canvas>
+            </div>
+          `;
+          chartsGrid.appendChild(chartBox);
+        }
+
+        if (appState.columnsInModal4.length > 0) {
+          const chartBox = document.createElement('div');
+          chartBox.className = 'mat-chart-box';
+          chartBox.innerHTML = `
+            <div class="mat-chart-title">📋 Barres horizontales</div>
+            <div class="mat-mini-chart">
+              <canvas id="chart-horizontal-${index}"></canvas>
+            </div>
+          `;
+          chartsGrid.appendChild(chartBox);
+        }
+
+        chartsSection.appendChild(chartsGrid);
+
+        rowData.appendChild(dataSection);
+        rowData.appendChild(chartsSection);
+
+        rowDiv.appendChild(rowHeader);
+        rowDiv.appendChild(rowData);
+        dashboardContainer.appendChild(rowDiv);
+
+        // Créer les graphiques après l'ajout au DOM
+        setTimeout(() => {
+          if (appState.columnsInModal2.length > 0) {
+            createMiniChart(`chart-bar-${index}`, 'bar', currentRow, appState.columnsInModal2);
+          }
+          if (appState.columnsInModal3.length > 0) {
+            createMiniChart(`chart-pie-${index}`, 'pie', currentRow, appState.columnsInModal3);
+          }
+          if (appState.columnsInModal4.length > 0) {
+            createMiniChart(`chart-horizontal-${index}`, 'horizontalBar', currentRow, appState.columnsInModal4);
+          }
+        }, 100);
+      }
+
+      updatePaginationWidget();
+    }
+
+    // ================== Fonctions d'export ==================
+    function exportToCSV() {
+      if (appState.filteredData.length === 0) {
+        showMessage('error', 'Aucune donnée à exporter');
+        return;
+      }
+
+      const csvContent = [
+        appState.selectedColumns.join(','),
+        ...appState.filteredData.map(row =>
+          appState.selectedColumns.map(col => {
+            const value = String(row[col] || '');
+            return value.includes(',') ? `"${value.replace(/"/g, '""')}"` : value;
+          }).join(',')
+        )
+      ].join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `export_${new Date().toISOString().split('T')[0]}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportToExcel() {
+      if (appState.filteredData.length === 0) {
+        showMessage('error', 'Aucune donnée à exporter');
+        return;
+      }
+
+      const exportData = appState.filteredData.map(row => {
+        const obj = {};
+        appState.selectedColumns.forEach(col => {
+          obj[col] = row[col] || '';
+        });
+        return obj;
+      });
+
+      const ws = XLSX.utils.json_to_sheet(exportData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Export');
+      XLSX.writeFile(wb, `export_${new Date().toISOString().split('T')[0]}.xlsx`);
+    }
+
+    function exportToJSON() {
+      if (appState.filteredData.length === 0) {
+        showMessage('error', 'Aucune donnée à exporter');
+        return;
+      }
+
+      const exportData = appState.filteredData.map(row => {
+        const obj = {};
+        appState.selectedColumns.forEach(col => {
+          obj[col] = row[col] || '';
+        });
+        return obj;
+      });
+
+      const json = JSON.stringify(exportData, null, 2);
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `export_${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function deleteRow(index) {
+      if (confirm('Supprimer cette ligne ?')) {
+        const rowToDelete = appState.filteredData[index];
+        appState.data = appState.data.filter(row => row !== rowToDelete);
+        filterData();
+        showMessage('success', 'Ligne supprimée');
+        updateUI();
+      }
+    }
+
+    // ================== Fonctions de pagination ==================
+    function updatePaginationWidget() {
+      const paginationWidget = document.getElementById('paginationWidget');
+      const totalRows = appState.filteredData.length;
+
+      if (totalRows <= 1) {
+        paginationWidget.style.display = 'none';
+        return;
+      }
+
+      paginationWidget.style.display = 'block';
+
+      // Mise à jour des informations
+      document.getElementById('currentRowNumber').textContent = appState.currentRowIndex + 1;
+      document.getElementById('totalRows').textContent = totalRows;
+
+      // Mise à jour des boutons
+      const prevBtn = document.getElementById('prevRow');
+      const nextBtn = document.getElementById('nextRow');
+      prevBtn.disabled = appState.currentRowIndex === 0;
+      nextBtn.disabled = appState.currentRowIndex === totalRows - 1;
+
+      // Mise à jour du champ "aller à"
+      const gotoInput = document.getElementById('gotoRow');
+      gotoInput.max = totalRows;
+      gotoInput.value = appState.currentRowIndex + 1;
+
+      // Mise à jour de la barre de progression
+      const progressBar = document.getElementById('progressBar');
+      const progressPercent = totalRows > 1 ? ((appState.currentRowIndex) / (totalRows - 1)) * 100 : 0;
+      progressBar.style.width = progressPercent + '%';
+    }
+
+    function goToPreviousRow() {
+      if (appState.currentRowIndex > 0) {
+        appState.currentRowIndex--;
+        updateDashboard();
+      }
+    }
+
+    function goToNextRow() {
+      if (appState.currentRowIndex < appState.filteredData.length - 1) {
+        appState.currentRowIndex++;
+        updateDashboard();
+      }
+    }
+
+    function goToRow(rowNumber) {
+      const index = rowNumber - 1;
+      if (index >= 0 && index < appState.filteredData.length) {
+        appState.currentRowIndex = index;
+        updateDashboard();
+      }
+    }
+
+    // ================== Initialisation ==================
+    document.addEventListener('DOMContentLoaded', function() {
+      // Event listeners
+      document.getElementById('fileInput').addEventListener('change', function(e) {
+        if (e.target.files[0]) {
+          handleFileUpload(e.target.files[0]);
+        }
+      });
+
+      document.getElementById('exportCsv').addEventListener('click', exportToCSV);
+      document.getElementById('exportExcel').addEventListener('click', exportToExcel);
+      document.getElementById('exportJson').addEventListener('click', exportToJSON);
+
+      // Event listeners pour les toggles
+      document.getElementById('toggleColumnConfig').addEventListener('click', toggleColumnConfig);
+      document.getElementById('toggleFilters').addEventListener('click', toggleFiltersConfig);
+
+      // Event listeners pour la pagination
+      document.getElementById('prevRow').addEventListener('click', goToPreviousRow);
+      document.getElementById('nextRow').addEventListener('click', goToNextRow);
+      document.getElementById('gotoRowBtn').addEventListener('click', function() {
+        const rowNumber = parseInt(document.getElementById('gotoRow').value);
+        if (!isNaN(rowNumber)) {
+          goToRow(rowNumber);
+        }
+      });
+      document.getElementById('gotoRow').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+          const rowNumber = parseInt(this.value);
+          if (!isNaN(rowNumber)) {
+            goToRow(rowNumber);
+          }
+        }
+      });
+      document.getElementById('clearAllFilters').addEventListener('click', clearAllFilters);
+
+      // Initialisation de l'interface
+      updateUI();
+    });
+
+  </script>
+
+  <!-- Vendor JS Files -->
+  <script src="./assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="./assets/vendor/simple-datatables/simple-datatables.js"></script>
+  <script src="./assets/js/main.js"></script>
+
+</body>
+</html>

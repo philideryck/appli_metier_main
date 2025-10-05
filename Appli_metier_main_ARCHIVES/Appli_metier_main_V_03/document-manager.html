@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Gestionnaire de Documents</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="../assets/css/style.css" rel="stylesheet">
+</head>
+
+<body>
+  <main id="main" class="main container mt-5">
+    <div class="pagetitle">
+      <h1>Gestion des Documents</h1>
+    </div>
+
+    <div class="card">
+      <div class="card-body pt-4">
+        <form id="docForm" class="row g-3">
+
+          <div class="col-md-6">
+            <label class="form-label">Titre</label>
+            <input type="text" id="title" class="form-control" required>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">Type</label>
+            <select id="type" class="form-select">
+              <option value="pdf">PDF</option>
+              <option value="texte">Texte</option>
+              <option value="autre">Autre</option>
+            </select>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label">Description</label>
+            <textarea id="desc" class="form-control" rows="2"></textarea>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">Ajouter un fichier</label>
+            <input type="file" id="file" class="form-control">
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">Lien (optionnel)</label>
+            <input type="url" id="url" class="form-control" placeholder="ou collez une URL manuellement">
+          </div>
+
+          <div class="col-12">
+            <button type="submit" class="btn btn-primary">Ajouter le document</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card mt-4">
+      <div class="card-body pt-4">
+        <h5 class="card-title">Documents enregistrés</h5>
+        <ul id="docList" class="list-group"></ul>
+        <button onclick="saveToJSON()" class="btn btn-success mt-3">
+          <i class="bi bi-download"></i> Sauvegarder au format JSON
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const form = document.getElementById('docForm');
+    const list = document.getElementById('docList');
+    const fileInput = document.getElementById('file');
+    const urlInput = document.getElementById('url');
+    let documents = JSON.parse(localStorage.getItem('documents')) || [];
+
+    function renderList() {
+      list.innerHTML = '';
+      documents.forEach((doc, index) => {
+        const item = document.createElement('li');
+        item.className = "list-group-item";
+        item.innerHTML = `
+          <strong>${doc.title}</strong> (${doc.type})<br>
+          <a href="${doc.url}" target="_blank">${doc.url}</a><br>
+          <small>${doc.desc}</small><br>
+          <button class="btn btn-sm btn-outline-danger mt-2" onclick="removeDoc(${index})">Supprimer</button>
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    function removeDoc(index) {
+      documents.splice(index, 1);
+      localStorage.setItem('documents', JSON.stringify(documents));
+      renderList();
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      const title = document.getElementById('title').value;
+      const type = document.getElementById('type').value;
+      const desc = document.getElementById('desc').value;
+      const file = fileInput.files[0];
+
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          const blobUrl = URL.createObjectURL(new Blob([e.target.result], { type: file.type }));
+          addDoc(title, blobUrl, type, desc);
+        };
+        reader.readAsArrayBuffer(file);
+      } else {
+        const url = urlInput.value || '#';
+        addDoc(title, url, type, desc);
+      }
+
+      form.reset();
+    });
+
+    function addDoc(title, url, type, desc) {
+      documents.push({ title, url, type, desc });
+      localStorage.setItem('documents', JSON.stringify(documents));
+      renderList();
+    }
+
+    function saveToJSON() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(documents, null, 2));
+      const a = document.createElement('a');
+      a.setAttribute("href", dataStr);
+      a.setAttribute("download", "documents.json");
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    renderList();
+  </script>
+</body>
+</html>

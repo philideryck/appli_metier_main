@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fusionner et Visualiser Fichiers avec Graphiques</title>
+    <!-- Bootstrap CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        /* Styles pour l'affichage pleine largeur */
+        body {
+            margin: 0;
+            padding: 0;
+        }
+        
+        .container-fluid {
+            padding-left: 15px;
+            padding-right: 15px;
+            max-width: none !important;
+        }
+        
+        .icon {
+            cursor: pointer;
+            margin-right: 5px;
+        }
+        .column-buttons {
+            margin-top: 10px;
+        }
+        .column-buttons .btn {
+            margin-right: 5px;
+            margin-bottom: 5px;
+        }
+        
+        /* Styles optimisés pour l'affichage pleine largeur */
+        .table-responsive {
+            max-height: 70vh;
+            overflow-x: auto;
+            overflow-y: auto;
+            border: 1px solid #dee2e6;
+            border-radius: 0.375rem;
+            white-space: nowrap;
+            width: 100%;
+            margin: 0;
+        }
+        
+        .table-responsive table {
+            width: 100%;
+            min-width: 100%;
+            margin-bottom: 0;
+            table-layout: auto;
+            font-size: 0.9rem;
+        }
+        
+        .table th {
+            position: sticky;
+            top: 0;
+            background-color: #f8f9fa;
+            z-index: 10;
+            border-top: none;
+            white-space: nowrap;
+            min-width: 100px;
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            padding: 0.5rem 0.3rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        
+        .table th:first-child {
+            position: sticky;
+            left: 0;
+            z-index: 11;
+            background-color: #f8f9fa;
+            border-left: none;
+            min-width: 60px;
+            max-width: 60px;
+        }
+        
+        .table td {
+            white-space: nowrap;
+            min-width: 100px;
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            padding: 0.4rem 0.3rem;
+            vertical-align: middle;
+        }
+        
+        .table td:first-child {
+            position: sticky;
+            left: 0;
+            background-color: white;
+            z-index: 9;
+            border-left: none;
+            min-width: 60px;
+            max-width: 60px;
+            text-align: center;
+        }
+        
+        /* Styles pour les cellules numériques */
+        .table td.numeric {
+            text-align: right;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .alert-sm {
+            padding: 0.375rem 0.75rem;
+            margin-bottom: 0.5rem;
+            font-size: 0.875rem;
+        }
+        .file-info {
+            max-height: 100px;
+            overflow-y: auto;
+        }
+        
+        /* Optimisation pour les écrans larges */
+        @media (min-width: 1400px) {
+            .table th, .table td {
+                min-width: 120px;
+                max-width: 250px;
+            }
+        }
+        
+        /* Optimisation pour les petits écrans */
+        @media (max-width: 768px) {
+            .container-fluid {
+                padding-left: 10px;
+                padding-right: 10px;
+            }
+            
+            .table-responsive {
+                max-height: 60vh;
+            }
+            
+            .table th, .table td {
+                min-width: 80px;
+                max-width: 150px;
+                font-size: 0.8rem;
+                padding: 0.3rem 0.2rem;
+            }
+        }
+        
+        /* Style pour le titre de résultats */
+        #resultTitle {
+            margin-top: 2rem;
+            margin-bottom: 1rem;
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        /* Amélioration du contrôle des colonnes */
+        #combo-columns {
+            max-height: 200px;
+        }
+
+        /* Style pour l'indicateur d'encodage */
+        .encoding-info {
+            font-size: 0.75rem;
+            color: #6c757d;
+            margin-top: 0.25rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container-fluid mt-3">
+        <h1 class="mb-4 text-center">Fusionner, Filtrer et Visualiser Fichiers avec Graphiques</h1>
+
+        <!-- Pop-up d'instruction -->
+        <div class="alert alert-info text-center" id="popup-message">
+            Vous pouvez visualiser un seul fichier ou fusionner deux fichiers. Double-cliquez sur une ligne pour voir les détails des colonnes numériques. <strong>Encodage UTF-8 supporté pour les caractères français.</strong>
+        </div>
+
+        <!-- Choix du mode -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="btn-group w-100" role="group" aria-label="Mode de visualisation">
+                    <input type="radio" class="btn-check" name="visualMode" id="singleFileMode" value="single" checked>
+                    <label class="btn btn-outline-primary" for="singleFileMode">📄 Visualiser un seul fichier</label>
+                    
+                    <input type="radio" class="btn-check" name="visualMode" id="mergeFileMode" value="merge">
+                    <label class="btn btn-outline-success" for="mergeFileMode">🔗 Fusionner deux fichiers</label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mode fichier unique -->
+        <div id="singleFileSection">
+            <button class="btn btn-primary mb-3" type="button" data-bs-toggle="collapse"
+                data-bs-target="#collapseSingleFile" aria-expanded="true" aria-controls="collapseSingleFile">
+                Charger un fichier (CSV, Excel, JSON, TSV)
+            </button>
+            <div class="collapse show" id="collapseSingleFile">
+                <div class="row mb-3">
+                    <div class="col-md-8">
+                        <label for="singleFile" class="form-label">Télécharger votre fichier :</label>
+                        <input type="file" id="singleFile" class="form-control" accept=".csv,.xlsx,.xls,.json,.tsv,.txt">
+                        <small class="text-muted">Formats supportés: CSV, Excel (.xlsx, .xls), JSON, TSV, TXT</small>
+                        <div class="encoding-info">📝 Encodage automatique: UTF-8, Windows-1252, ISO-8859-1 pour caractères français</div>
+                        <div id="singleFile-info" class="mt-2"></div>
+                    </div>
+                </div>
+                <button id="displaySingleBtn" class="btn btn-success mb-3">Afficher le fichier</button>
+            </div>
+        </div>
+
+        <!-- Mode fusion (masqué par défaut) -->
+        <div id="mergeFileSection" style="display: none;">
+            <!-- Collapse pour la sélection des fichiers -->
+            <button class="btn btn-primary mb-3" type="button" data-bs-toggle="collapse"
+                data-bs-target="#collapseFileUpload" aria-expanded="false" aria-controls="collapseFileUpload">
+                Charger les fichiers (CSV, Excel, JSON, TSV)
+            </button>
+            <div class="collapse" id="collapseFileUpload">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="file1" class="form-label">Télécharger le premier fichier :</label>
+                        <input type="file" id="file1" class="form-control" accept=".csv,.xlsx,.xls,.json,.tsv,.txt">
+                        <small class="text-muted">Formats supportés: CSV, Excel (.xlsx, .xls), JSON, TSV, TXT</small>
+                        <div class="encoding-info">📝 Encodage automatique: UTF-8, Windows-1252, ISO-8859-1</div>
+                        <div id="file1-info" class="mt-2"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="file2" class="form-label">Télécharger le deuxième fichier :</label>
+                        <input type="file" id="file2" class="form-control" accept=".csv,.xlsx,.xls,.json,.tsv,.txt">
+                        <small class="text-muted">Formats supportés: CSV, Excel (.xlsx, .xls), JSON, TSV, TXT</small>
+                        <div class="encoding-info">📝 Encodage automatique: UTF-8, Windows-1252, ISO-8859-1</div>
+                        <div id="file2-info" class="mt-2"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Collapse pour la sélection de la colonne pivot -->
+            <button class="btn btn-primary mb-3" type="button" data-bs-toggle="collapse" data-bs-target="#collapsePivot"
+                aria-expanded="false" aria-controls="collapsePivot">
+                Sélectionner la colonne pivot
+            </button>
+            <div class="collapse" id="collapsePivot">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="combo-pivot" class="form-label">Choisissez la colonne de fusion :</label>
+                        <select id="combo-pivot" class="form-select"></select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bouton pour fusionner -->
+            <button id="mergeBtn" class="btn btn-success mb-3">Fusionner et Afficher</button>
+        </div>
+
+        <!-- Collapse pour la sélection des colonnes à afficher -->
+        <button class="btn btn-primary mb-3" type="button" data-bs-toggle="collapse" data-bs-target="#collapseColumns"
+            aria-expanded="false" aria-controls="collapseColumns">
+            Choisir les colonnes à afficher
+        </button>
+        <div class="collapse" id="collapseColumns">
+            <div class="row mb-4">
+                <div class="col-md-8">
+                    <label for="combo-columns" class="form-label">Choisissez les colonnes à afficher :</label>
+                    <select id="combo-columns" class="form-select" multiple size="8"></select>
+                    <div class="column-buttons">
+                        <button id="selectAllBtn" class="btn btn-sm btn-outline-success">Sélectionner tout</button>
+                        <button id="deselectAllBtn" class="btn btn-sm btn-outline-warning">Désélectionner tout</button>
+                        <span class="text-muted ms-3" id="selectedCount">0 colonnes sélectionnées</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Boutons d'action -->
+        <div class="row mb-3">
+            <div class="col-12">
+                <button id="resetBtn" class="btn btn-warning me-2">Réinitialiser les filtres</button>
+                <button id="exportBtn" class="btn btn-info">Exporter les données</button>
+            </div>
+        </div>
+
+        <!-- Filtrage des colonnes -->
+        <div class="row mb-4" id="filter-container"></div>
+
+        <!-- Affichage du résultat -->
+        <h3 id="resultTitle">Résultat :</h3>
+        <div class="table-responsive">
+            <table class="table table-striped table-bordered table-hover" id="resultTable">
+                <thead id="tableHead"></thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+
+        <!-- Modal pour les graphiques -->
+        <div class="modal fade" id="graphModal" tabindex="-1" aria-labelledby="graphModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="graphModalLabel">Graphiques</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <h4>Graphique des colonnes sélectionnées</h4>
+                        <canvas id="chart-canvas" width="400" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let data1 = [];
+        let data2 = [];
+        let singleFileData = [];
+        let mergedData = [];
+        let filteredData = [];
+        let chartInstance = null;
+        let allColumns = [];
+        let currentMode = 'single';
+
+        // Fonction pour détecter l'encodage du fichier
+        function detectEncoding(arrayBuffer) {
+            const uint8Array = new Uint8Array(arrayBuffer);
+            const firstBytes = Array.from(uint8Array.slice(0, 4));
+            
+            // Vérifier le BOM UTF-8
+            if (firstBytes[0] === 0xEF && firstBytes[1] === 0xBB && firstBytes[2] === 0xBF) {
+                return 'UTF-8';
+            }
+            
+            // Vérifier le BOM UTF-16
+            if ((firstBytes[0] === 0xFF && firstBytes[1] === 0xFE) || 
+                (firstBytes[0] === 0xFE && firstBytes[1] === 0xFF)) {
+                return 'UTF-16';
+            }
+            
+            // Essayer de détecter UTF-8 vs autres encodages
+            let possibleUTF8 = true;
+            for (let i = 0; i < Math.min(1000, uint8Array.length); i++) {
+                const byte = uint8Array[i];
+                
+                // Caractères de contrôle suspects (sauf \n, \r, \t)
+                if (byte < 32 && byte !== 10 && byte !== 13 && byte !== 9) {
+                    possibleUTF8 = false;
+                    break;
+                }
+                
+                // Vérifier les séquences UTF-8 multi-byte
+                if (byte > 127) {
+                    if ((byte & 0xE0) === 0xC0) { // 110xxxxx - début de séquence 2 bytes
+                        if (i + 1 < uint8Array.length && (uint8Array[i + 1] & 0xC0) === 0x80) {
+                            i++; // Séquence valide, passer au suivant
+                        } else {
+                            possibleUTF8 = false;
+                            break;
+                        }
+                    }
+                }
+            }
+            
+            return possibleUTF8 ? 'UTF-8' : 'Windows-1252';
+        }
+
+        // Fonction pour lire un fichier texte avec l'encodage approprié
+        function readTextFileWithEncoding(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                
+                // D'abord lire en ArrayBuffer pour détecter l'encodage
+                reader.onload = function(e) {
+                    const arrayBuffer = e.target.result;
+                    const encoding = detectEncoding(arrayBuffer);
+                    
+                    console.log(`Encodage détecté: ${encoding} pour le fichier: ${file.name}`);
+                    
+                    // Maintenant lire avec l'encodage détecté
+                    const textReader = new FileReader();
+                    textReader.onload = function(textEvent) {
+                        resolve({
+                            content: textEvent.target.result,
+                            encoding: encoding
+                        });
+                    };
+                    textReader.onerror = function(error) {
+                        // En cas d'erreur, essayer avec UTF-8 par défaut
+                        console.warn(`Erreur avec l'encodage ${encoding}, essai avec UTF-8`);
+                        const fallbackReader = new FileReader();
+                        fallbackReader.onload = function(fallbackEvent) {
+                            resolve({
+                                content: fallbackEvent.target.result,
+                                encoding: 'UTF-8 (fallback)'
+                            });
+                        };
+                        fallbackReader.onerror = reject;
+                        fallbackReader.readAsText(file, 'UTF-8');
+                    };
+                    
+                    // Essayer avec l'encodage détecté
+                    try {
+                        if (encoding === 'Windows-1252') {
+                            textReader.readAsText(file, 'Windows-1252');
+                        } else {
+                            textReader.readAsText(file, 'UTF-8');
+                        }
+                    } catch (encodingError) {
+                        // Si l'encodage n'est pas supporté, utiliser UTF-8
+                        textReader.readAsText(file, 'UTF-8');
+                    }
+                };
+                reader.onerror = reject;
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        // Fonction pour détecter le type de fichier
+        function getFileType(filename) {
+            const extension = filename.split('.').pop().toLowerCase();
+            return extension;
+        }
+
+        // Fonction pour afficher les informations du fichier
+        function displayFileInfo(fileNumber, filename, rowCount, columns, encoding = null) {
+            const infoDiv = document.getElementById(`file${fileNumber}-info`);
+            const fileType = getFileType(filename);
+            const encodingInfo = encoding ? `<br><small class="text-info">Encodage: ${encoding}</small>` : '';
+            
+            infoDiv.innerHTML = `
+                <div class="alert alert-success alert-sm">
+                    <strong>✅ ${filename}</strong><br>
+                    <small>Type: ${fileType.toUpperCase()} | Lignes: ${rowCount} | Colonnes: ${columns.length}</small>
+                    ${encodingInfo}
+                    <br>
+                    <small>Colonnes: ${columns.slice(0, 5).join(', ')}${columns.length > 5 ? '...' : ''}</small>
+                </div>
+            `;
+        }
+
+        // Fonction pour détecter si une valeur est numérique
+        function isNumeric(value) {
+            return !isNaN(parseFloat(value)) && isFinite(value);
+        }
+
+        // Fonction pour parser CSV/TSV avec encodage amélioré
+        function parseCSV(file, delimiter = null) {
+            return new Promise(async (resolve, reject) => {
+                try {
+                    const { content, encoding } = await readTextFileWithEncoding(file);
+                    
+                    const config = {
+                        header: true,
+                        dynamicTyping: true,
+                        skipEmptyLines: true,
+                        encoding: encoding, // Ajouter l'info d'encodage au résultat
+                        complete: function(results) {
+                            if (results.errors.length > 0) {
+                                console.warn('Erreurs de parsing CSV:', results.errors);
+                            }
+                            // Ajouter l'info d'encodage aux métadonnées
+                            results.encoding = encoding;
+                            resolve(results);
+                        },
+                        error: function(error) {
+                            reject(error);
+                        }
+                    };
+                    
+                    if (delimiter) {
+                        config.delimiter = delimiter;
+                    }
+                    
+                    Papa.parse(content, config);
+                } catch (error) {
+                    reject(error);
+                }
+            });
+        }
+
+        // Fonction pour parser Excel (inchangée car Excel gère déjà bien l'encodage)
+        function parseExcel(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        
+                        const sheetName = workbook.SheetNames[0];
+                        const worksheet = workbook.Sheets[sheetName];
+                        
+                        const jsonData = XLSX.utils.sheet_to_json(worksheet, { 
+                            header: 1,
+                            defval: null
+                        });
+                        
+                        if (jsonData.length === 0) {
+                            reject(new Error('Aucune donnée trouvée dans le fichier Excel'));
+                            return;
+                        }
+                        
+                        const headers = jsonData[0];
+                        const rows = jsonData.slice(1);
+                        const result = rows.map(row => {
+                            const obj = {};
+                            headers.forEach((header, index) => {
+                                obj[header] = row[index] !== undefined ? row[index] : null;
+                            });
+                            return obj;
+                        });
+                        
+                        resolve({ data: result, encoding: 'Excel (UTF-8)' });
+                    } catch (error) {
+                        reject(error);
+                    }
+                };
+                reader.onerror = function(error) {
+                    reject(error);
+                };
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        // Fonction pour parser JSON avec encodage amélioré
+        function parseJSON(file) {
+            return new Promise(async (resolve, reject) => {
+                try {
+                    const { content, encoding } = await readTextFileWithEncoding(file);
+                    
+                    try {
+                        const jsonData = JSON.parse(content);
+                        
+                        let result;
+                        if (Array.isArray(jsonData) && jsonData.length > 0 && typeof jsonData[0] === 'object') {
+                            result = jsonData;
+                        } else if (typeof jsonData === 'object' && !Array.isArray(jsonData)) {
+                            result = [jsonData];
+                        } else {
+                            result = [{ data: jsonData }];
+                        }
+                        
+                        resolve({ data: result, encoding: encoding });
+                    } catch (jsonError) {
+                        reject(new Error('Fichier JSON invalide: ' + jsonError.message));
+                    }
+                } catch (error) {
+                    reject(error);
+                }
+            });
+        }
+
+        // Fonction universelle de parsing améliorée
+        async function parseFile(file, fileNumber) {
+            const fileType = getFileType(file.name);
+            let result = {};
+            
+            try {
+                switch (fileType) {
+                    case 'csv':
+                        result = await parseCSV(file);
+                        break;
+                    case 'tsv':
+                    case 'txt':
+                        result = await parseCSV(file, '\t');
+                        break;
+                    case 'xlsx':
+                    case 'xls':
+                        result = await parseExcel(file);
+                        break;
+                    case 'json':
+                        result = await parseJSON(file);
+                        break;
+                    default:
+                        try {
+                            result = await parseCSV(file);
+                        } catch (csvError) {
+                            throw new Error(`Type de fichier non supporté: ${fileType}`);
+                        }
+                }
+                
+                // Extraire les données et l'encodage
+                const data = result.data || result;
+                const encoding = result.encoding || 'Non détecté';
+                
+                // Filtrer les lignes vides
+                const filteredData = data.filter(row => 
+                    Object.values(row).some(val => val !== null && val !== undefined && val !== '')
+                );
+                
+                if (filteredData.length === 0) {
+                    throw new Error('Aucune donnée valide trouvée dans le fichier');
+                }
+                
+                const columns = Object.keys(filteredData[0] || {});
+                
+                // Afficher les informations du fichier avec l'encodage
+                displayFileInfo(fileNumber, file.name, filteredData.length, columns, encoding);
+                
+                console.log(`Fichier ${fileNumber} chargé (${fileType.toUpperCase()}, ${encoding}):`, 
+                           filteredData.length, 'lignes,', columns.length, 'colonnes');
+                
+                return filteredData;
+                
+            } catch (error) {
+                const infoDiv = document.getElementById(`file${fileNumber}-info`);
+                infoDiv.innerHTML = `
+                    <div class="alert alert-danger alert-sm">
+                        <strong>❌ Erreur avec ${file.name}</strong><br>
+                        <small>${error.message}</small>
+                    </div>
+                `;
+                console.error(`Erreur lors du chargement du fichier ${fileNumber}:`, error);
+                throw error;
+            }
+        }
+
+        // Charger le fichier unique
+        document.getElementById('singleFile').addEventListener('change', async function (event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            try {
+                singleFileData = await parseFileForSingle(file);
+                updateCombosForSingleFile();
+            } catch (error) {
+                singleFileData = [];
+                console.error('Erreur chargement fichier unique:', error);
+            }
+        });
+
+        // Parser pour fichier unique (avec affichage d'infos spécifique)
+        async function parseFileForSingle(file) {
+            const fileType = getFileType(file.name);
+            let result = {};
+            
+            try {
+                switch (fileType) {
+                    case 'csv':
+                        result = await parseCSV(file);
+                        break;
+                    case 'tsv':
+                    case 'txt':
+                        result = await parseCSV(file, '\t');
+                        break;
+                    case 'xlsx':
+                    case 'xls':
+                        result = await parseExcel(file);
+                        break;
+                    case 'json':
+                        result = await parseJSON(file);
+                        break;
+                    default:
+                        try {
+                            result = await parseCSV(file);
+                        } catch (csvError) {
+                            throw new Error(`Type de fichier non supporté: ${fileType}`);
+                        }
+                }
+                
+                const data = result.data || result;
+                const encoding = result.encoding || 'Non détecté';
+                
+                const filteredData = data.filter(row => 
+                    Object.values(row).some(val => val !== null && val !== undefined && val !== '')
+                );
+                
+                if (filteredData.length === 0) {
+                    throw new Error('Aucune donnée valide trouvée dans le fichier');
+                }
+                
+                const columns = Object.keys(filteredData[0] || {});
+                
+                displaySingleFileInfo(file.name, filteredData.length, columns, encoding);
+                
+                console.log(`Fichier unique chargé (${fileType.toUpperCase()}, ${encoding}):`, 
+                           filteredData.length, 'lignes,', columns.length, 'colonnes');
+                
+                return filteredData;
+                
+            } catch (error) {
+                const infoDiv = document.getElementById('singleFile-info');
+                infoDiv.innerHTML = `
+                    <div class="alert alert-danger alert-sm">
+                        <strong>❌ Erreur avec ${file.name}</strong><br>
+                        <small>${error.message}</small>
+                    </div>
+                `;
+                console.error(`Erreur lors du chargement du fichier unique:`, error);
+                throw error;
+            }
+        }
+
+        // Afficher les informations du fichier unique
+        function displaySingleFileInfo(filename, rowCount, columns, encoding = null) {
+            const infoDiv = document.getElementById('singleFile-info');
+            const fileType = getFileType(filename);
+            const encodingInfo = encoding ? `<br><small class="text-info">Encodage: ${encoding}</small>` : '';
+            
+            infoDiv.innerHTML = `
+                <div class="alert alert-success alert-sm">
+                    <strong>✅ ${filename}</strong><br>
+                    <small>Type: ${fileType.toUpperCase()} | Lignes: ${rowCount} | Colonnes: ${columns.length}</small>
+                    ${encodingInfo}
+                    <br>
+                    <small>Colonnes: ${columns.slice(0, 5).join(', ')}${columns.length > 5 ? '...' : ''}</small>
+                </div>
+            `;
+        }
+
+        // Mettre à jour les combos pour un fichier unique
+        function updateCombosForSingleFile() {
+            if (singleFileData.length > 0) {
+                const columns = Object.keys(singleFileData[0] || {});
+                allColumns = columns;
+                
+                console.log('Colonnes du fichier unique:', allColumns);
+                
+                updateCombo(allColumns, 'combo-columns');
+                selectAllColumns();
+            }
+        }
+
+        // Afficher le fichier unique
+        function displaySingleFile() {
+            const selectedColumns = Array.from(document.getElementById('combo-columns').selectedOptions).map(option => option.value);
+            
+            if (singleFileData.length > 0 && selectedColumns.length > 0) {
+                mergedData = singleFileData;
+                filteredData = singleFileData;
+                
+                displayResult(singleFileData, selectedColumns);
+                generateFilters(selectedColumns);
+            } else {
+                alert('Veuillez charger un fichier et sélectionner au moins une colonne.');
+            }
+        }
+
+        // Gestion du changement de mode
+        function switchMode(mode) {
+            currentMode = mode;
+            
+            const singleSection = document.getElementById('singleFileSection');
+            const mergeSection = document.getElementById('mergeFileSection');
+            
+            if (mode === 'single') {
+                singleSection.style.display = 'block';
+                mergeSection.style.display = 'none';
+                
+                data1 = [];
+                data2 = [];
+                mergedData = [];
+                
+                if (singleFileData.length > 0) {
+                    updateCombosForSingleFile();
+                }
+            } else {
+                singleSection.style.display = 'none';
+                mergeSection.style.display = 'block';
+                
+                singleFileData = [];
+                
+                if (data1.length > 0 || data2.length > 0) {
+                    updateCombosAfterFileLoad();
+                }
+            }
+            
+            document.getElementById('tableHead').innerHTML = '';
+            document.getElementById('tableBody').innerHTML = '';
+            document.getElementById('filter-container').innerHTML = '';
+            filteredData = [];
+        }
+
+        // Écouter les changements de mode
+        document.querySelectorAll('input[name="visualMode"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                switchMode(this.value);
+            });
+        });
+
+        document.getElementById('displaySingleBtn').addEventListener('click', displaySingleFile);
+        document.getElementById('file1').addEventListener('change', async function (event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            try {
+                data1 = await parseFile(file, 1);
+                updateCombosAfterFileLoad();
+            } catch (error) {
+                data1 = [];
+                console.error('Erreur chargement fichier 1:', error);
+            }
+        });
+
+        document.getElementById('file2').addEventListener('change', async function (event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            try {
+                data2 = await parseFile(file, 2);
+                updateCombosAfterFileLoad();
+            } catch (error) {
+                data2 = [];
+                console.error('Erreur chargement fichier 2:', error);
+            }
+        });
+
+        function updateCombosAfterFileLoad() {
+            if (currentMode !== 'merge') return;
+            
+            if (data1.length > 0 && data2.length > 0) {
+                const columns1 = Object.keys(data1[0] || {});
+                const columns2 = Object.keys(data2[0] || {});
+                allColumns = [...new Set([...columns1, ...columns2])];
+                
+                console.log('Toutes les colonnes disponibles:', allColumns);
+                
+                updateCombo(allColumns, 'combo-pivot');
+                updateCombo(allColumns, 'combo-columns');
+                selectAllColumns();
+            } else if (data1.length > 0) {
+                const columns1 = Object.keys(data1[0] || {});
+                updateCombo(columns1, 'combo-pivot');
+                updateCombo(columns1, 'combo-columns');
+                selectAllColumns();
+            } else if (data2.length > 0) {
+                const columns2 = Object.keys(data2[0] || {});
+                updateCombo(columns2, 'combo-pivot');
+                updateCombo(columns2, 'combo-columns');
+                selectAllColumns();
+            }
+        }
+
+        function updateCombo(keys, comboId) {
+            const combo = document.getElementById(comboId);
+            combo.innerHTML = '';
+            keys.forEach(key => {
+                const option = document.createElement('option');
+                option.value = key;
+                option.textContent = key;
+                combo.appendChild(option);
+            });
+            
+            if (comboId === 'combo-columns') {
+                updateSelectedCount();
+            }
+        }
+
+        function selectAllColumns() {
+            const combo = document.getElementById('combo-columns');
+            for (let i = 0; i < combo.options.length; i++) {
+                combo.options[i].selected = true;
+            }
+            updateSelectedCount();
+        }
+
+        function deselectAllColumns() {
+            const combo = document.getElementById('combo-columns');
+            for (let i = 0; i < combo.options.length; i++) {
+                combo.options[i].selected = false;
+            }
+            updateSelectedCount();
+        }
+
+        function updateSelectedCount() {
+            const combo = document.getElementById('combo-columns');
+            const selectedCount = combo.selectedOptions.length;
+            document.getElementById('selectedCount').textContent = `${selectedCount} colonnes sélectionnées`;
+        }
+
+        function mergeData(data1, data2, key) {
+            const mergedData = [];
+
+            const data2Index = {};
+            data2.forEach(item => {
+                data2Index[item[key]] = item;
+            });
+
+            data1.forEach(item => {
+                const matchedItem = data2Index[item[key]] || {};
+                if (matchedItem && Object.keys(matchedItem).length > 0) {
+                    mergedData.push({
+                        ...item,
+                        ...matchedItem
+                    });
+                }
+            });
+
+            return mergedData;
+        }
+
+        function displayResult(result, columnsToShow) {
+            const tableHead = document.getElementById('tableHead');
+            const tableBody = document.getElementById('tableBody');
+            const resultTitle = document.getElementById('resultTitle');
+
+            if (currentMode === 'single') {
+                resultTitle.textContent = 'Données du fichier :';
+            } else {
+                resultTitle.textContent = 'Résultat fusionné :';
+            }
+
+            tableHead.innerHTML = '';
+            tableBody.innerHTML = '';
+
+            if (result.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="100%">Aucune donnée à afficher</td></tr>';
+                return;
+            }
+
+            const headerRow = document.createElement('tr');
+            
+            const iconTh = document.createElement('th');
+            iconTh.innerHTML = '📊';
+            iconTh.title = 'Actions';
+            headerRow.appendChild(iconTh);
+            
+            columnsToShow.forEach(header => {
+                const th = document.createElement('th');
+                th.textContent = header;
+                th.title = header;
+                headerRow.appendChild(th);
+            });
+            tableHead.appendChild(headerRow);
+
+            result.forEach((row, rowIndex) => {
+                const tr = document.createElement('tr');
+
+                const iconTd = document.createElement('td');
+                const iconFEB = document.createElement('i');
+                iconFEB.classList.add('icon', 'bi', 'bi-bar-chart');
+                iconFEB.title = 'Voir Graphique FEB';
+                iconFEB.addEventListener('click', () => showGraphForColumns(row, 'FEB'));
+                iconTd.appendChild(iconFEB);
+
+                const iconEntree = document.createElement('i');
+                iconEntree.classList.add('icon', 'bi', 'bi-bar-chart-fill');
+                iconEntree.title = 'Voir Graphique Entrée';
+                iconEntree.addEventListener('click', () => showGraphForColumns(row, 'Entrée dans les comptes'));
+                iconTd.appendChild(iconEntree);
+
+                tr.appendChild(iconTd);
+
+                columnsToShow.forEach(header => {
+                    const td = document.createElement('td');
+                    const cellValue = row[header] || '';
+                    
+                    if (isNumeric(cellValue)) {
+                        td.classList.add('numeric');
+                    }
+                    
+                    td.textContent = cellValue;
+                    td.title = cellValue;
+                    tr.appendChild(td);
+                });
+                
+                tableBody.appendChild(tr);
+            });
+        }
+
+        function showGraphForColumns(row, prefix) {
+            const labels = [];
+            const data = [];
+
+            Object.keys(row).forEach(col => {
+                if (col.startsWith(prefix)) {
+                    labels.push(col);
+                    data.push(parseFloat(row[col]) || 0);
+                }
+            });
+
+            const sortedData = labels.map((label, index) => ({
+                label,
+                value: data[index]
+            })).sort((a, b) => {
+                if (prefix === 'FEB') {
+                    return b.label.slice(-4) - a.label.slice(-4);
+                }
+                return b.value - a.value;
+            });
+
+            createChart(sortedData.map(d => d.label), sortedData.map(d => d.value), `Graphique ${prefix}`);
+        }
+
+        function createChart(labels, data, title) {
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            const ctx = document.getElementById('chart-canvas').getContext('2d');
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: title,
+                            data: data,
+                            backgroundColor: 'rgba(75, 192, 192, 0.6)',
+                            borderColor: 'rgba(75, 192, 192, 1)',
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function (tooltipItem) {
+                                    return tooltipItem.formattedValue;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            const modal = new bootstrap.Modal(document.getElementById('graphModal'));
+            modal.show();
+        }
+
+        function generateFilters(columns) {
+            const filterContainer = document.getElementById('filter-container');
+            filterContainer.innerHTML = '';
+
+            columns.forEach(col => {
+                const uniqueValues = [...new Set(mergedData.map(row => row[col]))].filter(val => val !== undefined && val !== null && val !== '');
+
+                if (uniqueValues.length > 0 && uniqueValues.length <= 100) {
+                    const filterDiv = document.createElement('div');
+                    filterDiv.classList.add('col-md-3', 'col-lg-2', 'mb-3');
+
+                    const label = document.createElement('label');
+                    label.textContent = `${col}:`;
+                    label.classList.add('form-label', 'small');
+                    filterDiv.appendChild(label);
+
+                    const select = document.createElement('select');
+                    select.classList.add('form-select', 'form-select-sm');
+                    select.setAttribute('data-column', col);
+                    select.innerHTML = `<option value="">Tous</option>`;
+                    
+                    uniqueValues.sort((a, b) => {
+                        if (isNumeric(a) && isNumeric(b)) {
+                            return parseFloat(a) - parseFloat(b);
+                        }
+                        return String(a).localeCompare(String(b));
+                    });
+                    
+                    uniqueValues.forEach(value => {
+                        const option = document.createElement('option');
+                        option.value = value;
+                        option.textContent = value;
+                        select.appendChild(option);
+                    });
+
+                    select.addEventListener('change', function () {
+                        applyFilters();
+                    });
+
+                    filterDiv.appendChild(select);
+                    filterContainer.appendChild(filterDiv);
+                }
+            });
+        }
+
+        function applyFilters() {
+            const selectedColumns = Array.from(document.getElementById('combo-columns').selectedOptions).map(option => option.value);
+            const filters = Array.from(document.querySelectorAll('#filter-container select')).reduce((acc, select) => {
+                if (select.value) {
+                    acc[select.getAttribute('data-column')] = select.value;
+                }
+                return acc;
+            }, {});
+
+            filteredData = mergedData.filter(row => {
+                return Object.keys(filters).every(col => row[col] == filters[col]);
+            });
+
+            displayResult(filteredData, selectedColumns);
+        }
+
+        function resetFilters() {
+            Array.from(document.querySelectorAll('#filter-container select')).forEach(select => {
+                select.value = '';
+            });
+            applyFilters();
+        }
+
+        function exportToCSV() {
+            if (!filteredData || filteredData.length === 0) {
+                alert('Aucune donnée à exporter. Veuillez d\'abord charger et afficher des données.');
+                return;
+            }
+            
+            const selectedColumns = Array.from(document.getElementById('combo-columns').selectedOptions).map(option => option.value);
+            if (selectedColumns.length === 0) {
+                alert('Veuillez sélectionner au moins une colonne à exporter.');
+                return;
+            }
+            
+            const dataToExport = filteredData.map(row => {
+                const filteredRow = {};
+                selectedColumns.forEach(col => {
+                    filteredRow[col] = row[col];
+                });
+                return filteredRow;
+            });
+            
+            try {
+                const csv = Papa.unparse(dataToExport, {
+                    quotes: true, // Forcer les guillemets pour préserver les caractères spéciaux
+                    quoteChar: '"',
+                    escapeChar: '"',
+                    delimiter: ',',
+                    header: true
+                });
+                
+                // Ajouter le BOM UTF-8 pour assurer la compatibilité avec Excel
+                const BOM = '\uFEFF';
+                const csvWithBOM = BOM + csv;
+                
+                const blob = new Blob([csvWithBOM], { 
+                    type: 'text/csv;charset=utf-8;' 
+                });
+                
+                const timestamp = new Date().toISOString().slice(0, 10);
+                const filename = currentMode === 'single' 
+                    ? `donnees_fichier_${timestamp}.csv`
+                    : `fusion_donnees_${timestamp}.csv`;
+                saveAs(blob, filename);
+            } catch (error) {
+                alert('Erreur lors de l\'export: ' + error.message);
+                console.error('Erreur export:', error);
+            }
+        }
+
+        document.getElementById('mergeBtn').addEventListener('click', function () {
+            const selectedKey = document.getElementById('combo-pivot').value;
+            const selectedColumns = Array.from(document.getElementById('combo-columns').selectedOptions).map(option => option.value);
+
+            if (data1.length > 0 && data2.length > 0 && selectedKey) {
+                mergedData = mergeData(data1, data2, selectedKey);
+                filteredData = mergedData;
+                displayResult(mergedData, selectedColumns);
+                generateFilters(selectedColumns);
+            } else {
+                alert('Veuillez charger les fichiers et choisir une colonne pivot.');
+            }
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', resetFilters);
+        document.getElementById('exportBtn').addEventListener('click', exportToCSV);
+        document.getElementById('selectAllBtn').addEventListener('click', selectAllColumns);
+        document.getElementById('deselectAllBtn').addEventListener('click', deselectAllColumns);
+        document.getElementById('combo-columns').addEventListener('change', updateSelectedCount);
+
+        setTimeout(() => {
+            document.getElementById('popup-message').style.display = 'none';
+        }, 7000);
+
+        switchMode('single');
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

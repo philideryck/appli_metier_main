@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <meta content="" name="description">
+  <meta content="" name="keywords">
+  <title>index</title>
+
+  <!-- Bootstrap & NiceAdmin -->
+  <link href="assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet"/>
+  <link href="assets/css/style.css" rel="stylesheet"/>
+
+  <!-- React + Babel -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script crossorigin src="https://unpkg.com/babel-standalone@6.26.0/babel.min.js"></script>
+</head>
+<body>
+
+<!-- Header -->
+<header id="header" class="header fixed-top d-flex align-items-center">
+  <div class="d-flex align-items-center justify-content-between">
+    <a href="index.html" class="logo d-flex align-items-center">
+      <img src="assets/img/logo.png" alt="">
+      <span class="d-none d-lg-block">NiceAdmin</span>
+    </a>
+    <i class="bi bi-list toggle-sidebar-btn"></i>
+  </div>
+</header>
+
+  <!-- ======= Sidebar ======= -->
+  <aside id="sidebar" class="sidebar">
+
+    <ul class="sidebar-nav" id="sidebar-nav">
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="index.html">
+          <i class="bi bi-file-earmark"></i>
+          <span>Accueil</span>
+        </a>
+      </li><!-- End index -->
+
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="information-manager.html">
+          <i class="bi bi-file-earmark"></i>
+          <span>Information manager</span>
+        </a>
+      </li><!-- End information-manager -->
+
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="timeline-action.html">
+          <i class="bi bi-file-earmark"></i>
+          <span>Timeline action</span>
+        </a>
+      </li><!-- End timeline-action -->
+    </ul>
+  </aside><!-- End Sidebar-->
+
+<!-- Main -->
+<main id="main" class="main">
+  <div class="pagetitle">
+    <h1>Documents manager</h1>
+    <nav>
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="index.html">Accueil</a></li>
+        <li class="breadcrumb-item active"><a href="information-manager.html">Informations</a></li>
+        <li class="breadcrumb-item active"><a href="timeline-action.html">Action</a></li>
+      </ol>
+    </nav>
+  </div>
+
+    <section class="section dashboard">
+      <div class="row">
+        <!-- Formulaire d'ajout -->
+        <div class="col-lg-12">
+          <div class="card">
+            <div class="card-body">
+              <h5 class="card-title">Ajouter un document</h5>
+              <form id="docForm" class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label">Titre</label>
+                  <input type="text" id="title" class="form-control" required>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Type</label>
+                  <select id="type" class="form-select">
+                    <option value="pdf">PDF</option>
+                    <option value="texte">Texte</option>
+                    <option value="autre">Autre</option>
+                  </select>
+                </div>
+                <div class="col-12">
+                  <label class="form-label">Description</label>
+                  <textarea id="desc" class="form-control" rows="2"></textarea>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Ajouter un fichier</label>
+                  <input type="file" id="file" class="form-control">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Lien (optionnel)</label>
+                  <input type="url" id="url" class="form-control" placeholder="ou collez une URL manuellement">
+                </div>
+                <div class="col-12">
+                  <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i> Ajouter le document
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+        <!-- Liste et boutons -->
+        <div class="col-lg-12">
+          <div class="card">
+            <div class="card-body">
+              <h5 class="card-title">Documents enregistrés</h5>
+              <ul id="docList" class="list-group"></ul>
+              <button onclick="saveToJSON()" class="btn btn-success mt-3">
+                <i class="bi bi-download"></i> Sauvegarder JSON
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/js/main.js"></script>
+
+  <script>
+    const form = document.getElementById('docForm');
+    const list = document.getElementById('docList');
+    const fileInput = document.getElementById('file');
+    const urlInput = document.getElementById('url');
+    let documents = JSON.parse(localStorage.getItem('documents')) || [];
+
+    function renderList() {
+      list.innerHTML = '';
+      documents.forEach((doc, index) => {
+        const item = document.createElement('li');
+        item.className = "list-group-item";
+        item.innerHTML = `
+          <strong>${doc.title}</strong> (${doc.type})<br>
+          <a href="${doc.url}" target="_blank">${doc.url}</a><br>
+          <small>${doc.desc}</small><br>
+          <button class="btn btn-sm btn-outline-danger mt-2" onclick="removeDoc(${index})">
+            <i class="bi bi-trash"></i> Supprimer
+          </button>
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    function removeDoc(index) {
+      documents.splice(index, 1);
+      localStorage.setItem('documents', JSON.stringify(documents));
+      renderList();
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      const title = document.getElementById('title').value;
+      const type = document.getElementById('type').value;
+      const desc = document.getElementById('desc').value;
+      const file = fileInput.files[0];
+
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          const blobUrl = URL.createObjectURL(new Blob([e.target.result], { type: file.type }));
+          addDoc(title, blobUrl, type, desc);
+        };
+        reader.readAsArrayBuffer(file);
+      } else {
+        const url = urlInput.value || '#';
+        addDoc(title, url, type, desc);
+      }
+
+      form.reset();
+    });
+
+    function addDoc(title, url, type, desc) {
+      documents.push({ title, url, type, desc });
+      localStorage.setItem('documents', JSON.stringify(documents));
+      renderList();
+    }
+
+    function saveToJSON() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(documents, null, 2));
+      const a = document.createElement('a');
+      a.setAttribute("href", dataStr);
+      a.setAttribute("download", "documents.json");
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    renderList();
+  </script>
+
+  <!-- ======= Footer ======= -->
+  <footer id="footer" class="footer">
+    <div class="copyright">
+      &copy; Copyright <strong><span>NiceAdmin</span></strong>. All Rights Reserved
+    </div>
+    <div class="credits">
+      <!-- All the links in the footer should remain intact. -->
+      <!-- You can delete the links only if you purchased the pro version. -->
+      <!-- Licensing information: https://bootstrapmade.com/license/ -->
+      <!-- Purchase the pro version with working PHP/AJAX contact form: https://bootstrapmade.com/nice-admin-bootstrap-admin-html-template/ -->
+      Designed by <a href="https://bootstrapmade.com/">BootstrapMade</a>
+    </div>
+  </footer><!-- End Footer -->
+
+  <!-- Vendor JS Files -->
+  <script src="./assets/vendor/apexcharts/apexcharts.min.js"></script>
+  <script src="./assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="./assets/vendor/chart.js/chart.umd.js"></script>
+  <script src="./assets/vendor/echarts/echarts.min.js"></script>
+  <script src="./assets/vendor/quill/quill.min.js"></script>
+  <script src="./assets/vendor/simple-datatables/simple-datatables.js"></script>
+  <script src="./assets/vendor/tinymce/tinymce.min.js"></script>
+  <script src="./assets/vendor/php-email-form/validate.js"></script>
+
+  <!-- Template Main JS File -->
+  <script src="./assets/js/main.js"></script>
+
+</body>
+</html>

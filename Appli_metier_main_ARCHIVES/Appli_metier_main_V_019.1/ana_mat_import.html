@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>Analyse import matériels — Portail</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- ========= NiceAdmin / Bootstrap theme ========= -->
+  <!-- Google Fonts -->
+  <link href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,600,600i,700,700i|Nunito:300,300i,400,400i,600,600i,700,700i|Poppins:300,300i,400,400i,500,500i,600,600i,700,700i" rel="stylesheet">
+
+  <!-- Vendor CSS Files -->
+  <link href="./assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="./assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="./assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="./assets/vendor/quill/quill.snow.css" rel="stylesheet">
+  <link href="./assets/vendor/quill/quill.bubble.css" rel="stylesheet">
+  <link href="./assets/vendor/remixicon/remixicon.css" rel="stylesheet">
+  <link href="./assets/vendor/simple-datatables/style.css" rel="stylesheet">
+
+  <!-- Template Main CSS File -->
+  <link href="assets/css/style.css" rel="stylesheet">
+  <link href="assets/css/style2.css" rel="stylesheet">
+  <link href="assets/css/style3.css" rel="stylesheet">
+  <link href="assets/css/style4.css" rel="stylesheet">
+  <link href="assets/css/style5.css" rel="stylesheet">
+
+  <!-- Améliorations d'ergonomie locales -->
+  <style>
+    html { scroll-behavior: smooth; }
+    body { overflow-y: auto !important; min-height: 100vh; }
+    .main { min-height: 100vh; padding-bottom: 2rem; }
+    .card { margin-bottom: 1.5rem; }
+    .card-body { padding: 1.5rem; }
+    .section { padding-bottom: 2rem; }
+    .pagetitle h1 { font-weight: 600; }
+
+    /* Styles spécifiques pour l'analyse matériel */
+    .sticky-th thead th { position: sticky; top: 0; background: var(--bs-light); z-index: 2; }
+    .table-wrap { max-height: 60vh; overflow: auto; }
+    .small-muted { font-size: .9rem; color: #6c757d; }
+    .chip { display:inline-block; padding:.2rem .5rem; border-radius: 999px; background:#eef2ff; font-size:.75rem; }
+    .drag-handle { cursor: grab; opacity: .8; }
+    .row-clickable tbody tr { cursor: pointer; }
+    .flash-anim { animation: flash 1s ease; }
+    @keyframes flash { 0%{ box-shadow:0 0 0 0 rgba(255,193,7,.7);} 100%{ box-shadow:0 0 0 0 rgba(255,193,7,0);} }
+    .hover-bg-light:hover { background-color: #f8f9fa !important; }
+    .bg-warning-subtle { background-color: rgba(255, 193, 7, 0.1) !important; }
+    .border-warning { border-color: #ffc107 !important; }
+    .table-warning { background-color: rgba(255, 193, 7, 0.1) !important; }
+    .table-primary { background-color: rgba(13, 110, 253, 0.1) !important; }
+
+    /* Vue d'ensemble unifiée */
+    .overview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .chart-container { height: 400px; }
+    .stats-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+    .stats-number { font-size: 2rem; font-weight: 700; }
+    .compact-table { font-size: 0.875rem; }
+    .compact-table th, .compact-table td { padding: 0.5rem; }
+
+    @media (max-width: 768px) {
+      .overview-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+
+  <!-- Dependencies -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- ======= Header ======= -->
+  <header id="header" class="header fixed-top d-flex align-items-center">
+    <div class="d-flex align-items-center justify-content-between">
+      <a href="./index.html" class="logo d-flex align-items-center text-decoration-none">
+        <img src="./assets/img/logo.png" alt="Logo" />
+        <span class="d-none d-lg-block ms-2">NiceAdmin</span>
+      </a>
+      <button class="btn btn-link p-0 ms-2 toggle-sidebar-btn" aria-label="Basculer le menu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+
+    <nav class="header-nav ms-auto">
+      <ul class="d-flex align-items-center">
+        <li class="nav-item d-block d-lg-none">
+          <a class="nav-link nav-icon search-bar-toggle " href="#"><i class="bi bi-search"></i></a>
+        </li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- ======= Sidebar ======= -->
+  <aside id="sidebar" class="sidebar">
+    <ul class="sidebar-nav" id="sidebar-nav">
+      <li class="nav-item"><a class="nav-link" href="index.html"><i class="bi bi-grid"></i><span>Accueil</span></a></li>
+
+      <li class="nav-heading">Gestion des documents</li>
+      <li class="nav-item"><a class="nav-link collapsed" href="gest_doc.html"><i class="bi bi-file-earmark-text"></i><span>Gestionnaire Documents</span></a></li>
+      <li class="nav-item"><a class="nav-link collapsed" href="document_manager.html"><i class="bi bi-folder2-open"></i><span>Document Manager</span></a></li>
+
+      <li class="nav-heading">Gestion du matériel</li>
+      <li class="nav-item"><a class="nav-link collapsed" href="gest_mat.html"><i class="bi bi-tools"></i><span>Gestionnaire Matériel</span></a></li>
+      <li class="nav-item"><a class="nav-link collapsed" href="fiabilisation9.html"><i class="bi bi-gear-fill"></i><span>Fiabilisation</span></a></li>
+      <li class="nav-item"><a class="nav-link active" href="ana_mat_import.html"><i class="bi bi-box-seam-fill"></i><span>Analyse import matériels</span></a></li>
+
+      <li class="nav-heading">Informations & Activités</li>
+      <li class="nav-item"><a class="nav-link collapsed" href="information_manager.html"><i class="bi bi-info-circle"></i><span>Information Manager</span></a></li>
+      <li class="nav-item"><a class="nav-link collapsed" href="timeline_action.html"><i class="bi bi-clock-history"></i><span>Timeline Action</span></a></li>
+      <li class="nav-item"><a class="nav-link collapsed" href="liste_domaine.html"><i class="bi bi-list-task"></i><span>Liste domaine</span></a></li>
+      <li class="nav-item"><a class="nav-link collapsed" href="tao.html"><i class="bi bi-bus-front-fill"></i><span>TAO</span></a></li>
+      <li class="nav-item"><a class="nav-link collapsed" href="mel.html"><i class="bi bi-envelope-at"></i><span>mèl</span></a></li>
+    </ul>
+  </aside>
+
+  <!-- ======= Main ======= -->
+  <main id="main" class="main">
+    <div class="pagetitle">
+      <h1>Analyse import matériels</h1>
+      <nav aria-label="fil d'Ariane">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="index.html">Accueil</a></li>
+          <li class="breadcrumb-item active" aria-current="page">Analyse import matériels</li>
+        </ol>
+      </nav>
+    </div>
+
+    <section class="section">
+      <!-- Vue d'ensemble unifiée -->
+      <div class="row">
+        <div class="col-12">
+          <div class="card">
+            <div class="card-body">
+              <h5 class="card-title mb-3">
+                <i class="bi bi-bar-chart-fill me-2 text-primary"></i>
+                Vue d'ensemble - Analyse import matériels
+              </h5>
+
+              <!-- Import et configuration rapide -->
+              <div class="row mb-4">
+                <div class="col-md-6">
+                  <div class="border rounded p-3 bg-light">
+                    <h6 class="mb-2"><i class="bi bi-upload me-2"></i>Import de données</h6>
+                    <input type="file" multiple id="fileInput" class="form-control form-control-sm mb-2"
+                           accept=".csv,.tsv,.txt,.xlsx,.xls,.ods,.json,.ndjson" />
+                    <div class="small text-muted">CSV/JSON en UTF-8 • XLSX/ODS supportés</div>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="border rounded p-3 bg-light">
+                    <h6 class="mb-2"><i class="bi bi-gear-fill me-2"></i>Configuration</h6>
+                    <div class="row">
+                      <div class="col-6">
+                        <label class="form-label small">Magasin</label>
+                        <select class="form-select form-select-sm" id="storeCol">
+                          <option value="">—</option>
+                        </select>
+                      </div>
+                      <div class="col-6">
+                        <label class="form-label small">NNO</label>
+                        <select class="form-select form-select-sm" id="nnoCol">
+                          <option value="">—</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Statistiques rapides -->
+              <div class="row mb-4" id="statsRow">
+                <div class="col-md-3">
+                  <div class="card stats-card">
+                    <div class="card-body text-center">
+                      <div class="stats-number" id="totalItems">0</div>
+                      <div class="small">Total articles</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-md-3">
+                  <div class="card bg-success text-white">
+                    <div class="card-body text-center">
+                      <div class="stats-number" id="totalStores">0</div>
+                      <div class="small">Magasins</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-md-3">
+                  <div class="card bg-warning text-white">
+                    <div class="card-body text-center">
+                      <div class="stats-number" id="totalPrefixes">0</div>
+                      <div class="small">Préfixes NNO</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-md-3">
+                  <div class="card bg-info text-white">
+                    <div class="card-body text-center">
+                      <div class="stats-number" id="avgPerStore">0</div>
+                      <div class="small">Moy./magasin</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Graphiques côte à côte -->
+              <div class="overview-grid mb-4">
+                <div class="card">
+                  <div class="card-body">
+                    <h6 class="card-title">
+                      <i class="bi bi-graph-up me-2"></i>
+                      Répartition par magasin
+                    </h6>
+                    <div class="chart-container">
+                      <canvas id="chartByStore"></canvas>
+                    </div>
+                  </div>
+                </div>
+                <div class="card">
+                  <div class="card-body">
+                    <h6 class="card-title">
+                      <i class="bi bi-pie-chart-fill me-2"></i>
+                      Top préfixes NNO
+                    </h6>
+                    <div class="chart-container">
+                      <canvas id="chartByPrefix"></canvas>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tableaux unifiés -->
+              <div class="row">
+                <div class="col-lg-6">
+                  <div class="card">
+                    <div class="card-body">
+                      <h6 class="card-title">
+                        <i class="bi bi-table me-2"></i>
+                        Comptage détaillé
+                      </h6>
+                      <div class="table-wrap">
+                        <table class="table table-sm table-hover compact-table sticky-th" id="countTable">
+                          <thead>
+                            <tr>
+                              <th>Magasin</th>
+                              <th>Préfixe</th>
+                              <th class="text-end">Quantité</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td colspan="3" class="text-muted text-center">Aucune donnée</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-lg-6">
+                  <div class="card">
+                    <div class="card-body">
+                      <h6 class="card-title">
+                        <i class="bi bi-grid-3x3-gap-fill me-2"></i>
+                        Vue pivot
+                      </h6>
+                      <div class="table-wrap">
+                        <table class="table table-sm table-hover compact-table sticky-th" id="pivotTable">
+                          <thead>
+                            <tr>
+                              <th>Magasin</th>
+                              <th class="text-end">Total</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td colspan="2" class="text-muted text-center">Aucune donnée</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Section détail sélection -->
+              <div class="card mt-3" id="detailSection" style="display: none;">
+                <div class="card-body">
+                  <div class="d-flex align-items-center justify-content-between mb-3">
+                    <h6 class="card-title mb-0">
+                      <i class="bi bi-zoom-in me-2"></i>
+                      Détail de la sélection
+                    </h6>
+                    <div class="btn-group btn-group-sm">
+                      <button class="btn btn-outline-primary" onclick="exportDetail('csv')">
+                        <i class="bi bi-file-earmark-spreadsheet me-1"></i>CSV
+                      </button>
+                      <button class="btn btn-outline-primary" onclick="exportDetail('xlsx')">
+                        <i class="bi bi-file-earmark-excel me-1"></i>XLSX
+                      </button>
+                    </div>
+                  </div>
+                  <div id="detailInfo" class="alert alert-info py-2 small mb-3"></div>
+                  <div class="table-wrap">
+                    <table class="table table-sm table-hover compact-table sticky-th" id="detailTable">
+                      <thead id="detailTableHead">
+                      </thead>
+                      <tbody id="detailTableBody">
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Application root pour fonctionnalités avancées -->
+              <div id="app" style="display: none;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======= Footer ======= -->
+  <footer id="footer" class="footer">
+    <div class="copyright">&copy; Copyright <strong><span>NiceAdmin</span></strong>. All Rights Reserved</div>
+    <div class="credits">Design by BootstrapMade</div>
+  </footer>
+
+  <a href="#" class="back-to-top d-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-short"></i></a>
+
+  <script>
+    // ================== État global simplifié ==================
+    let appData = {
+      tables: [],
+      currentData: [],
+      storeCol: '',
+      nnoCol: '',
+      processedData: {
+        count: [],
+        pivot: {},
+        stats: { totalItems: 0, totalStores: 0, totalPrefixes: 0, avgPerStore: 0 }
+      },
+      charts: {},
+      selectedItem: null
+    };
+
+    // ================== Utilitaires simplifiés ==================
+    async function loadFile(file) {
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+
+      try {
+        if (['csv','tsv','txt'].includes(ext)) {
+          const text = await file.text();
+          const rows = Papa.parse(text, {header: true, dynamicTyping: true, skipEmptyLines: 'greedy'}).data;
+          return {fileName: file.name, rows};
+        }
+
+        if (['xlsx','xls','ods'].includes(ext)) {
+          const buffer = await file.arrayBuffer();
+          const wb = XLSX.read(buffer, {type: 'array'});
+          const firstSheet = wb.SheetNames[0];
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], {defval: null});
+          return {fileName: file.name, rows};
+        }
+
+        if (['json','ndjson'].includes(ext)) {
+          const text = await file.text();
+          const rows = JSON.parse(text);
+          return {fileName: file.name, rows: Array.isArray(rows) ? rows : [rows]};
+        }
+
+        throw new Error('Format non supporté');
+      } catch (error) {
+        throw new Error(`Erreur lors du chargement de ${file.name}: ${error.message}`);
+      }
+    }
+
+    function normalizeText(text) {
+      return String(text || '').trim().toUpperCase();
+    }
+
+    function getPrefix4(text) {
+      return normalizeText(text).slice(0, 4);
+    }
+
+    // ================== Traitement des données ==================
+    function processData() {
+      if (!appData.currentData.length || !appData.storeCol || !appData.nnoCol) {
+        resetDisplay();
+        return;
+      }
+
+      // Traitement des données
+      const countMap = new Map();
+      const storeSet = new Set();
+      const prefixSet = new Set();
+
+      appData.currentData.forEach(row => {
+        const store = normalizeText(row[appData.storeCol]);
+        const prefix = getPrefix4(row[appData.nnoCol]);
+
+        if (store && prefix) {
+          const key = `${store}|${prefix}`;
+          countMap.set(key, (countMap.get(key) || 0) + 1);
+          storeSet.add(store);
+          prefixSet.add(prefix);
+        }
+      });
+
+      // Données comptage
+      appData.processedData.count = Array.from(countMap.entries()).map(([key, count]) => {
+        const [store, prefix] = key.split('|');
+        return { magasin: store, prefix, count };
+      }).sort((a, b) => a.magasin.localeCompare(b.magasin) || a.prefix.localeCompare(b.prefix));
+
+      // Données pivot par magasin
+      const pivotMap = new Map();
+      appData.processedData.count.forEach(({ magasin, count }) => {
+        pivotMap.set(magasin, (pivotMap.get(magasin) || 0) + count);
+      });
+      appData.processedData.pivot = Array.from(pivotMap.entries())
+        .map(([magasin, total]) => ({ magasin, total }))
+        .sort((a, b) => b.total - a.total);
+
+      // Statistiques
+      const totalItems = appData.processedData.count.reduce((sum, item) => sum + item.count, 0);
+      appData.processedData.stats = {
+        totalItems,
+        totalStores: storeSet.size,
+        totalPrefixes: prefixSet.size,
+        avgPerStore: storeSet.size > 0 ? Math.round(totalItems / storeSet.size) : 0
+      };
+
+      updateDisplay();
+    }
+
+    function resetDisplay() {
+      document.getElementById('totalItems').textContent = '0';
+      document.getElementById('totalStores').textContent = '0';
+      document.getElementById('totalPrefixes').textContent = '0';
+      document.getElementById('avgPerStore').textContent = '0';
+
+      document.getElementById('countTable').getElementsByTagName('tbody')[0].innerHTML =
+        '<tr><td colspan="3" class="text-muted text-center">Aucune donnée</td></tr>';
+      document.getElementById('pivotTable').getElementsByTagName('tbody')[0].innerHTML =
+        '<tr><td colspan="2" class="text-muted text-center">Aucune donnée</td></tr>';
+
+      document.getElementById('detailSection').style.display = 'none';
+      clearCharts();
+    }
+
+    function updateDisplay() {
+      // Mise à jour des statistiques
+      const stats = appData.processedData.stats;
+      document.getElementById('totalItems').textContent = stats.totalItems;
+      document.getElementById('totalStores').textContent = stats.totalStores;
+      document.getElementById('totalPrefixes').textContent = stats.totalPrefixes;
+      document.getElementById('avgPerStore').textContent = stats.avgPerStore;
+
+      // Mise à jour du tableau comptage
+      updateCountTable();
+
+      // Mise à jour du tableau pivot
+      updatePivotTable();
+
+      // Mise à jour des graphiques
+      updateCharts();
+    }
+
+    // ================== Mise à jour de l'affichage ==================
+    function updateCountTable() {
+      const tbody = document.getElementById('countTable').getElementsByTagName('tbody')[0];
+
+      if (!appData.processedData.count.length) {
+        tbody.innerHTML = '<tr><td colspan="3" class="text-muted text-center">Aucune donnée</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = appData.processedData.count.map(item => `
+        <tr class="clickable-row" onclick="showDetail('${item.magasin}', '${item.prefix}')" style="cursor: pointer;">
+          <td>${item.magasin}</td>
+          <td><span class="badge bg-primary">${item.prefix}</span></td>
+          <td class="text-end"><strong>${item.count}</strong></td>
+        </tr>
+      `).join('');
+    }
+
+    function updatePivotTable() {
+      const tbody = document.getElementById('pivotTable').getElementsByTagName('tbody')[0];
+
+      if (!appData.processedData.pivot.length) {
+        tbody.innerHTML = '<tr><td colspan="2" class="text-muted text-center">Aucune donnée</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = appData.processedData.pivot.map(item => `
+        <tr class="clickable-row" onclick="showStoreDetail('${item.magasin}')" style="cursor: pointer;">
+          <td>${item.magasin}</td>
+          <td class="text-end"><strong>${item.total}</strong></td>
+        </tr>
+      `).join('');
+    }
+
+    // ================== Gestion des graphiques ==================
+    function clearCharts() {
+      Object.values(appData.charts).forEach(chart => {
+        if (chart) chart.destroy();
+      });
+      appData.charts = {};
+    }
+
+    function updateCharts() {
+      clearCharts();
+
+      if (!appData.processedData.count.length) return;
+
+      // Graphique par magasin
+      createStoreChart();
+
+      // Graphique par préfixe (top 10)
+      createPrefixChart();
+    }
+
+    function createStoreChart() {
+      const ctx = document.getElementById('chartByStore');
+      if (!ctx) return;
+
+      const data = appData.processedData.pivot.slice(0, 10); // Top 10 magasins
+
+      appData.charts.store = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: data.map(item => item.magasin),
+          datasets: [{
+            label: 'Nombre d\'articles',
+            data: data.map(item => item.total),
+            backgroundColor: 'rgba(13, 110, 253, 0.8)',
+            borderColor: 'rgba(13, 110, 253, 1)',
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            y: { beginAtZero: true }
+          },
+          onClick: (event, elements) => {
+            if (elements.length > 0) {
+              const index = elements[0].index;
+              const magasin = data[index].magasin;
+              showStoreDetail(magasin);
+            }
+          }
+        }
+      });
+    }
+
+    function createPrefixChart() {
+      const ctx = document.getElementById('chartByPrefix');
+      if (!ctx) return;
+
+      // Agréger par préfixe
+      const prefixMap = new Map();
+      appData.processedData.count.forEach(item => {
+        prefixMap.set(item.prefix, (prefixMap.get(item.prefix) || 0) + item.count);
+      });
+
+      const prefixData = Array.from(prefixMap.entries())
+        .map(([prefix, count]) => ({ prefix, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 10);
+
+      appData.charts.prefix = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: prefixData.map(item => item.prefix),
+          datasets: [{
+            data: prefixData.map(item => item.count),
+            backgroundColor: [
+              '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF',
+              '#FF9F40', '#FF6384', '#C9CBCF', '#4BC0C0', '#36A2EB'
+            ]
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'right' }
+          }
+        }
+      });
+    }
+
+    // ================== Gestion des détails ==================
+    function showDetail(magasin, prefix) {
+      const details = appData.currentData.filter(row => {
+        const store = normalizeText(row[appData.storeCol]);
+        const itemPrefix = getPrefix4(row[appData.nnoCol]);
+        return store === magasin && itemPrefix === prefix;
+      });
+
+      displayDetailSection(details, `${magasin} - ${prefix}`, `${details.length} articles trouvés`);
+    }
+
+    function showStoreDetail(magasin) {
+      const details = appData.currentData.filter(row => {
+        const store = normalizeText(row[appData.storeCol]);
+        return store === magasin;
+      });
+
+      displayDetailSection(details, magasin, `${details.length} articles trouvés`);
+    }
+
+    function displayDetailSection(data, title, info) {
+      const section = document.getElementById('detailSection');
+      const infoDiv = document.getElementById('detailInfo');
+      const tableHead = document.getElementById('detailTableHead');
+      const tableBody = document.getElementById('detailTableBody');
+
+      if (!data.length) {
+        section.style.display = 'none';
+        return;
+      }
+
+      // Informations
+      infoDiv.innerHTML = `<strong>${title}</strong> - ${info}`;
+
+      // En-têtes de tableau
+      const columns = Object.keys(data[0]);
+      tableHead.innerHTML = `
+        <tr>
+          ${columns.map(col => `<th>${col}</th>`).join('')}
+        </tr>
+      `;
+
+      // Données du tableau (limiter à 100 lignes pour les performances)
+      const displayData = data.slice(0, 100);
+      tableBody.innerHTML = displayData.map(row => `
+        <tr>
+          ${columns.map(col => `<td>${String(row[col] || '')}</td>`).join('')}
+        </tr>
+      `).join('');
+
+      if (data.length > 100) {
+        tableBody.innerHTML += `
+          <tr>
+            <td colspan="${columns.length}" class="text-muted text-center">
+              ... et ${data.length - 100} autres lignes (utilisez l'export pour voir toutes les données)
+            </td>
+          </tr>
+        `;
+      }
+
+      appData.selectedItem = { title, data };
+      section.style.display = 'block';
+      section.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // ================== Gestion des événements ==================
+    async function handleFileUpload(event) {
+      const files = Array.from(event.target.files);
+      if (!files.length) return;
+
+      try {
+        for (const file of files) {
+          const result = await loadFile(file);
+          appData.tables.push(result);
+          appData.currentData = result.rows;
+          updateColumnSelectors();
+        }
+      } catch (error) {
+        alert(error.message);
+      }
+
+      event.target.value = '';
+    }
+
+    function updateColumnSelectors() {
+      if (!appData.currentData.length) return;
+
+      const columns = Object.keys(appData.currentData[0]);
+      const storeSelect = document.getElementById('storeCol');
+      const nnoSelect = document.getElementById('nnoCol');
+
+      // Mise à jour des options
+      storeSelect.innerHTML = '<option value="">—</option>' +
+        columns.map(col => `<option value="${col}">${col}</option>`).join('');
+      nnoSelect.innerHTML = '<option value="">—</option>' +
+        columns.map(col => `<option value="${col}">${col}</option>`).join('');
+
+      // Auto-détection des colonnes
+      const lowerCols = Object.fromEntries(columns.map(c => [c.toLowerCase(), c]));
+      const storeGuess = lowerCols['magasin'] || lowerCols['store'] || lowerCols['entrepot'] || lowerCols['site'];
+      const nnoGuess = lowerCols['nno'] || lowerCols['nsn'] || lowerCols['reference'] || lowerCols['ref'];
+
+      if (storeGuess) {
+        storeSelect.value = storeGuess;
+        appData.storeCol = storeGuess;
+      }
+      if (nnoGuess) {
+        nnoSelect.value = nnoGuess;
+        appData.nnoCol = nnoGuess;
+      }
+
+      if (storeGuess && nnoGuess) {
+        processData();
+      }
+    }
+
+    function handleStoreColChange(select) {
+      appData.storeCol = select.value;
+      processData();
+    }
+
+    function handleNnoColChange(select) {
+      appData.nnoCol = select.value;
+      processData();
+    }
+
+    // ================== Export ==================
+    function exportDetail(format) {
+      if (!appData.selectedItem?.data?.length) {
+        alert('Aucune donnée sélectionnée à exporter');
+        return;
+      }
+
+      const data = appData.selectedItem.data;
+      const filename = `detail_${appData.selectedItem.title.replace(/[^a-zA-Z0-9]/g, '_')}`;
+
+      if (format === 'csv') {
+        const csv = convertToCSV(data);
+        downloadFile(csv, filename + '.csv', 'text/csv');
+      } else if (format === 'xlsx') {
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.json_to_sheet(data);
+        XLSX.utils.book_append_sheet(wb, ws, 'export');
+        XLSX.writeFile(wb, filename + '.xlsx');
+      }
+    }
+
+    function convertToCSV(data) {
+      if (!data.length) return '';
+
+      const headers = Object.keys(data[0]);
+      const csvContent = [
+        headers.join(','),
+        ...data.map(row =>
+          headers.map(header =>
+            `"${String(row[header] || '').replace(/"/g, '""')}"`
+          ).join(',')
+        )
+      ].join('\n');
+
+      return csvContent;
+    }
+
+    function downloadFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // ================== Initialisation ==================
+    document.addEventListener('DOMContentLoaded', function() {
+      // Event listeners
+      document.getElementById('fileInput').addEventListener('change', handleFileUpload);
+      document.getElementById('storeCol').addEventListener('change', function() {
+        handleStoreColChange(this);
+      });
+      document.getElementById('nnoCol').addEventListener('change', function() {
+        handleNnoColChange(this);
+      });
+
+      // Initialisation
+      resetDisplay();
+    });
+  </script>
+
+  <!-- Vendor JS Files -->
+  <script src="./assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="./assets/vendor/simple-datatables/simple-datatables.js"></script>
+  <script src="./assets/js/main.js"></script>
+</body>
+</html>

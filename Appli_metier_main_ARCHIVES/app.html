@@ -1,0 +1,2059 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tableau React - Quadruple Modal avec Graphiques</title>
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- XLSX -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- Chart.js pour les graphiques -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 0;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background: #f5f5f5;
+      }
+
+      .app {
+        width: 100vw;
+        min-height: 100vh;
+        padding: 10px;
+      }
+
+      .container {
+        background: white;
+        border-radius: 8px;
+        padding: 20px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        width: 100%;
+      }
+
+      h2 {
+        color: #333;
+        margin: 0 0 20px 0;
+        font-size: 24px;
+      }
+
+      h3 {
+        margin: 0 0 12px 0;
+        font-size: 16px;
+        color: #495057;
+      }
+
+      .section {
+        background: #f8f9fa;
+        border-radius: 8px;
+        padding: 16px;
+        margin-bottom: 16px;
+        border: 1px solid #e9ecef;
+      }
+
+      .file-input-container {
+        position: relative;
+        display: inline-block;
+        margin-right: 12px;
+      }
+
+      .file-input {
+        position: absolute;
+        opacity: 0;
+        width: 100%;
+        height: 100%;
+        cursor: pointer;
+      }
+
+      .file-input-label {
+        display: inline-block;
+        padding: 10px 20px;
+        background: #007bff;
+        color: white;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+
+      .file-input-label:hover {
+        background: #0056b3;
+      }
+
+      .badge-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 12px 0;
+      }
+
+      .badge {
+        padding: 4px 8px;
+        border-radius: 15px;
+        border: 2px solid #dee2e6;
+        background: white;
+        cursor: pointer;
+        transition: all 0.2s;
+        font-size: 12px;
+        user-select: none;
+      }
+
+      .badge:hover {
+        border-color: #007bff;
+      }
+
+      .badge.selected {
+        background: #007bff;
+        color: white;
+        border-color: #007bff;
+      }
+
+      .badge.disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .filter-container {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 12px;
+        margin: 12px 0;
+      }
+
+      .filter-group {
+        display: flex;
+        flex-direction: column;
+        position: relative;
+      }
+
+      .filter-label {
+        font-size: 12px;
+        font-weight: 500;
+        margin-bottom: 4px;
+        color: #495057;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .filter-badge {
+        background: #007bff;
+        color: white;
+        padding: 2px 6px;
+        border-radius: 10px;
+        font-size: 10px;
+        font-weight: bold;
+      }
+
+      .filter-input {
+        width: 100%;
+        padding: 8px 12px;
+        border: 2px solid #ced4da;
+        border-radius: 6px;
+        font-size: 13px;
+        transition: all 0.2s;
+      }
+
+      .filter-input:focus {
+        outline: none;
+        border-color: #007bff;
+        box-shadow: 0 0 0 3px rgba(0,123,255,0.1);
+      }
+
+      .filter-input.has-value {
+        border-color: #28a745;
+        background: #f8fff9;
+      }
+
+      .filter-select {
+        width: 100%;
+        padding: 8px 12px;
+        border: 2px solid #ced4da;
+        border-radius: 6px;
+        font-size: 13px;
+        transition: all 0.2s;
+        background: white;
+        cursor: pointer;
+      }
+
+      .filter-select:focus {
+        outline: none;
+        border-color: #007bff;
+        box-shadow: 0 0 0 3px rgba(0,123,255,0.1);
+      }
+
+      .filter-select.has-value {
+        border-color: #28a745;
+        background: #f8fff9;
+      }
+
+      .filter-clear {
+        position: absolute;
+        right: 8px;
+        top: 28px;
+        background: #6c757d;
+        color: white;
+        border: none;
+        border-radius: 50%;
+        width: 20px;
+        height: 20px;
+        font-size: 12px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.2s;
+      }
+
+      .filter-clear:hover {
+        background: #495057;
+      }
+
+      .filter-clear:active {
+        transform: scale(0.9);
+      }
+
+      .filters-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+
+      .clear-all-filters {
+        background: #dc3545;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        padding: 6px 12px;
+        font-size: 12px;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+
+      .clear-all-filters:hover {
+        background: #c82333;
+      }
+
+      .clear-all-filters:disabled {
+        background: #6c757d;
+        cursor: not-allowed;
+      }
+
+      .table-container {
+        width: 100%;
+        overflow-x: auto;
+        margin-top: 16px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 800px;
+      }
+
+      th {
+        background: #f8f9fa;
+        padding: 10px;
+        text-align: left;
+        font-weight: 600;
+        border-bottom: 2px solid #dee2e6;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+
+      td {
+        padding: 8px 10px;
+        border-bottom: 1px solid #dee2e6;
+        font-size: 13px;
+      }
+
+      tr:hover {
+        background: #f8f9fa;
+      }
+
+      .action-buttons {
+        display: flex;
+        gap: 3px;
+        flex-wrap: wrap;
+      }
+
+      .modal-button {
+        padding: 3px 6px;
+        border: none;
+        border-radius: 3px;
+        cursor: pointer;
+        font-size: 11px;
+        transition: transform 0.2s;
+        min-width: 20px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .modal-button:hover:not(:disabled) {
+        transform: scale(1.1);
+      }
+
+      .modal-button:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .modal-button.modal1 {
+        background: #6f42c1;
+        color: white;
+      }
+
+      .modal-button.modal2 {
+        background: #28a745;
+        color: white;
+      }
+
+      .modal-button.modal3 {
+        background: #fd7e14;
+        color: white;
+      }
+
+      .modal-button.modal4 {
+        background: #dc3545;
+        color: white;
+      }
+
+      .delete-button {
+        background: #6c757d;
+        color: white;
+        padding: 3px 6px;
+        border: none;
+        border-radius: 3px;
+        cursor: pointer;
+        font-size: 11px;
+        min-width: 20px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0,0,0,0.6);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+      }
+
+      .modal {
+        background: white;
+        border-radius: 8px;
+        width: 90%;
+        max-width: 900px;
+        max-height: 90vh;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .modal-header {
+        padding: 16px 20px;
+        border-bottom: 1px solid #dee2e6;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .modal-header.modal1 {
+        background: #6f42c1;
+        color: white;
+      }
+
+      .modal-header.modal2 {
+        background: #28a745;
+        color: white;
+      }
+
+      .modal-header.modal3 {
+        background: #fd7e14;
+        color: white;
+      }
+
+      .modal-header.modal4 {
+        background: #dc3545;
+        color: white;
+      }
+
+      .modal-title {
+        margin: 0;
+        font-size: 18px;
+      }
+
+      .modal-close {
+        background: none;
+        border: none;
+        color: white;
+        font-size: 24px;
+        cursor: pointer;
+        padding: 0;
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 4px;
+      }
+
+      .modal-close:hover {
+        background: rgba(255,255,255,0.2);
+      }
+
+      .modal-content {
+        padding: 20px;
+        overflow-y: auto;
+        flex: 1;
+      }
+
+      .navigation-container {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        padding: 12px;
+        background: #f8f9fa;
+        border-radius: 6px;
+        border: 1px solid #e9ecef;
+      }
+
+      .nav-section {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .nav-button {
+        background: #007bff;
+        color: white;
+        border: none;
+        border-radius: 50%;
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 16px;
+        transition: all 0.2s;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      }
+
+      .nav-button:hover {
+        background: #0056b3;
+        transform: scale(1.1);
+      }
+
+      .nav-button:disabled {
+        background: #6c757d;
+        cursor: not-allowed;
+        transform: none;
+        opacity: 0.6;
+      }
+
+      .nav-label {
+        font-size: 13px;
+        font-weight: 500;
+        color: #495057;
+        margin: 0 8px;
+      }
+
+      .modal-info {
+        background: #e3f2fd;
+        padding: 8px 12px;
+        border-radius: 4px;
+        font-size: 12px;
+        color: #1565c0;
+        text-align: center;
+      }
+
+      .chart-container {
+        position: relative;
+        height: 400px;
+        margin: 20px 0;
+      }
+
+      .text-display-container {
+        background: #f8f9fa;
+        border-radius: 8px;
+        padding: 20px;
+        margin: 20px 0;
+        border: 2px solid #6f42c1;
+      }
+
+      .text-display-item {
+        background: white;
+        border-radius: 6px;
+        padding: 15px;
+        margin-bottom: 12px;
+        border-left: 4px solid #6f42c1;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      }
+
+      .text-display-item:last-child {
+        margin-bottom: 0;
+      }
+
+      .text-display-label {
+        font-weight: 600;
+        color: #6f42c1;
+        font-size: 14px;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .text-display-value {
+        font-size: 16px;
+        color: #495057;
+        padding: 8px 12px;
+        background: #f8f9fa;
+        border-radius: 4px;
+        word-break: break-word;
+        line-height: 1.4;
+      }
+
+      .text-display-summary {
+        background: #e3f2fd;
+        border-radius: 6px;
+        padding: 15px;
+        margin-bottom: 20px;
+        border: 1px solid #6f42c1;
+      }
+
+      .text-display-summary-title {
+        font-weight: bold;
+        color: #6f42c1;
+        font-size: 16px;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .text-display-summary-content {
+        color: #495057;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      .export-buttons {
+        display: flex;
+        gap: 12px;
+        margin: 16px 0;
+        flex-wrap: wrap;
+      }
+
+      .export-button {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 6px;
+        background: #28a745;
+        color: white;
+        cursor: pointer;
+        font-weight: 500;
+        font-size: 13px;
+      }
+
+      .export-button:hover {
+        background: #218838;
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        gap: 12px;
+        margin: 16px 0;
+      }
+
+      .stat-item {
+        text-align: center;
+        padding: 12px;
+        background: #f8f9fa;
+        border-radius: 6px;
+      }
+
+      .stat-number {
+        font-size: 20px;
+        font-weight: bold;
+        color: #007bff;
+      }
+
+      .stat-label {
+        font-size: 12px;
+        color: #6c757d;
+        margin-top: 4px;
+      }
+
+      .no-data {
+        text-align: center;
+        padding: 40px;
+        color: #6c757d;
+      }
+
+      .loading {
+        text-align: center;
+        padding: 20px;
+        color: #007bff;
+      }
+
+      .error-message {
+        background: #f8d7da;
+        color: #721c24;
+        padding: 12px;
+        border-radius: 4px;
+        margin: 12px 0;
+      }
+
+      .success-message {
+        background: #d4edda;
+        color: #155724;
+        padding: 12px;
+        border-radius: 4px;
+        margin: 12px 0;
+      }
+
+      .active-filters-indicator {
+        background: #fff3cd;
+        border: 1px solid #ffeaa7;
+        border-radius: 4px;
+        padding: 8px 12px;
+        margin: 8px 0;
+        font-size: 12px;
+        color: #856404;
+      }
+
+      .highlight {
+        background: yellow;
+        font-weight: bold;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    
+    <script type="text/babel">
+      const { useState, useEffect, useCallback, useRef, useMemo } = React;
+
+      // Composant principal
+      const App = () => {
+        // États
+        const [data, setData] = useState([]);
+        const [columns, setColumns] = useState([]);
+        const [selectedColumns, setSelectedColumns] = useState([]);
+        const [filteredData, setFilteredData] = useState([]);
+        const [filters, setFilters] = useState({});
+        const [columnsInModal1, setColumnsInModal1] = useState([]);
+        const [columnsInModal2, setColumnsInModal2] = useState([]);
+        const [columnsInModal3, setColumnsInModal3] = useState([]);
+        const [columnsInModal4, setColumnsInModal4] = useState([]);
+        const [activeModal, setActiveModal] = useState(null);
+        const [activeRow, setActiveRow] = useState(null);
+        const [activeRowIndex, setActiveRowIndex] = useState(null);
+        const [loading, setLoading] = useState(false);
+        const [error, setError] = useState(null);
+        const [success, setSuccess] = useState(null);
+
+        // Refs pour les graphiques (sauf modal1)
+        const chartRefs = {
+          modal2: useRef(null),
+          modal3: useRef(null),
+          modal4: useRef(null)
+        };
+
+        const chartInstances = useRef({});
+
+        // Calcul des statistiques
+        const stats = useMemo(() => ({
+          totalRows: data.length,
+          filteredRows: filteredData.length,
+          totalColumns: columns.length,
+          selectedColumns: selectedColumns.length
+        }), [data.length, filteredData.length, columns.length, selectedColumns.length]);
+
+        // Calcul des filtres actifs
+        const activeFilters = useMemo(() => {
+          return Object.entries(filters).filter(([key, value]) => value && value.trim() !== '');
+        }, [filters]);
+
+        // Fonction pour détecter si une colonne doit avoir une liste déroulante
+        const isDropdownColumn = useCallback((columnName) => {
+          if (!columnName) return false;
+          
+          // Normaliser le nom de la colonne (enlever étoiles, espaces, accents, casse)
+          const normalized = columnName
+            .toLowerCase()
+            .replace(/\*/g, '') // Enlever les étoiles
+            .replace(/[àáâãäå]/g, 'a')
+            .replace(/[èéêë]/g, 'e')
+            .replace(/[ìíîï]/g, 'i')
+            .replace(/[òóôõö]/g, 'o')
+            .replace(/[ùúûü]/g, 'u')
+            .replace(/[ç]/g, 'c')
+            .replace(/\s+/g, ' ') // Normaliser les espaces
+            .trim();
+          
+          // Mots-clés pour détecter les colonnes dropdown (version étendue)
+          const dropdownKeywords = [
+            'critere de reparation',
+            'critere de reparabilite', 
+            'etat du materiel',
+            'etat materiel',
+            'etat',
+            'etat du',
+            'du materiel',
+            'materiel',
+            'magasin',
+            'emploi',
+            'statut',
+            'status',
+            'condition'
+          ];
+          
+          // Vérification plus flexible
+          return dropdownKeywords.some(keyword => {
+            const normalizedKeyword = keyword.toLowerCase().trim();
+            return normalized.includes(normalizedKeyword) || 
+                   normalizedKeyword.includes(normalized) ||
+                   // Vérification par mots individuels
+                   keyword.split(' ').every(word => normalized.includes(word.toLowerCase()));
+          });
+        }, []);
+
+        // Calculer les valeurs uniques pour les colonnes dropdown
+        const uniqueValues = useMemo(() => {
+          const values = {};
+          columns.forEach(col => {
+            if (isDropdownColumn(col)) {
+              const unique = [...new Set(data.map(row => row[col]).filter(val => val && val.toString().trim() !== ''))];
+              values[col] = unique.sort();
+            }
+          });
+          return values;
+        }, [data, columns, isDropdownColumn]);
+
+        // Fonction de normalisation améliorée
+        const normalizeForFilter = useCallback((str) => {
+          if (str === null || str === undefined) return '';
+          return String(str)
+            .toLowerCase()
+            .trim()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, ''); // Supprime les accents
+        }, []);
+
+        // Fonction pour tronquer les noms de colonnes longs
+        const truncateColumnName = useCallback((name, maxLength = 20) => {
+          if (name.length <= maxLength) return name;
+          return name.substring(0, maxLength - 3) + '...';
+        }, []);
+
+        // Parseur CSV simple et robuste
+        const parseCSV = useCallback((text) => {
+          try {
+            // Diviser en lignes et nettoyer
+            const lines = text.split(/\r?\n/).filter(line => line.trim());
+            if (lines.length === 0) return { headers: [], rows: [] };
+
+            // Parser simple pour CSV
+            const parseCSVLine = (line) => {
+              const result = [];
+              let current = '';
+              let inQuotes = false;
+              
+              for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                
+                if (char === '"') {
+                  inQuotes = !inQuotes;
+                } else if (char === ',' && !inQuotes) {
+                  result.push(current.trim().replace(/^"|"$/g, ''));
+                  current = '';
+                } else {
+                  current += char;
+                }
+              }
+              result.push(current.trim().replace(/^"|"$/g, ''));
+              return result;
+            };
+
+            const headers = parseCSVLine(lines[0]);
+            const rows = [];
+
+            for (let i = 1; i < lines.length; i++) {
+              const values = parseCSVLine(lines[i]);
+              const row = {};
+              headers.forEach((header, index) => {
+                row[header] = values[index] || '';
+              });
+              rows.push(row);
+            }
+
+            return { headers, rows };
+          } catch (err) {
+            console.error('Erreur parsing CSV:', err);
+            return { headers: [], rows: [] };
+          }
+        }, []);
+
+        // Parseur JSON
+        const parseJSON = useCallback((text) => {
+          try {
+            const json = JSON.parse(text);
+            if (!Array.isArray(json) || json.length === 0) {
+              return { headers: [], rows: [] };
+            }
+            const headers = Object.keys(json[0]);
+            return { headers, rows: json };
+          } catch (err) {
+            console.error('Erreur parsing JSON:', err);
+            return { headers: [], rows: [] };
+          }
+        }, []);
+
+        // Parseur Excel
+        const parseExcel = useCallback((file, callback) => {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            try {
+              const data = new Uint8Array(e.target.result);
+              const workbook = XLSX.read(data, { type: 'array' });
+              const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+              const json = XLSX.utils.sheet_to_json(firstSheet);
+              
+              if (json.length === 0) {
+                callback({ headers: [], rows: [] });
+                return;
+              }
+
+              const headers = Object.keys(json[0]);
+              callback({ headers, rows: json });
+            } catch (err) {
+              console.error('Erreur parsing Excel:', err);
+              callback({ headers: [], rows: [] });
+            }
+          };
+          reader.readAsArrayBuffer(file);
+        }, []);
+
+        // Gestionnaire d'upload
+        const handleFileUpload = useCallback((event) => {
+          const file = event.target.files[0];
+          if (!file) return;
+
+          setLoading(true);
+          setError(null);
+          
+          const fileName = file.name.toLowerCase();
+          
+          const processData = (headers, rows) => {
+            console.log('Headers:', headers);
+            console.log('Rows sample:', rows[0]);
+            
+            setColumns(headers);
+            setData(rows);
+            setFilteredData(rows);
+            setSelectedColumns([]);
+            setFilters({});
+            setColumnsInModal1([]);
+            setColumnsInModal2([]);
+            setColumnsInModal3([]);
+            setColumnsInModal4([]);
+            setLoading(false);
+            
+            // Compter les colonnes de type liste déroulante détectées
+            const detectedDropdowns = headers.filter(h => isDropdownColumn(h));
+            const dropdownText = detectedDropdowns.length > 0 ? 
+              ` (${detectedDropdowns.length} liste(s) déroulante(s) détectée(s): ${detectedDropdowns.join(', ')})` : '';
+            
+            setSuccess(`✅ Fichier chargé avec succès : ${rows.length} lignes et ${headers.length} colonnes${dropdownText}`);
+            setTimeout(() => setSuccess(null), 5000);
+          };
+
+          if (fileName.endsWith('.csv') || fileName.endsWith('.txt')) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+              const { headers, rows } = parseCSV(e.target.result);
+              processData(headers, rows);
+            };
+            reader.readAsText(file, 'UTF-8');
+          } else if (fileName.endsWith('.json')) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+              const { headers, rows } = parseJSON(e.target.result);
+              processData(headers, rows);
+            };
+            reader.readAsText(file, 'UTF-8');
+          } else if (fileName.endsWith('.xls') || fileName.endsWith('.xlsx')) {
+            parseExcel(file, ({ headers, rows }) => {
+              processData(headers, rows);
+            });
+          } else {
+            setLoading(false);
+            setError('Format non supporté. Utilisez CSV, TXT, JSON, XLS ou XLSX.');
+          }
+        }, [parseCSV, parseJSON, parseExcel, isDropdownColumn]);
+
+        // Filtrage des données - VERSION CORRIGÉE ET AMÉLIORÉE
+        useEffect(() => {
+          console.log('🔍 Démarrage du filtrage...');
+          console.log('Data length:', data.length);
+          console.log('Filters:', filters);
+          
+          if (data.length === 0) {
+            setFilteredData([]);
+            return;
+          }
+
+          let filtered = [...data];
+          console.log('Données initiales:', filtered.length);
+
+          // Filtrer seulement avec les filtres actifs
+          activeFilters.forEach(([column, filterValue]) => {
+            const isDropdown = isDropdownColumn(column);
+            console.log(`🔎 Filtrage colonne "${column}" avec "${filterValue}" (dropdown: ${isDropdown})`);
+            
+            const beforeCount = filtered.length;
+            
+            if (isDropdown) {
+              // Pour les dropdowns : correspondance exacte
+              filtered = filtered.filter(row => {
+                const cellValue = row[column];
+                const matches = cellValue === filterValue;
+                return matches;
+              });
+            } else {
+              // Pour les inputs texte : correspondance partielle insensible à la casse
+              const normalizedFilter = normalizeForFilter(filterValue);
+              filtered = filtered.filter(row => {
+                const cellValue = normalizeForFilter(row[column]);
+                const matches = cellValue.includes(normalizedFilter);
+                return matches;
+              });
+            }
+            
+            const afterCount = filtered.length;
+            console.log(`✅ Filtre "${column}": ${beforeCount} → ${afterCount} lignes`);
+          });
+
+          console.log('📊 Résultat final:', filtered.length, 'lignes filtrées sur', data.length);
+          setFilteredData(filtered);
+        }, [data, activeFilters, normalizeForFilter, isDropdownColumn]);
+
+        // Gestion des colonnes
+        const toggleColumn = useCallback((col) => {
+          const isUsedInModal = columnsInModal1.includes(col) || 
+                              columnsInModal2.includes(col) || 
+                              columnsInModal3.includes(col) ||
+                              columnsInModal4.includes(col);
+          
+          if (isUsedInModal) return;
+          
+          setSelectedColumns(prev => 
+            prev.includes(col) 
+              ? prev.filter(c => c !== col)
+              : [...prev, col]
+          );
+        }, [columnsInModal1, columnsInModal2, columnsInModal3, columnsInModal4]);
+
+        const toggleModalColumn = useCallback((modalNumber, col) => {
+          const setters = {
+            1: setColumnsInModal1,
+            2: setColumnsInModal2,
+            3: setColumnsInModal3,
+            4: setColumnsInModal4
+          };
+          
+          const setter = setters[modalNumber];
+          if (setter) {
+            setter(prev => 
+              prev.includes(col) 
+                ? prev.filter(c => c !== col)
+                : [...prev, col]
+            );
+          }
+        }, []);
+
+        // Créer le graphique - VERSION MODIFIÉE (pas pour modal1)
+        const createChart = useCallback((modalType, row, columns) => {
+          console.log('Création graphique:', modalType, 'Colonnes:', columns, 'Ligne:', row);
+          
+          // Modal1 n'utilise plus de graphique
+          if (modalType === 'modal1') {
+            return;
+          }
+          
+          if (!chartRefs[modalType] || !chartRefs[modalType].current) {
+            console.error('Canvas non trouvé pour', modalType);
+            return;
+          }
+
+          const canvas = chartRefs[modalType].current;
+
+          // Détruire le graphique existant
+          if (chartInstances.current[modalType]) {
+            chartInstances.current[modalType].destroy();
+            delete chartInstances.current[modalType];
+          }
+
+          if (columns.length === 0) {
+            console.log('Aucune colonne sélectionnée pour', modalType);
+            return;
+          }
+
+          const ctx = canvas.getContext('2d');
+          const chartData = [];
+          const labels = [];
+          const backgroundColors = [];
+          const borderColors = [];
+
+          // Couleurs prédéfinies
+          const colors = [
+            'rgba(54, 162, 235, 0.8)',
+            'rgba(255, 99, 132, 0.8)',
+            'rgba(255, 206, 86, 0.8)',
+            'rgba(75, 192, 192, 0.8)',
+            'rgba(153, 102, 255, 0.8)',
+            'rgba(255, 159, 64, 0.8)',
+            'rgba(231, 233, 237, 0.8)',
+            'rgba(255, 193, 7, 0.8)'
+          ];
+
+          // Préparer les données
+          columns.forEach((col, index) => {
+            let value = row[col];
+            
+            // Conversion en nombre
+            if (typeof value === 'string') {
+              // Supprimer les espaces et caractères non numériques sauf . et ,
+              value = value.replace(/[^\d.,-]/g, '').replace(',', '.');
+            }
+            
+            const numValue = parseFloat(value) || 0;
+            chartData.push(numValue);
+            labels.push(col);
+            
+            backgroundColors.push(colors[index % colors.length]);
+            borderColors.push(colors[index % colors.length].replace('0.8', '1'));
+          });
+
+          console.log('Données graphique:', { labels, chartData });
+
+          let chartConfig;
+
+          if (modalType === 'modal2') {
+            // Graphique en barres verticales
+            chartConfig = {
+              type: 'bar',
+              data: {
+                labels: labels,
+                datasets: [{
+                  label: 'Valeurs',
+                  data: chartData,
+                  backgroundColor: backgroundColors,
+                  borderColor: borderColors,
+                  borderWidth: 1
+                }]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                  legend: { display: false },
+                  title: {
+                    display: true,
+                    text: 'Graphique en barres verticales'
+                  }
+                },
+                scales: {
+                  y: { beginAtZero: true }
+                }
+              }
+            };
+          } else if (modalType === 'modal3') {
+            // Graphique circulaire
+            chartConfig = {
+              type: 'pie',
+              data: {
+                labels: labels,
+                datasets: [{
+                  data: chartData,
+                  backgroundColor: backgroundColors,
+                  borderColor: borderColors,
+                  borderWidth: 2
+                }]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                  title: {
+                    display: true,
+                    text: 'Graphique circulaire'
+                  },
+                  legend: {
+                    position: 'bottom'
+                  }
+                }
+              }
+            };
+          } else if (modalType === 'modal4') {
+            // Graphique en barres horizontales
+            chartConfig = {
+              type: 'bar',
+              data: {
+                labels: labels,
+                datasets: [{
+                  label: 'Données',
+                  data: chartData,
+                  backgroundColor: backgroundColors,
+                  borderColor: borderColors,
+                  borderWidth: 1
+                }]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: 'y', // Barres horizontales
+                plugins: {
+                  legend: { display: false },
+                  title: {
+                    display: true,
+                    text: 'Graphique en barres horizontales'
+                  }
+                },
+                scales: {
+                  x: { beginAtZero: true }
+                }
+              }
+            };
+          }
+
+          try {
+            chartInstances.current[modalType] = new Chart(ctx, chartConfig);
+            console.log('Graphique créé avec succès pour', modalType);
+          } catch (err) {
+            console.error('Erreur création graphique:', err);
+          }
+        }, []);
+
+        // Ouvrir modal - VERSION MODIFIÉE
+        const openModal = useCallback((modalType, row, rowIndex = null) => {
+          console.log('Ouverture modal:', modalType, 'Ligne:', row);
+          
+          const modalColumns = {
+            'modal1': columnsInModal1,
+            'modal2': columnsInModal2,
+            'modal3': columnsInModal3,
+            'modal4': columnsInModal4
+          };
+
+          const columns = modalColumns[modalType] || [];
+          
+          if (columns.length === 0) {
+            setError(`Aucune colonne sélectionnée pour le ${modalType}`);
+            setTimeout(() => setError(null), 3000);
+            return;
+          }
+
+          setActiveModal(modalType);
+          setActiveRow(row);
+          
+          // Trouver l'index de la ligne si pas fourni
+          if (rowIndex === null) {
+            const foundIndex = filteredData.findIndex(r => r === row);
+            setActiveRowIndex(foundIndex);
+          } else {
+            setActiveRowIndex(rowIndex);
+          }
+          
+          // Créer le graphique après un délai pour s'assurer que le DOM est prêt (sauf modal1)
+          if (modalType !== 'modal1') {
+            setTimeout(() => {
+              createChart(modalType, row, columns);
+            }, 150);
+          }
+        }, [columnsInModal1, columnsInModal2, columnsInModal3, columnsInModal4, createChart, filteredData]);
+
+        // Fermer modal
+        const closeModal = useCallback(() => {
+          console.log('Fermeture modal');
+          
+          // Détruire le graphique actif (sauf modal1)
+          if (activeModal && activeModal !== 'modal1' && chartInstances.current[activeModal]) {
+            chartInstances.current[activeModal].destroy();
+            delete chartInstances.current[activeModal];
+          }
+          
+          setActiveModal(null);
+          setActiveRow(null);
+          setActiveRowIndex(null);
+        }, [activeModal]);
+
+        // Navigation entre modaux
+        const navigateModal = useCallback((direction) => {
+          if (!activeModal || !activeRow) return;
+          
+          const modalOrder = ['modal1', 'modal2', 'modal3', 'modal4'];
+          const availableModals = modalOrder.filter(modal => canOpenModal(modal));
+          
+          if (availableModals.length <= 1) return;
+          
+          const currentIndex = availableModals.indexOf(activeModal);
+          let nextIndex;
+          
+          if (direction === 'next') {
+            nextIndex = (currentIndex + 1) % availableModals.length;
+          } else {
+            nextIndex = currentIndex === 0 ? availableModals.length - 1 : currentIndex - 1;
+          }
+          
+          const nextModal = availableModals[nextIndex];
+          
+          // Détruire le graphique actuel (sauf modal1)
+          if (activeModal !== 'modal1' && chartInstances.current[activeModal]) {
+            chartInstances.current[activeModal].destroy();
+            delete chartInstances.current[activeModal];
+          }
+          
+          setActiveModal(nextModal);
+          
+          // Créer le nouveau graphique (sauf pour modal1)
+          if (nextModal !== 'modal1') {
+            setTimeout(() => {
+              const modalColumns = {
+                'modal1': columnsInModal1,
+                'modal2': columnsInModal2,
+                'modal3': columnsInModal3,
+                'modal4': columnsInModal4
+              };
+              createChart(nextModal, activeRow, modalColumns[nextModal]);
+            }, 100);
+          }
+        }, [activeModal, activeRow, canOpenModal, columnsInModal1, columnsInModal2, columnsInModal3, columnsInModal4, createChart]);
+
+        // Navigation entre lignes
+        const navigateRow = useCallback((direction) => {
+          if (activeRowIndex === null || filteredData.length === 0) return;
+          
+          let nextIndex;
+          
+          if (direction === 'next') {
+            nextIndex = activeRowIndex + 1 >= filteredData.length ? 0 : activeRowIndex + 1;
+          } else {
+            nextIndex = activeRowIndex === 0 ? filteredData.length - 1 : activeRowIndex - 1;
+          }
+          
+          const nextRow = filteredData[nextIndex];
+          setActiveRow(nextRow);
+          setActiveRowIndex(nextIndex);
+          
+          // Recréer le graphique avec la nouvelle ligne (sauf modal1)
+          if (activeModal !== 'modal1') {
+            setTimeout(() => {
+              const modalColumns = {
+                'modal1': columnsInModal1,
+                'modal2': columnsInModal2,
+                'modal3': columnsInModal3,
+                'modal4': columnsInModal4
+              };
+              createChart(activeModal, nextRow, modalColumns[activeModal]);
+            }, 50);
+          }
+        }, [activeRowIndex, filteredData, activeModal, columnsInModal1, columnsInModal2, columnsInModal3, columnsInModal4, createChart]);
+
+        // Navigation par clavier
+        useEffect(() => {
+          const handleKeyPress = (e) => {
+            if (!activeModal) return;
+            
+            switch(e.key) {
+              case 'ArrowLeft':
+                e.preventDefault();
+                navigateModal('prev');
+                break;
+              case 'ArrowRight':
+                e.preventDefault();
+                navigateModal('next');
+                break;
+              case 'ArrowUp':
+                e.preventDefault();
+                navigateRow('prev');
+                break;
+              case 'ArrowDown':
+                e.preventDefault();
+                navigateRow('next');
+                break;
+              case 'Escape':
+                e.preventDefault();
+                closeModal();
+                break;
+            }
+          };
+
+          if (activeModal) {
+            document.addEventListener('keydown', handleKeyPress);
+            return () => document.removeEventListener('keydown', handleKeyPress);
+          }
+        }, [activeModal, navigateModal, navigateRow, closeModal]);
+
+        // Export fonctions
+        const exportToCSV = useCallback(() => {
+          if (filteredData.length === 0) return;
+          
+          const csvContent = [
+            selectedColumns.join(','),
+            ...filteredData.map(row => 
+              selectedColumns.map(col => {
+                const value = String(row[col] || '');
+                return value.includes(',') ? `"${value.replace(/"/g, '""')}"` : value;
+              }).join(',')
+            )
+          ].join('\n');
+          
+          const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `export_${new Date().toISOString().split('T')[0]}.csv`;
+          a.click();
+          URL.revokeObjectURL(url);
+        }, [filteredData, selectedColumns]);
+
+        const exportToExcel = useCallback(() => {
+          if (filteredData.length === 0) return;
+          
+          const exportData = filteredData.map(row => {
+            const obj = {};
+            selectedColumns.forEach(col => {
+              obj[col] = row[col] || '';
+            });
+            return obj;
+          });
+          
+          const ws = XLSX.utils.json_to_sheet(exportData);
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, 'Export');
+          XLSX.writeFile(wb, `export_${new Date().toISOString().split('T')[0]}.xlsx`);
+        }, [filteredData, selectedColumns]);
+
+        const exportToJSON = useCallback(() => {
+          if (filteredData.length === 0) return;
+          
+          const exportData = filteredData.map(row => {
+            const obj = {};
+            selectedColumns.forEach(col => {
+              obj[col] = row[col] || '';
+            });
+            return obj;
+          });
+          
+          const json = JSON.stringify(exportData, null, 2);
+          const blob = new Blob([json], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `export_${new Date().toISOString().split('T')[0]}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+        }, [filteredData, selectedColumns]);
+
+        // Supprimer une ligne
+        const deleteRow = useCallback((index) => {
+          const rowToDelete = filteredData[index];
+          setData(prev => prev.filter(row => row !== rowToDelete));
+          setSuccess('Ligne supprimée');
+          setTimeout(() => setSuccess(null), 2000);
+        }, [filteredData]);
+
+        // Colonnes disponibles pour les modaux
+        const availableColumnsForModal = useCallback((modalNumber) => {
+          const allUsedColumns = [
+            ...selectedColumns,
+            ...columnsInModal1,
+            ...columnsInModal2,
+            ...columnsInModal3,
+            ...columnsInModal4
+          ];
+
+          const currentModalColumns = {
+            1: columnsInModal1,
+            2: columnsInModal2,
+            3: columnsInModal3,
+            4: columnsInModal4
+          }[modalNumber] || [];
+
+          return columns.filter(col => 
+            !allUsedColumns.includes(col) || currentModalColumns.includes(col)
+          );
+        }, [columns, selectedColumns, columnsInModal1, columnsInModal2, columnsInModal3, columnsInModal4]);
+
+        // Gestion des filtres - VERSION AMÉLIORÉE
+        const handleFilterChange = useCallback((column, value) => {
+          console.log('🔄 Changement filtre:', column, '=', value);
+          setFilters(prev => ({
+            ...prev,
+            [column]: value
+          }));
+        }, []);
+
+        // Effacer un filtre spécifique
+        const clearFilter = useCallback((column) => {
+          setFilters(prev => {
+            const newFilters = { ...prev };
+            delete newFilters[column];
+            return newFilters;
+          });
+        }, []);
+
+        // Effacer tous les filtres
+        const clearAllFilters = useCallback(() => {
+          setFilters({});
+        }, []);
+
+        // Vérifier si un modal peut être ouvert
+        const canOpenModal = useCallback((modalType) => {
+          const modalColumns = {
+            'modal1': columnsInModal1,
+            'modal2': columnsInModal2,
+            'modal3': columnsInModal3,
+            'modal4': columnsInModal4
+          };
+          return modalColumns[modalType] && modalColumns[modalType].length > 0;
+        }, [columnsInModal1, columnsInModal2, columnsInModal3, columnsInModal4]);
+
+        // Obtenir les informations de navigation
+        const getNavigationInfo = useCallback(() => {
+          const modalOrder = ['modal1', 'modal2', 'modal3', 'modal4'];
+          const modalNames = {
+            'modal1': 'Informations détaillées',
+            'modal2': 'Barres verticales',
+            'modal3': 'Circulaire', 
+            'modal4': 'Barres horizontales'
+          };
+          
+          const availableModals = modalOrder.filter(modal => canOpenModal(modal));
+          const currentModalIndex = availableModals.indexOf(activeModal);
+          
+          return {
+            availableModals,
+            currentModalIndex,
+            modalNames,
+            totalRows: filteredData.length,
+            currentRowIndex: activeRowIndex
+          };
+        }, [canOpenModal, activeModal, filteredData.length, activeRowIndex]);
+
+        // Fonction pour générer un résumé des données pour modal1
+        const generateDataSummary = useCallback((row, columns) => {
+          if (!row || columns.length === 0) return '';
+          
+          const values = columns.map(col => row[col] || '').filter(val => val !== '');
+          const totalValues = values.length;
+          const numericValues = values.filter(val => !isNaN(parseFloat(val))).map(val => parseFloat(val));
+          
+          let summary = `Résumé des ${columns.length} colonne(s) sélectionnée(s) :\n\n`;
+          summary += `• ${totalValues} valeur(s) non vide(s) sur ${columns.length} colonne(s)\n`;
+          
+          if (numericValues.length > 0) {
+            const sum = numericValues.reduce((a, b) => a + b, 0);
+            const avg = sum / numericValues.length;
+            const min = Math.min(...numericValues);
+            const max = Math.max(...numericValues);
+            
+            summary += `• ${numericValues.length} valeur(s) numérique(s) détectée(s)\n`;
+            summary += `• Somme : ${sum.toFixed(2)}\n`;
+            summary += `• Moyenne : ${avg.toFixed(2)}\n`;
+            summary += `• Min : ${min} | Max : ${max}\n`;
+          }
+          
+          return summary;
+        }, []);
+
+        return (
+          <div className="app">
+            <div className="container">
+              <h2>📊 Tableau avec Graphiques Interactifs - Version Pro</h2>
+
+              {error && <div className="error-message">⚠ {error}</div>}
+              {success && <div className="success-message">✅ {success}</div>}
+
+              {/* Import de fichier */}
+              <div className="section">
+                <h3>📁 Import de fichier</h3>
+                <div className="file-input-container">
+                  <input
+                    type="file"
+                    accept=".csv,.txt,.json,.xls,.xlsx"
+                    onChange={handleFileUpload}
+                    className="file-input"
+                    id="file-input"
+                  />
+                  <label htmlFor="file-input" className="file-input-label">
+                    Choisir un fichier
+                  </label>
+                </div>
+                <span style={{marginLeft: '10px', fontSize: '13px', color: '#6c757d'}}>
+                  Formats supportés: CSV, TXT, JSON, XLS, XLSX
+                </span>
+              </div>
+
+              {loading && <div className="loading">⏳ Chargement en cours...</div>}
+
+              {/* Statistiques */}
+              {data.length > 0 && (
+                <div className="stats">
+                  <div className="stat-item">
+                    <div className="stat-number">{stats.totalRows}</div>
+                    <div className="stat-label">Lignes totales</div>
+                  </div>
+                  <div className="stat-item">
+                    <div className="stat-number">{stats.filteredRows}</div>
+                    <div className="stat-label">Lignes filtrées</div>
+                  </div>
+                  <div className="stat-item">
+                    <div className="stat-number">{stats.totalColumns}</div>
+                    <div className="stat-label">Colonnes totales</div>
+                  </div>
+                  <div className="stat-item">
+                    <div className="stat-number">{stats.selectedColumns}</div>
+                    <div className="stat-label">Colonnes affichées</div>
+                  </div>
+                </div>
+              )}
+
+              {/* Sélection des colonnes pour la table */}
+              {columns.length > 0 && (
+                <div className="section">
+                  <h3>📋 Colonnes de la table ({selectedColumns.length} sélectionnées)</h3>
+                  <div className="badge-list">
+                    {columns.map(col => {
+                      const isUsedInModal = columnsInModal1.includes(col) || 
+                                          columnsInModal2.includes(col) || 
+                                          columnsInModal3.includes(col) ||
+                                          columnsInModal4.includes(col);
+                      const isSelected = selectedColumns.includes(col);
+                      
+                      return (
+                        <div
+                          key={col}
+                          className={`badge ${isSelected ? 'selected' : ''} ${isUsedInModal ? 'disabled' : ''}`}
+                          onClick={() => !isUsedInModal && toggleColumn(col)}
+                          title={isUsedInModal ? `Colonne "${col}" utilisée dans un modal` : `${col} - Cliquer pour sélectionner/désélectionner`}
+                        >
+                          {truncateColumnName(col, 15)}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Sélection des colonnes pour les modaux */}
+              {[1, 2, 3, 4].map(modalNum => (
+                <div key={modalNum} className="section">
+                  <h3>
+                    {modalNum === 1 && '📄 Modal 1 - Informations détaillées'}
+                    {modalNum === 2 && '📊 Modal 2 - Barres verticales'}
+                    {modalNum === 3 && '🥧 Modal 3 - Graphique circulaire'}
+                    {modalNum === 4 && '📋 Modal 4 - Barres horizontales'}
+                  </h3>
+                  <div className="badge-list">
+                    {availableColumnsForModal(modalNum).map(col => {
+                      const modalColumns = {
+                        1: columnsInModal1,
+                        2: columnsInModal2,
+                        3: columnsInModal3,
+                        4: columnsInModal4
+                      };
+                      const isSelected = modalColumns[modalNum].includes(col);
+                      
+                      return (
+                        <div
+                          key={col}
+                          className={`badge ${isSelected ? 'selected' : ''}`}
+                          onClick={() => toggleModalColumn(modalNum, col)}
+                          title={col}
+                        >
+                          {truncateColumnName(col, 15)}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+
+              {/* Filtres améliorés */}
+              {selectedColumns.length > 0 && (
+                <div className="section">
+                  <div className="filters-header">
+                    <h3>🔍 Filtres dynamiques (listes déroulantes pour certaines colonnes)</h3>
+                    <button 
+                      className="clear-all-filters"
+                      onClick={clearAllFilters}
+                      disabled={activeFilters.length === 0}
+                      title="Effacer tous les filtres"
+                    >
+                      🗑️ Effacer tout ({activeFilters.length})
+                    </button>
+                  </div>
+                  
+                  {/* Indicateur des filtres actifs */}
+                  {activeFilters.length > 0 && (
+                    <div className="active-filters-indicator">
+                      ⚡ {activeFilters.length} filtre(s) actif(s): {activeFilters.map(([col, val]) => `${col}="${val}"`).join(', ')}
+                    </div>
+                  )}
+                  
+                  {/* Note explicative */}
+                  <div style={{
+                    fontSize: '12px',
+                    color: '#6c757d',
+                    background: '#f8f9fa',
+                    padding: '8px 12px',
+                    borderRadius: '4px',
+                    border: '1px solid #e9ecef',
+                    marginBottom: '12px'
+                  }}>
+                    📋 <strong>Types de filtres :</strong> 
+                    <span style={{color: '#fd7e14', fontWeight: 'bold'}}> LIST</span> = sélection dans une liste • 
+                    <span style={{color: '#007bff', fontWeight: 'bold'}}> TEXTE</span> = recherche partielle (insensible à la casse et aux accents)
+                  </div>
+                  
+                  <div className="filter-container">
+                    {selectedColumns.map(col => {
+                      const hasValue = filters[col] && filters[col].trim() !== '';
+                      const isDropdown = isDropdownColumn(col);
+                      
+                      return (
+                        <div key={col} className="filter-group">
+                          <label className="filter-label" title={col}>
+                            {truncateColumnName(col, 18)}
+                            {hasValue && <span className="filter-badge">✓</span>}
+                            {isDropdown && <span style={{
+                              background: '#fd7e14',
+                              color: 'white',
+                              padding: '2px 4px',
+                              borderRadius: '8px',
+                              fontSize: '9px',
+                              fontWeight: 'bold'
+                            }}>LIST</span>}
+                          </label>
+                          
+                          {isDropdown ? (
+                            // Liste déroulante pour colonnes spécifiques
+                            <select
+                              className={`filter-select ${hasValue ? 'has-value' : ''}`}
+                              value={filters[col] || ''}
+                              onChange={(e) => handleFilterChange(col, e.target.value)}
+                            >
+                              <option value="">Tous les éléments</option>
+                              {(uniqueValues[col] || []).map(value => (
+                                <option key={value} value={value}>
+                                  {value}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            // Input de recherche pour autres colonnes
+                            <input
+                              type="text"
+                              className={`filter-input ${hasValue ? 'has-value' : ''}`}
+                              value={filters[col] || ''}
+                              onChange={(e) => handleFilterChange(col, e.target.value)}
+                              placeholder="Rechercher..."
+                            />
+                          )}
+                          
+                          {hasValue && (
+                            <button
+                              className="filter-clear"
+                              onClick={() => clearFilter(col)}
+                              title={`Effacer le filtre pour ${col}`}
+                            >
+                              ×
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Boutons d'export */}
+              {selectedColumns.length > 0 && filteredData.length > 0 && (
+                <div className="export-buttons">
+                  <button className="export-button" onClick={exportToCSV}>
+                    📄 Exporter CSV
+                  </button>
+                  <button className="export-button" onClick={exportToExcel}>
+                    📊 Exporter Excel
+                  </button>
+                  <button className="export-button" onClick={exportToJSON}>
+                    📋 Exporter JSON
+                  </button>
+                </div>
+              )}
+
+              {/* Table - PLEINE LARGEUR */}
+              {selectedColumns.length > 0 && (
+                <div className="table-container">
+                  <table>
+                    <thead>
+                      <tr>
+                        {selectedColumns.map(col => (
+                          <th key={col} title={col}>{truncateColumnName(col, 12)}</th>
+                        ))}
+                        <th style={{ width: '200px' }}>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredData.length > 0 ? (
+                        filteredData.map((row, idx) => (
+                          <tr key={`row-${idx}`}>
+                            {selectedColumns.map(col => (
+                              <td key={`${idx}-${col}`}>{row[col]}</td>
+                            ))}
+                            <td>
+                              <div className="action-buttons">
+                                <button
+                                  className="modal-button modal1"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    openModal('modal1', row, idx);
+                                  }}
+                                  disabled={!canOpenModal('modal1')}
+                                  title="Informations détaillées"
+                                >
+                                  📄
+                                </button>
+                                <button
+                                  className="modal-button modal2"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    openModal('modal2', row, idx);
+                                  }}
+                                  disabled={!canOpenModal('modal2')}
+                                  title="Graphique en barres verticales"
+                                >
+                                  📊
+                                </button>
+                                <button
+                                  className="modal-button modal3"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    openModal('modal3', row, idx);
+                                  }}
+                                  disabled={!canOpenModal('modal3')}
+                                  title="Graphique circulaire"
+                                >
+                                  🥧
+                                </button>
+                                <button
+                                  className="modal-button modal4"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    openModal('modal4', row, idx);
+                                  }}
+                                  disabled={!canOpenModal('modal4')}
+                                  title="Graphique en barres horizontales"
+                                >
+                                  📋
+                                </button>
+                                <button
+                                  className="delete-button"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    if (confirm('Supprimer cette ligne ?')) {
+                                      deleteRow(idx);
+                                    }
+                                  }}
+                                  title="Supprimer la ligne"
+                                >
+                                  🗑️
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))
+                      ) : (
+                        <tr>
+                          <td colSpan={selectedColumns.length + 1} className="no-data">
+                            {activeFilters.length > 0 ? 
+                              '🔍 Aucune donnée ne correspond aux filtres actuels' : 
+                              'Aucune donnée à afficher'}
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {/* Modaux avec navigation */}
+              {activeModal && (() => {
+                const navInfo = getNavigationInfo();
+                return (
+                  <div className="modal-overlay" onClick={closeModal}>
+                    <div className="modal" onClick={(e) => e.stopPropagation()}>
+                      <div className={`modal-header ${activeModal}`}>
+                        <h3 className="modal-title">
+                          {activeModal === 'modal1' && '📄 Informations détaillées'}
+                          {activeModal === 'modal2' && '📊 Graphique en barres verticales'}
+                          {activeModal === 'modal3' && '🥧 Graphique circulaire'}
+                          {activeModal === 'modal4' && '📋 Graphique en barres horizontales'}
+                        </h3>
+                        <button className="modal-close" onClick={closeModal}>×</button>
+                      </div>
+                      <div className="modal-content">
+                        {/* Contrôles de navigation */}
+                        <div className="navigation-container">
+                          {/* Navigation entre graphiques */}
+                          <div className="nav-section">
+                            <button
+                              className="nav-button"
+                              onClick={() => navigateModal('prev')}
+                              disabled={navInfo.availableModals.length <= 1}
+                              title="Vue précédente"
+                            >
+                              ◀
+                            </button>
+                            <span className="nav-label">
+                              Vue: {navInfo.modalNames[activeModal]} 
+                              ({navInfo.currentModalIndex + 1}/{navInfo.availableModals.length})
+                            </span>
+                            <button
+                              className="nav-button"
+                              onClick={() => navigateModal('next')}
+                              disabled={navInfo.availableModals.length <= 1}
+                              title="Vue suivante"
+                            >
+                              ▶
+                            </button>
+                          </div>
+
+                          {/* Navigation entre lignes */}
+                          <div className="nav-section">
+                            <button
+                              className="nav-button"
+                              onClick={() => navigateRow('prev')}
+                              disabled={navInfo.totalRows <= 1}
+                              title="Ligne précédente"
+                            >
+                              ▲
+                            </button>
+                            <span className="nav-label">
+                              Ligne: {(navInfo.currentRowIndex || 0) + 1}/{navInfo.totalRows}
+                            </span>
+                            <button
+                              className="nav-button"
+                              onClick={() => navigateRow('next')}
+                              disabled={navInfo.totalRows <= 1}
+                              title="Ligne suivante"
+                            >
+                              ▼
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Informations sur les colonnes utilisées et raccourcis */}
+                        <div className="modal-info">
+                          {activeModal === 'modal1' ? '📄' : '📊'} Colonnes {activeModal === 'modal1' ? 'affichées' : 'visualisées'}: {(() => {
+                            const modalColumns = {
+                              'modal1': columnsInModal1,
+                              'modal2': columnsInModal2,
+                              'modal3': columnsInModal3,
+                              'modal4': columnsInModal4
+                            };
+                            return modalColumns[activeModal].map(col => truncateColumnName(col, 12)).join(', ');
+                          })()} 
+                          | ⌨️ Touches: ←→ (vues) ↑↓ (lignes) Échap (fermer)
+                        </div>
+
+                        {/* Contenu du modal */}
+                        {activeModal === 'modal1' ? (
+                          // Affichage textuel pour Modal 1
+                          <div className="text-display-container">
+                            {/* Résumé des données */}
+                            <div className="text-display-summary">
+                              <div className="text-display-summary-title">
+                                📊 Résumé des données
+                              </div>
+                              <div className="text-display-summary-content">
+                                {generateDataSummary(activeRow, columnsInModal1)}
+                              </div>
+                            </div>
+
+                            {/* Affichage détaillé des colonnes */}
+                            {columnsInModal1.map((col, index) => (
+                              <div key={col} className="text-display-item">
+                                <div className="text-display-label">
+                                  📋 {col}
+                                  <span style={{ 
+                                    background: '#6f42c1', 
+                                    color: 'white', 
+                                    padding: '2px 6px', 
+                                    borderRadius: '10px', 
+                                    fontSize: '10px' 
+                                  }}>
+                                    {index + 1}/{columnsInModal1.length}
+                                  </span>
+                                </div>
+                                <div className="text-display-value">
+                                  {activeRow[col] || '(Valeur vide)'}
+                                </div>
+                              </div>
+                            ))}
+
+                            {/* Bouton de copie des données sélectionnées */}
+                            <div style={{ textAlign: 'center', marginTop: '20px' }}>
+                              <button
+                                onClick={() => {
+                                  const selectedData = columnsInModal1.map(col => 
+                                    `${col}: ${activeRow[col] || '(vide)'}`
+                                  ).join('\n');
+                                  navigator.clipboard.writeText(selectedData);
+                                  setSuccess('Données sélectionnées copiées !');
+                                  setTimeout(() => setSuccess(null), 2000);
+                                }}
+                                style={{
+                                  background: '#6f42c1',
+                                  color: 'white',
+                                  border: 'none',
+                                  borderRadius: '6px',
+                                  padding: '10px 20px',
+                                  fontSize: '14px',
+                                  cursor: 'pointer',
+                                  fontWeight: '500'
+                                }}
+                                title="Copier les données sélectionnées"
+                              >
+                                📋 Copier les informations sélectionnées
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          // Graphique pour les autres modaux
+                          <div className="chart-container">
+                            <canvas 
+                              ref={chartRefs[activeModal]}
+                              style={{ maxHeight: '400px', width: '100%' }}
+                            ></canvas>
+                          </div>
+                        )}
+
+                        {/* Données de la ligne (version optimisée) */}
+                        {activeRow && (
+                          <div style={{ marginTop: '20px' }}>
+                            <h4 style={{ 
+                              margin: '0 0 10px 0', 
+                              fontSize: '14px', 
+                              color: '#495057',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '8px'
+                            }}>
+                              📋 Données complètes - Ligne {(activeRowIndex || 0) + 1}/{filteredData.length}
+                              <button
+                                onClick={() => {
+                                  const text = Object.entries(activeRow)
+                                    .map(([key, value]) => `${key}: ${value}`)
+                                    .join('\n');
+                                  navigator.clipboard.writeText(text);
+                                  setSuccess('Données copiées !');
+                                  setTimeout(() => setSuccess(null), 2000);
+                                }}
+                                style={{
+                                  background: '#007bff',
+                                  color: 'white',
+                                  border: 'none',
+                                  borderRadius: '3px',
+                                  padding: '2px 6px',
+                                  fontSize: '10px',
+                                  cursor: 'pointer'
+                                }}
+                                title="Copier les données"
+                              >
+                                📋 Copier
+                              </button>
+                            </h4>
+                            <div style={{ 
+                              background: '#f8f9fa', 
+                              padding: '12px', 
+                              borderRadius: '4px', 
+                              fontSize: '12px', 
+                              maxHeight: '200px',
+                              overflow: 'auto',
+                              border: '1px solid #e9ecef'
+                            }}>
+                              {Object.entries(activeRow).map(([key, value]) => (
+                                <div key={key} style={{ 
+                                  display: 'grid',
+                                  gridTemplateColumns: '140px 1fr',
+                                  gap: '8px',
+                                  marginBottom: '6px',
+                                  paddingBottom: '4px',
+                                  borderBottom: '1px solid #e9ecef'
+                                }}>
+                                  <strong style={{ 
+                                    color: '#495057',
+                                    fontSize: '11px',
+                                    wordBreak: 'break-word'
+                                  }}>
+                                    {key}:
+                                  </strong>
+                                  <span style={{ 
+                                    color: '#6c757d',
+                                    wordBreak: 'break-word'
+                                  }}>
+                                    {value || '-'}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          </div>
+        );
+      };
+
+      // Rendu de l'application
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<App />);
+    </script>
+  </body>
+</html>

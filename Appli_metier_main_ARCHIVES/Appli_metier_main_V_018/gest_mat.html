@@ -1,0 +1,2052 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Gestionnaire de Matériel - JavaScript Pur avec Scroll</title>
+  
+  <!-- Bootstrap CSS -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.10.0/font/bootstrap-icons.min.css" rel="stylesheet">
+
+  <!-- XLSX et Chart.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Open Sans', sans-serif;
+      background-color: #f8f9fa;
+      overflow-x: hidden;
+    }
+
+    .mat-app {
+      width: 100%;
+      height: 100vh;
+      padding: 20px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+      scrollbar-width: thin;
+      scrollbar-color: #007bff #f1f1f1;
+    }
+
+    .mat-app::-webkit-scrollbar { width: 8px; }
+    .mat-app::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+    .mat-app::-webkit-scrollbar-thumb { background: #007bff; border-radius: 4px; }
+    .mat-app::-webkit-scrollbar-thumb:hover { background: #0056b3; }
+
+    .mat-container {
+      background: white;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      width: 100%;
+      max-width: 100%;
+      margin: 0 auto;
+      min-height: calc(100vh - 40px);
+    }
+
+    .mat-app h2 {
+      color: #333;
+      margin: 0 0 20px 0;
+      font-size: 24px;
+      position: sticky;
+      top: 0;
+      background: white;
+      z-index: 10;
+      padding: 10px 0;
+      border-bottom: 2px solid #e9ecef;
+    }
+
+    .mat-app h3 {
+      margin: 0 0 12px 0;
+      font-size: 16px;
+      color: #495057;
+    }
+
+    .mat-section {
+      background: #f8f9fa;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 16px;
+      border: 1px solid #e9ecef;
+      position: relative;
+    }
+
+    .mat-file-input-container {
+      position: relative;
+      display: inline-block;
+      margin-right: 12px;
+    }
+
+    .mat-file-input {
+      position: absolute;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .mat-file-input-label {
+      display: inline-block;
+      padding: 10px 20px;
+      background: #007bff;
+      color: white;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .mat-file-input-label:hover { background: #0056b3; }
+
+    .mat-badge-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 12px 0;
+      max-height: 200px;
+      overflow-y: auto;
+      padding: 8px;
+      border: 1px solid #e9ecef;
+      border-radius: 4px;
+      background: white;
+    }
+
+    .mat-badge-list::-webkit-scrollbar { width: 6px; }
+    .mat-badge-list::-webkit-scrollbar-track { background: #f8f9fa; border-radius: 3px; }
+    .mat-badge-list::-webkit-scrollbar-thumb { background: #ced4da; border-radius: 3px; }
+
+    .mat-badge {
+      padding: 4px 8px;
+      border-radius: 15px;
+      border: 2px solid #dee2e6;
+      background: white;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 12px;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .mat-badge:hover { border-color: #007bff; }
+    .mat-badge.selected { background: #007bff; color: white; border-color: #007bff; }
+    .mat-badge.disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .mat-filter-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 12px;
+      margin: 12px 0;
+      max-height: 300px;
+      overflow-y: auto;
+      padding: 12px;
+      border: 1px solid #e9ecef;
+      border-radius: 6px;
+      background: white;
+    }
+
+    .mat-filter-container::-webkit-scrollbar { width: 6px; }
+    .mat-filter-container::-webkit-scrollbar-track { background: #f8f9fa; border-radius: 3px; }
+    .mat-filter-container::-webkit-scrollbar-thumb { background: #007bff; border-radius: 3px; }
+
+    .mat-filter-group {
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .mat-filter-label {
+      font-size: 12px;
+      font-weight: 500;
+      margin-bottom: 4px;
+      color: #495057;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mat-filter-badge {
+      background: #007bff;
+      color: white;
+      padding: 2px 6px;
+      border-radius: 10px;
+      font-size: 10px;
+      font-weight: bold;
+    }
+
+    .mat-filter-input, .mat-filter-select {
+      width: 100%;
+      padding: 8px 12px;
+      border: 2px solid #ced4da;
+      border-radius: 6px;
+      font-size: 13px;
+      transition: all 0.2s;
+      background: white;
+    }
+
+    .mat-filter-input:focus, .mat-filter-select:focus {
+      outline: none;
+      border-color: #007bff;
+      box-shadow: 0 0 0 3px rgba(0,123,255,0.1);
+    }
+
+    .mat-filter-input.has-value, .mat-filter-select.has-value {
+      border-color: #28a745;
+      background: #f8fff9;
+    }
+
+    .mat-filter-clear {
+      position: absolute;
+      right: 8px;
+      top: 28px;
+      background: #6c757d;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+    }
+
+    .mat-filter-clear:hover { background: #495057; }
+
+    .mat-filters-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .mat-clear-all-filters {
+      background: #dc3545;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .mat-clear-all-filters:hover { background: #c82333; }
+    .mat-clear-all-filters:disabled { background: #6c757d; cursor: not-allowed; }
+
+    .mat-table-container {
+      width: 100%;
+      overflow: auto;
+      margin-top: 16px;
+      border: 1px solid #dee2e6;
+      border-radius: 6px;
+      background: white;
+      max-height: 600px;
+      position: relative;
+    }
+
+    .mat-table-container::-webkit-scrollbar { width: 8px; height: 8px; }
+    .mat-table-container::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+    .mat-table-container::-webkit-scrollbar-thumb { background: #007bff; border-radius: 4px; }
+    .mat-table-container::-webkit-scrollbar-corner { background: #f1f1f1; }
+
+    .mat-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 800px;
+    }
+
+    .mat-table th {
+      background: #f8f9fa;
+      padding: 12px 10px;
+      text-align: left;
+      font-weight: 600;
+      border-bottom: 2px solid #dee2e6;
+      font-size: 13px;
+      white-space: nowrap;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+
+    .mat-table td {
+      padding: 10px;
+      border-bottom: 1px solid #dee2e6;
+      font-size: 13px;
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .mat-table tr:hover { background: #f8f9fa; }
+
+    .mat-action-buttons {
+      display: flex;
+      gap: 3px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .mat-modal-button, .mat-delete-button {
+      padding: 4px 8px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: transform 0.2s;
+      min-width: 24px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mat-modal-button:hover:not(:disabled) { transform: scale(1.1); }
+    .mat-modal-button:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    .mat-modal-button.modal1 { background: #6f42c1; color: white; }
+    .mat-modal-button.modal2 { background: #28a745; color: white; }
+    .mat-modal-button.modal3 { background: #fd7e14; color: white; }
+    .mat-modal-button.modal4 { background: #dc3545; color: white; }
+    .mat-delete-button { background: #6c757d; color: white; }
+
+    .mat-modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+
+    .mat-modal {
+      background: white;
+      border-radius: 8px;
+      width: 95%;
+      max-width: 1000px;
+      height: 90vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+
+    .mat-modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid #dee2e6;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .mat-modal-header.modal1 { background: #6f42c1; color: white; }
+    .mat-modal-header.modal2 { background: #28a745; color: white; }
+    .mat-modal-header.modal3 { background: #fd7e14; color: white; }
+    .mat-modal-header.modal4 { background: #dc3545; color: white; }
+
+    .mat-modal-title { margin: 0; font-size: 18px; }
+
+    .mat-modal-close {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 24px;
+      cursor: pointer;
+      padding: 0;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+    }
+
+    .mat-modal-close:hover { background: rgba(255,255,255,0.2); }
+
+    .mat-modal-content {
+      padding: 20px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      flex: 1;
+      scroll-behavior: smooth;
+    }
+
+    .mat-modal-content::-webkit-scrollbar { width: 8px; }
+    .mat-modal-content::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+    .mat-modal-content::-webkit-scrollbar-thumb { background: #007bff; border-radius: 4px; }
+
+    .mat-navigation-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding: 12px;
+      background: #f8f9fa;
+      border-radius: 6px;
+      border: 1px solid #e9ecef;
+      flex-shrink: 0;
+    }
+
+    .mat-nav-section {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mat-nav-button {
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 16px;
+      transition: all 0.2s;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .mat-nav-button:hover:not(:disabled) { background: #0056b3; transform: scale(1.1); }
+    .mat-nav-button:disabled { background: #6c757d; cursor: not-allowed; transform: none; opacity: 0.6; }
+
+    .mat-nav-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: #495057;
+      margin: 0 8px;
+    }
+
+    .mat-modal-info {
+      background: #e3f2fd;
+      padding: 8px 12px;
+      border-radius: 4px;
+      font-size: 12px;
+      color: #1565c0;
+      text-align: center;
+      margin-bottom: 16px;
+      flex-shrink: 0;
+    }
+
+    .mat-chart-container {
+      position: relative;
+      height: 400px;
+      margin: 20px 0;
+      background: white;
+      border-radius: 6px;
+      padding: 10px;
+      border: 1px solid #e9ecef;
+    }
+
+    .mat-text-display-container {
+      background: #f8f9fa;
+      border-radius: 8px;
+      padding: 20px;
+      margin: 20px 0;
+      border: 2px solid #6f42c1;
+      max-height: 500px;
+      overflow-y: auto;
+    }
+
+    .mat-text-display-container::-webkit-scrollbar { width: 6px; }
+    .mat-text-display-container::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 3px; }
+    .mat-text-display-container::-webkit-scrollbar-thumb { background: #6f42c1; border-radius: 3px; }
+
+    .mat-text-display-item {
+      background: white;
+      border-radius: 6px;
+      padding: 15px;
+      margin-bottom: 12px;
+      border-left: 4px solid #6f42c1;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+
+    .mat-text-display-label {
+      font-weight: 600;
+      color: #6f42c1;
+      font-size: 14px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mat-text-display-value {
+      font-size: 16px;
+      color: #495057;
+      padding: 8px 12px;
+      background: #f8f9fa;
+      border-radius: 4px;
+      word-break: break-word;
+      line-height: 1.4;
+      max-height: 100px;
+      overflow-y: auto;
+    }
+
+    .mat-text-display-summary {
+      background: #e3f2fd;
+      border-radius: 6px;
+      padding: 15px;
+      margin-bottom: 20px;
+      border: 1px solid #6f42c1;
+    }
+
+    .mat-text-display-summary-title {
+      font-weight: bold;
+      color: #6f42c1;
+      font-size: 16px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mat-text-display-summary-content {
+      color: #495057;
+      font-size: 14px;
+      line-height: 1.5;
+      white-space: pre-line;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .mat-export-buttons {
+      display: flex;
+      gap: 12px;
+      margin: 16px 0;
+      flex-wrap: wrap;
+    }
+
+    .mat-export-button {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      background: #28a745;
+      color: white;
+      cursor: pointer;
+      font-weight: 500;
+      font-size: 13px;
+      transition: background 0.2s;
+    }
+
+    .mat-export-button:hover { background: #218838; }
+
+    .mat-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .mat-stat-item {
+      text-align: center;
+      padding: 12px;
+      background: #f8f9fa;
+      border-radius: 6px;
+      border: 1px solid #e9ecef;
+    }
+
+    .mat-stat-number {
+      font-size: 20px;
+      font-weight: bold;
+      color: #007bff;
+    }
+
+    .mat-stat-label {
+      font-size: 12px;
+      color: #6c757d;
+      margin-top: 4px;
+    }
+
+    .mat-no-data {
+      text-align: center;
+      padding: 40px;
+      color: #6c757d;
+    }
+
+    .mat-loading {
+      text-align: center;
+      padding: 20px;
+      color: #007bff;
+    }
+
+    .mat-error-message {
+      background: #f8d7da;
+      color: #721c24;
+      padding: 12px;
+      border-radius: 4px;
+      margin: 12px 0;
+    }
+
+    .mat-success-message {
+      background: #d4edda;
+      color: #155724;
+      padding: 12px;
+      border-radius: 4px;
+      margin: 12px 0;
+    }
+
+    .mat-active-filters-indicator {
+      background: #fff3cd;
+      border: 1px solid #ffeaa7;
+      border-radius: 4px;
+      padding: 8px 12px;
+      margin: 8px 0;
+      font-size: 12px;
+      color: #856404;
+    }
+
+    .hidden { display: none; }
+
+    @media (max-width: 768px) {
+      .mat-app { padding: 10px; }
+      .mat-container { padding: 15px; }
+      .mat-filter-container { grid-template-columns: 1fr; max-height: 250px; }
+      .mat-badge-list { max-height: 150px; }
+      .mat-table-container { max-height: 400px; }
+      .mat-modal { width: 98%; height: 95vh; }
+      .mat-modal-content { padding: 15px; }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .mat-app, .mat-modal-content, .mat-table-container, .mat-badge-list, .mat-filter-container {
+        scroll-behavior: smooth;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app"></div>
+
+  <script>
+    let appState = {
+      data: [],
+      columns: [],
+      selectedColumns: [],
+      filteredData: [],
+      filters: {},
+      columnsInModal1: [],
+      columnsInModal2: [],
+      columnsInModal3: [],
+      columnsInModal4: [],
+      activeModal: null,
+      activeRow: null,
+      activeRowIndex: null,
+      loading: false,
+      error: null,
+      success: null,
+      chartInstances: {},
+      uniqueValues: {}
+    };
+
+    // Fonctions utilitaires
+    function truncateColumnName(name, maxLength = 20) {
+      if (!name || typeof name !== 'string') return 'N/A';
+      if (name.length <= maxLength) return name;
+      return name.substring(0, maxLength - 3) + '...';
+    }
+
+    function safeParseNumber(value) {
+      if (value === null || value === undefined || value === '') return 0;
+      if (typeof value === 'number') return isNaN(value) ? 0 : value;
+      
+      let cleanValue = String(value)
+        .replace(/[^\d.,-]/g, '')
+        .replace(',', '.');
+      
+      const num = parseFloat(cleanValue);
+      return isNaN(num) ? 0 : num;
+    }
+
+    function normalizeForFilter(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .toLowerCase()
+        .trim()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function isDropdownColumn(columnName) {
+      if (!columnName) return false;
+      
+      const normalized = columnName
+        .toLowerCase()
+        .replace(/\*/g, '')
+        .replace(/[àáâãäå]/g, 'a')
+        .replace(/[èéêë]/g, 'e')
+        .replace(/[ìíîï]/g, 'i')
+        .replace(/[òóôõö]/g, 'o')
+        .replace(/[ùúûü]/g, 'u')
+        .replace(/[ç]/g, 'c')
+        .replace(/\s+/g, ' ')
+        .trim();
+      
+      const dropdownKeywords = [
+        'critere de reparation',
+        'critere de reparabilite', 
+        'etat du materiel',
+        'etat materiel',
+        'etat',
+        'magasin',
+        'emploi',
+        'statut',
+        'status',
+        'condition'
+      ];
+      
+      return dropdownKeywords.some(keyword => {
+        const normalizedKeyword = keyword.toLowerCase().trim();
+        return normalized.includes(normalizedKeyword) || 
+               normalizedKeyword.includes(normalized) ||
+               keyword.split(' ').every(word => normalized.includes(word.toLowerCase()));
+      });
+    }
+
+    // Parseurs de fichiers
+    function parseCSV(text) {
+      try {
+        const lines = text.split(/\r?\n/).filter(line => line.trim());
+        if (lines.length === 0) return { headers: [], rows: [] };
+
+        const parseCSVLine = (line) => {
+          const result = [];
+          let current = '';
+          let inQuotes = false;
+          
+          for (let i = 0; i < line.length; i++) {
+            const char = line[i];
+            if (char === '"') {
+              inQuotes = !inQuotes;
+            } else if (char === ',' && !inQuotes) {
+              result.push(current.trim().replace(/^"|"$/g, ''));
+              current = '';
+            } else {
+              current += char;
+            }
+          }
+          result.push(current.trim().replace(/^"|"$/g, ''));
+          return result;
+        };
+
+        const headers = parseCSVLine(lines[0]);
+        const rows = [];
+
+        for (let i = 1; i < lines.length; i++) {
+          const values = parseCSVLine(lines[i]);
+          const row = {};
+          headers.forEach((header, index) => {
+            row[header] = values[index] || '';
+          });
+          rows.push(row);
+        }
+
+        return { headers, rows };
+      } catch (err) {
+        console.error('Erreur parsing CSV:', err);
+        return { headers: [], rows: [] };
+      }
+    }
+
+    function parseJSON(text) {
+      try {
+        const json = JSON.parse(text);
+        if (!Array.isArray(json) || json.length === 0) {
+          return { headers: [], rows: [] };
+        }
+        const headers = Object.keys(json[0]);
+        return { headers, rows: json };
+      } catch (err) {
+        console.error('Erreur parsing JSON:', err);
+        return { headers: [], rows: [] };
+      }
+    }
+
+    function parseExcel(file, callback) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const json = XLSX.utils.sheet_to_json(firstSheet);
+          
+          if (json.length === 0) {
+            callback({ headers: [], rows: [] });
+            return;
+          }
+
+          const headers = Object.keys(json[0]);
+          callback({ headers, rows: json });
+        } catch (err) {
+          console.error('Erreur parsing Excel:', err);
+          callback({ headers: [], rows: [] });
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // Gestion d'état
+    function updateState(newState) {
+      Object.assign(appState, newState);
+      renderApp();
+    }
+
+    function showMessage(type, message, duration = 3000) {
+      updateState({ [type]: message });
+      setTimeout(() => {
+        updateState({ [type]: null });
+      }, duration);
+    }
+
+    function calculateUniqueValues() {
+      const values = {};
+      appState.columns.forEach(col => {
+        if (isDropdownColumn(col)) {
+          const unique = [...new Set(appState.data.map(row => row[col]).filter(val => val && val.toString().trim() !== ''))];
+          values[col] = unique.sort();
+        }
+      });
+      appState.uniqueValues = values;
+    }
+
+    function calculateStats() {
+      return {
+        totalRows: appState.data.length,
+        filteredRows: appState.filteredData.length,
+        totalColumns: appState.columns.length,
+        selectedColumns: appState.selectedColumns.length
+      };
+    }
+
+    function getActiveFilters() {
+      return Object.entries(appState.filters).filter(([key, value]) => value && value.trim() !== '');
+    }
+
+    // Gestion des données
+    function filterData() {
+      if (appState.data.length === 0) {
+        appState.filteredData = [];
+        return;
+      }
+
+      let filtered = [...appState.data];
+      const activeFilters = getActiveFilters();
+      
+      activeFilters.forEach(([column, filterValue]) => {
+        const isDropdown = isDropdownColumn(column);
+        
+        if (isDropdown) {
+          filtered = filtered.filter(row => row[column] === filterValue);
+        } else {
+          const normalizedFilter = normalizeForFilter(filterValue);
+          filtered = filtered.filter(row => {
+            const cellValue = normalizeForFilter(row[column]);
+            return cellValue.includes(normalizedFilter);
+          });
+        }
+      });
+
+      appState.filteredData = filtered;
+    }
+
+    function handleFileUpload(file) {
+      if (!file) return;
+
+      updateState({ loading: true, error: null });
+      const fileName = file.name.toLowerCase();
+      
+      const processData = (headers, rows) => {
+        appState.columns = headers;
+        appState.data = rows;
+        appState.filteredData = rows;
+        appState.selectedColumns = [];
+        appState.filters = {};
+        appState.columnsInModal1 = [];
+        appState.columnsInModal2 = [];
+        appState.columnsInModal3 = [];
+        appState.columnsInModal4 = [];
+        
+        calculateUniqueValues();
+        
+        const detectedDropdowns = headers.filter(h => isDropdownColumn(h));
+        const dropdownText = detectedDropdowns.length > 0 ? 
+          ` (${detectedDropdowns.length} liste(s) déroulante(s) détectée(s))` : '';
+        
+        updateState({ loading: false });
+        showMessage('success', `Fichier chargé avec succès : ${rows.length} lignes et ${headers.length} colonnes${dropdownText}`, 5000);
+      };
+
+      if (fileName.endsWith('.csv') || fileName.endsWith('.txt')) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const { headers, rows } = parseCSV(e.target.result);
+          processData(headers, rows);
+        };
+        reader.readAsText(file, 'UTF-8');
+      } else if (fileName.endsWith('.json')) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const { headers, rows } = parseJSON(e.target.result);
+          processData(headers, rows);
+        };
+        reader.readAsText(file, 'UTF-8');
+      } else if (fileName.endsWith('.xls') || fileName.endsWith('.xlsx')) {
+        parseExcel(file, ({ headers, rows }) => {
+          processData(headers, rows);
+        });
+      } else {
+        updateState({ loading: false });
+        showMessage('error', 'Format non supporté. Utilisez CSV, TXT, JSON, XLS ou XLSX.');
+      }
+    }
+
+    // Gestion des colonnes
+    function toggleColumn(col) {
+      const isUsedInModal = appState.columnsInModal1.includes(col) || 
+                          appState.columnsInModal2.includes(col) || 
+                          appState.columnsInModal3.includes(col) ||
+                          appState.columnsInModal4.includes(col);
+      
+      if (isUsedInModal) return;
+      
+      if (appState.selectedColumns.includes(col)) {
+        appState.selectedColumns = appState.selectedColumns.filter(c => c !== col);
+      } else {
+        appState.selectedColumns = [...appState.selectedColumns, col];
+      }
+      renderApp();
+    }
+
+    function toggleModalColumn(modalNumber, col) {
+      const modalColumns = {
+        1: 'columnsInModal1',
+        2: 'columnsInModal2',
+        3: 'columnsInModal3',
+        4: 'columnsInModal4'
+      };
+      
+      const modalKey = modalColumns[modalNumber];
+      if (modalKey) {
+        if (appState[modalKey].includes(col)) {
+          appState[modalKey] = appState[modalKey].filter(c => c !== col);
+        } else {
+          appState[modalKey] = [...appState[modalKey], col];
+        }
+        renderApp();
+      }
+    }
+
+    function getAvailableColumnsForModal(modalNumber) {
+      const allUsedColumns = [
+        ...appState.selectedColumns,
+        ...appState.columnsInModal1,
+        ...appState.columnsInModal2,
+        ...appState.columnsInModal3,
+        ...appState.columnsInModal4
+      ];
+
+      const currentModalColumns = {
+        1: appState.columnsInModal1,
+        2: appState.columnsInModal2,
+        3: appState.columnsInModal3,
+        4: appState.columnsInModal4
+      }[modalNumber] || [];
+
+      return appState.columns.filter(col => 
+        !allUsedColumns.includes(col) || currentModalColumns.includes(col)
+      );
+    }
+
+    // Gestion des filtres
+    function handleFilterChange(column, value) {
+      appState.filters[column] = value;
+      filterData();
+      renderApp();
+    }
+
+    function clearFilter(column) {
+      delete appState.filters[column];
+      filterData();
+      renderApp();
+    }
+
+    function clearAllFilters() {
+      appState.filters = {};
+      filterData();
+      renderApp();
+    }
+
+    // Gestion des graphiques - VERSION SÉCURISÉE
+    function createChart(modalType, row, columns) {
+      if (modalType === 'modal1') return;
+      
+      const canvasId = `chart-${modalType}`;
+      const canvas = document.getElementById(canvasId);
+      
+      if (!canvas) {
+        console.error('Canvas non trouvé pour', modalType);
+        return;
+      }
+
+      // Détruire le graphique existant
+      if (appState.chartInstances[modalType]) {
+        try {
+          appState.chartInstances[modalType].destroy();
+        } catch (e) {
+          console.warn('Erreur destruction graphique:', e);
+        }
+        delete appState.chartInstances[modalType];
+      }
+
+      if (!columns || columns.length === 0) return;
+
+      try {
+        const ctx = canvas.getContext('2d');
+        const chartData = [];
+        const labels = [];
+        const backgroundColors = [];
+        const borderColors = [];
+
+        const colors = [
+          'rgba(54, 162, 235, 0.8)',
+          'rgba(255, 99, 132, 0.8)',
+          'rgba(255, 206, 86, 0.8)',
+          'rgba(75, 192, 192, 0.8)',
+          'rgba(153, 102, 255, 0.8)',
+          'rgba(255, 159, 64, 0.8)',
+          'rgba(231, 233, 237, 0.8)',
+          'rgba(255, 193, 7, 0.8)'
+        ];
+
+        columns.forEach((col, index) => {
+          const numValue = safeParseNumber(row[col]);
+          chartData.push(numValue);
+          labels.push(String(col));
+          
+          backgroundColors.push(colors[index % colors.length]);
+          borderColors.push(colors[index % colors.length].replace('0.8', '1'));
+        });
+
+        let chartConfig;
+
+        if (modalType === 'modal2') {
+          chartConfig = {
+            type: 'bar',
+            data: {
+              labels: labels,
+              datasets: [{
+                label: 'Valeurs',
+                data: chartData,
+                backgroundColor: backgroundColors,
+                borderColor: borderColors,
+                borderWidth: 1
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false },
+                title: {
+                  display: true,
+                  text: 'Graphique en barres verticales'
+                }
+              },
+              scales: {
+                y: { beginAtZero: true }
+              }
+            }
+          };
+        } else if (modalType === 'modal3') {
+          chartConfig = {
+            type: 'pie',
+            data: {
+              labels: labels,
+              datasets: [{
+                data: chartData,
+                backgroundColor: backgroundColors,
+                borderColor: borderColors,
+                borderWidth: 2
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                title: {
+                  display: true,
+                  text: 'Graphique circulaire'
+                },
+                legend: {
+                  position: 'bottom'
+                }
+              }
+            }
+          };
+        } else if (modalType === 'modal4') {
+          chartConfig = {
+            type: 'bar',
+            data: {
+              labels: labels,
+              datasets: [{
+                label: 'Données',
+                data: chartData,
+                backgroundColor: backgroundColors,
+                borderColor: borderColors,
+                borderWidth: 1
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              indexAxis: 'y',
+              plugins: {
+                legend: { display: false },
+                title: {
+                  display: true,
+                  text: 'Graphique en barres horizontales'
+                }
+              },
+              scales: {
+                x: { beginAtZero: true }
+              }
+            }
+          };
+        }
+
+        appState.chartInstances[modalType] = new Chart(ctx, chartConfig);
+        console.log(`Graphique ${modalType} créé avec succès`);
+        
+      } catch (err) {
+        console.error('Erreur création graphique:', err);
+        showMessage('error', 'Erreur lors de la création du graphique');
+      }
+    }
+
+    // Gestion des modaux
+    function canOpenModal(modalType) {
+      const modalColumns = {
+        'modal1': appState.columnsInModal1,
+        'modal2': appState.columnsInModal2,
+        'modal3': appState.columnsInModal3,
+        'modal4': appState.columnsInModal4
+      };
+      return modalColumns[modalType] && modalColumns[modalType].length > 0;
+    }
+
+    function openModalByIndex(modalType, rowIndex) {
+      try {
+        if (rowIndex < 0 || rowIndex >= appState.filteredData.length) {
+          showMessage('error', 'Index de ligne invalide');
+          return;
+        }
+        
+        const row = appState.filteredData[rowIndex];
+        const modalColumns = {
+          'modal1': appState.columnsInModal1,
+          'modal2': appState.columnsInModal2,
+          'modal3': appState.columnsInModal3,
+          'modal4': appState.columnsInModal4
+        };
+
+        const columns = modalColumns[modalType] || [];
+        
+        if (columns.length === 0) {
+          showMessage('error', `Aucune colonne sélectionnée pour le ${modalType}`);
+          return;
+        }
+
+        // Fermer le modal existant s'il y en a un
+        closeModal();
+
+        // Mettre à jour l'état
+        appState.activeModal = modalType;
+        appState.activeRow = row;
+        appState.activeRowIndex = rowIndex;
+        
+        console.log(`Ouverture ${modalType} pour ligne ${rowIndex}:`, row);
+        
+        // Rendre le modal
+        renderModal();
+        
+        // Créer le graphique pour les modaux 2, 3, 4 après un délai
+        if (modalType !== 'modal1') {
+          setTimeout(() => {
+            console.log(`Création graphique pour ${modalType}`);
+            createChart(modalType, row, columns);
+          }, 300);
+        }
+        
+      } catch (err) {
+        console.error('Erreur ouverture modal:', err);
+        showMessage('error', 'Erreur lors de l\'ouverture du modal');
+      }
+    }
+
+    function closeModal() {
+      try {
+        if (appState.activeModal && appState.activeModal !== 'modal1') {
+          const chart = appState.chartInstances[appState.activeModal];
+          if (chart) {
+            chart.destroy();
+            delete appState.chartInstances[appState.activeModal];
+          }
+        }
+        
+        // Supprimer le modal du DOM
+        const modalOverlay = document.querySelector('.mat-modal-overlay');
+        if (modalOverlay) {
+          modalOverlay.remove();
+        }
+        
+        appState.activeModal = null;
+        appState.activeRow = null;
+        appState.activeRowIndex = null;
+      } catch (err) {
+        console.error('Erreur fermeture modal:', err);
+      }
+    }
+
+    function navigateModal(direction) {
+      if (!appState.activeModal || !appState.activeRow) return;
+      
+      const modalOrder = ['modal1', 'modal2', 'modal3', 'modal4'];
+      const availableModals = modalOrder.filter(modal => canOpenModal(modal));
+      
+      if (availableModals.length <= 1) return;
+      
+      const currentIndex = availableModals.indexOf(appState.activeModal);
+      let nextIndex;
+      
+      if (direction === 'next') {
+        nextIndex = (currentIndex + 1) % availableModals.length;
+      } else {
+        nextIndex = currentIndex === 0 ? availableModals.length - 1 : currentIndex - 1;
+      }
+      
+      const nextModal = availableModals[nextIndex];
+      
+      // Détruire le graphique actuel si nécessaire
+      if (appState.activeModal !== 'modal1') {
+        const chart = appState.chartInstances[appState.activeModal];
+        if (chart) {
+          try {
+            chart.destroy();
+            delete appState.chartInstances[appState.activeModal];
+          } catch (e) {
+            console.warn('Erreur destruction graphique:', e);
+          }
+        }
+      }
+      
+      // Mettre à jour l'état
+      appState.activeModal = nextModal;
+      
+      console.log(`Navigation vers ${nextModal}`);
+      
+      // Re-rendre le modal
+      renderModal();
+      
+      // Créer le nouveau graphique si nécessaire
+      if (nextModal !== 'modal1') {
+        setTimeout(() => {
+          const modalColumns = {
+            'modal1': appState.columnsInModal1,
+            'modal2': appState.columnsInModal2,
+            'modal3': appState.columnsInModal3,
+            'modal4': appState.columnsInModal4
+          };
+          console.log(`Création graphique pour navigation vers ${nextModal}`);
+          createChart(nextModal, appState.activeRow, modalColumns[nextModal]);
+        }, 300);
+      }
+    }
+
+    function navigateRow(direction) {
+      if (appState.activeRowIndex === null || appState.filteredData.length === 0) return;
+      
+      let nextIndex;
+      
+      if (direction === 'next') {
+        nextIndex = appState.activeRowIndex + 1 >= appState.filteredData.length ? 0 : appState.activeRowIndex + 1;
+      } else {
+        nextIndex = appState.activeRowIndex === 0 ? appState.filteredData.length - 1 : appState.activeRowIndex - 1;
+      }
+      
+      const nextRow = appState.filteredData[nextIndex];
+      
+      // Mettre à jour l'état
+      appState.activeRow = nextRow;
+      appState.activeRowIndex = nextIndex;
+      
+      console.log(`Navigation vers ligne ${nextIndex}:`, nextRow);
+      
+      // Re-rendre le modal
+      renderModal();
+      
+      // Recréer le graphique avec les nouvelles données si nécessaire
+      if (appState.activeModal !== 'modal1') {
+        setTimeout(() => {
+          const modalColumns = {
+            'modal1': appState.columnsInModal1,
+            'modal2': appState.columnsInModal2,
+            'modal3': appState.columnsInModal3,
+            'modal4': appState.columnsInModal4
+          };
+          console.log(`Mise à jour graphique pour ligne ${nextIndex}`);
+          createChart(appState.activeModal, nextRow, modalColumns[appState.activeModal]);
+        }, 300);
+      }
+    }
+
+    // Fonctions d'export
+    function exportToCSV() {
+      if (appState.filteredData.length === 0) return;
+      
+      const csvContent = [
+        appState.selectedColumns.join(','),
+        ...appState.filteredData.map(row => 
+          appState.selectedColumns.map(col => {
+            const value = String(row[col] || '');
+            return value.includes(',') ? `"${value.replace(/"/g, '""')}"` : value;
+          }).join(',')
+        )
+      ].join('\n');
+      
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `export_${new Date().toISOString().split('T')[0]}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportToExcel() {
+      if (appState.filteredData.length === 0) return;
+      
+      const exportData = appState.filteredData.map(row => {
+        const obj = {};
+        appState.selectedColumns.forEach(col => {
+          obj[col] = row[col] || '';
+        });
+        return obj;
+      });
+      
+      const ws = XLSX.utils.json_to_sheet(exportData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Export');
+      XLSX.writeFile(wb, `export_${new Date().toISOString().split('T')[0]}.xlsx`);
+    }
+
+    function exportToJSON() {
+      if (appState.filteredData.length === 0) return;
+      
+      const exportData = appState.filteredData.map(row => {
+        const obj = {};
+        appState.selectedColumns.forEach(col => {
+          obj[col] = row[col] || '';
+        });
+        return obj;
+      });
+      
+      const json = JSON.stringify(exportData, null, 2);
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `export_${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function deleteRow(index) {
+      const rowToDelete = appState.filteredData[index];
+      appState.data = appState.data.filter(row => row !== rowToDelete);
+      filterData();
+      showMessage('success', 'Ligne supprimée', 2000);
+    }
+
+    function generateDataSummary(row, columns) {
+      if (!row || columns.length === 0) return '';
+      
+      const values = columns.map(col => row[col] || '').filter(val => val !== '');
+      const totalValues = values.length;
+      const numericValues = values.filter(val => !isNaN(parseFloat(val))).map(val => parseFloat(val));
+      
+      let summary = `Résumé des ${columns.length} colonne(s) sélectionnée(s) :\n\n`;
+      summary += `• ${totalValues} valeur(s) non vide(s) sur ${columns.length} colonne(s)\n`;
+      
+      if (numericValues.length > 0) {
+        const sum = numericValues.reduce((a, b) => a + b, 0);
+        const avg = sum / numericValues.length;
+        const min = Math.min(...numericValues);
+        const max = Math.max(...numericValues);
+        
+        summary += `• ${numericValues.length} valeur(s) numérique(s) détectée(s)\n`;
+        summary += `• Somme : ${sum.toFixed(2)}\n`;
+        summary += `• Moyenne : ${avg.toFixed(2)}\n`;
+        summary += `• Min : ${min} | Max : ${max}\n`;
+      }
+      
+      return summary;
+    }
+
+    // Fonctions de rendu SANS ONCLICK AVEC DONNÉES DYNAMIQUES
+    function renderApp() {
+      const app = document.getElementById('app');
+      if (!app) return;
+
+      const stats = calculateStats();
+      const activeFilters = getActiveFilters();
+
+      // Vider l'app
+      app.innerHTML = '';
+
+      // Créer le conteneur principal
+      const appDiv = document.createElement('div');
+      appDiv.className = 'mat-app';
+
+      const container = document.createElement('div');
+      container.className = 'mat-container';
+
+      // Titre
+      const title = document.createElement('h2');
+      title.textContent = 'Gestionnaire de Matériel - Version avec Scroll Optimisé';
+      container.appendChild(title);
+
+      // Messages d'erreur/succès
+      if (appState.error) {
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'mat-error-message';
+        errorDiv.textContent = appState.error;
+        container.appendChild(errorDiv);
+      }
+
+      if (appState.success) {
+        const successDiv = document.createElement('div');
+        successDiv.className = 'mat-success-message';
+        successDiv.textContent = appState.success;
+        container.appendChild(successDiv);
+      }
+
+      // Section import de fichier
+      const fileSection = document.createElement('div');
+      fileSection.className = 'mat-section';
+
+      const fileTitle = document.createElement('h3');
+      fileTitle.textContent = 'Import de fichier';
+      fileSection.appendChild(fileTitle);
+
+      const fileInputContainer = document.createElement('div');
+      fileInputContainer.className = 'mat-file-input-container';
+
+      const fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.accept = '.csv,.txt,.json,.xls,.xlsx';
+      fileInput.id = 'file-input';
+      fileInput.className = 'mat-file-input';
+      fileInput.addEventListener('change', (e) => handleFileUpload(e.target.files[0]));
+
+      const fileLabel = document.createElement('label');
+      fileLabel.htmlFor = 'file-input';
+      fileLabel.className = 'mat-file-input-label';
+      fileLabel.textContent = 'Choisir un fichier';
+
+      fileInputContainer.appendChild(fileInput);
+      fileInputContainer.appendChild(fileLabel);
+
+      const fileInfo = document.createElement('span');
+      fileInfo.style.cssText = 'margin-left: 10px; font-size: 13px; color: #6c757d;';
+      fileInfo.textContent = 'Formats supportés: CSV, TXT, JSON, XLS, XLSX';
+
+      fileSection.appendChild(fileInputContainer);
+      fileSection.appendChild(fileInfo);
+      container.appendChild(fileSection);
+
+      // Loading
+      if (appState.loading) {
+        const loadingDiv = document.createElement('div');
+        loadingDiv.className = 'mat-loading';
+        loadingDiv.textContent = 'Chargement en cours...';
+        container.appendChild(loadingDiv);
+      }
+
+      // Statistiques
+      if (appState.data.length > 0) {
+        const statsDiv = document.createElement('div');
+        statsDiv.className = 'mat-stats';
+
+        const statItems = [
+          { number: stats.totalRows, label: 'Lignes totales' },
+          { number: stats.filteredRows, label: 'Lignes filtrées' },
+          { number: stats.totalColumns, label: 'Colonnes totales' },
+          { number: stats.selectedColumns, label: 'Colonnes affichées' }
+        ];
+
+        statItems.forEach(item => {
+          const statItem = document.createElement('div');
+          statItem.className = 'mat-stat-item';
+
+          const statNumber = document.createElement('div');
+          statNumber.className = 'mat-stat-number';
+          statNumber.textContent = item.number;
+
+          const statLabel = document.createElement('div');
+          statLabel.className = 'mat-stat-label';
+          statLabel.textContent = item.label;
+
+          statItem.appendChild(statNumber);
+          statItem.appendChild(statLabel);
+          statsDiv.appendChild(statItem);
+        });
+
+        container.appendChild(statsDiv);
+      }
+
+      // Sélection des colonnes
+      if (appState.columns.length > 0) {
+        // Colonnes de la table
+        const tableColumnsSection = document.createElement('div');
+        tableColumnsSection.className = 'mat-section';
+
+        const tableColumnsTitle = document.createElement('h3');
+        tableColumnsTitle.textContent = `Colonnes de la table (${appState.selectedColumns.length} sélectionnées)`;
+        tableColumnsSection.appendChild(tableColumnsTitle);
+
+        const tableColumnsList = document.createElement('div');
+        tableColumnsList.className = 'mat-badge-list';
+
+        appState.columns.forEach(col => {
+          const isUsedInModal = appState.columnsInModal1.includes(col) || 
+                              appState.columnsInModal2.includes(col) || 
+                              appState.columnsInModal3.includes(col) ||
+                              appState.columnsInModal4.includes(col);
+          const isSelected = appState.selectedColumns.includes(col);
+
+          const badge = document.createElement('div');
+          badge.className = `mat-badge ${isSelected ? 'selected' : ''} ${isUsedInModal ? 'disabled' : ''}`;
+          badge.textContent = truncateColumnName(col, 15);
+          badge.title = col;
+
+          if (!isUsedInModal) {
+            badge.addEventListener('click', () => toggleColumn(col));
+          }
+
+          tableColumnsList.appendChild(badge);
+        });
+
+        tableColumnsSection.appendChild(tableColumnsList);
+        container.appendChild(tableColumnsSection);
+
+        // Colonnes des modaux
+        for (let modalNum = 1; modalNum <= 4; modalNum++) {
+          const modalSection = document.createElement('div');
+          modalSection.className = 'mat-section';
+
+          const modalTitle = document.createElement('h3');
+          modalTitle.textContent = modalNum === 1 ? 'Modal 1 - Informations détaillées' :
+                                   modalNum === 2 ? 'Modal 2 - Barres verticales' :
+                                   modalNum === 3 ? 'Modal 3 - Graphique circulaire' :
+                                   'Modal 4 - Barres horizontales';
+          modalSection.appendChild(modalTitle);
+
+          const modalColumnsList = document.createElement('div');
+          modalColumnsList.className = 'mat-badge-list';
+
+          const availableColumns = getAvailableColumnsForModal(modalNum);
+          const modalColumns = {
+            1: appState.columnsInModal1,
+            2: appState.columnsInModal2,
+            3: appState.columnsInModal3,
+            4: appState.columnsInModal4
+          };
+
+          availableColumns.forEach(col => {
+            const isSelected = modalColumns[modalNum].includes(col);
+
+            const badge = document.createElement('div');
+            badge.className = `mat-badge ${isSelected ? 'selected' : ''}`;
+            badge.textContent = truncateColumnName(col, 15);
+            badge.title = col;
+            badge.addEventListener('click', () => toggleModalColumn(modalNum, col));
+
+            modalColumnsList.appendChild(badge);
+          });
+
+          modalSection.appendChild(modalColumnsList);
+          container.appendChild(modalSection);
+        }
+      }
+
+      // Filtres
+      if (appState.selectedColumns.length > 0) {
+        const filtersSection = document.createElement('div');
+        filtersSection.className = 'mat-section';
+
+        const filtersHeader = document.createElement('div');
+        filtersHeader.className = 'mat-filters-header';
+
+        const filtersTitle = document.createElement('h3');
+        filtersTitle.textContent = 'Filtres dynamiques';
+
+        const clearAllBtn = document.createElement('button');
+        clearAllBtn.className = 'mat-clear-all-filters';
+        clearAllBtn.textContent = `Effacer tout (${activeFilters.length})`;
+        clearAllBtn.disabled = activeFilters.length === 0;
+        clearAllBtn.addEventListener('click', clearAllFilters);
+
+        filtersHeader.appendChild(filtersTitle);
+        filtersHeader.appendChild(clearAllBtn);
+        filtersSection.appendChild(filtersHeader);
+
+        // Indicateur de filtres actifs
+        if (activeFilters.length > 0) {
+          const activeFiltersDiv = document.createElement('div');
+          activeFiltersDiv.className = 'mat-active-filters-indicator';
+          activeFiltersDiv.textContent = `${activeFilters.length} filtre(s) actif(s): ${activeFilters.map(([col, val]) => `${col}="${val}"`).join(', ')}`;
+          filtersSection.appendChild(activeFiltersDiv);
+        }
+
+        // Conteneur des filtres
+        const filtersContainer = document.createElement('div');
+        filtersContainer.className = 'mat-filter-container';
+
+        appState.selectedColumns.forEach(col => {
+          const hasValue = appState.filters[col] && appState.filters[col].trim() !== '';
+          const isDropdown = isDropdownColumn(col);
+
+          const filterGroup = document.createElement('div');
+          filterGroup.className = 'mat-filter-group';
+
+          const label = document.createElement('label');
+          label.className = 'mat-filter-label';
+          label.title = col;
+
+          const labelText = document.createElement('span');
+          labelText.textContent = truncateColumnName(col, 18);
+          label.appendChild(labelText);
+
+          if (hasValue) {
+            const badge = document.createElement('span');
+            badge.className = 'mat-filter-badge';
+            badge.textContent = '✓';
+            label.appendChild(badge);
+          }
+
+          if (isDropdown) {
+            const listBadge = document.createElement('span');
+            listBadge.style.cssText = 'background: #fd7e14; color: white; padding: 2px 4px; border-radius: 8px; font-size: 9px; font-weight: bold;';
+            listBadge.textContent = 'LIST';
+            label.appendChild(listBadge);
+          }
+
+          filterGroup.appendChild(label);
+
+          // Input ou select
+          if (isDropdown) {
+            const select = document.createElement('select');
+            select.className = `mat-filter-select ${hasValue ? 'has-value' : ''}`;
+
+            const defaultOption = document.createElement('option');
+            defaultOption.value = '';
+            defaultOption.textContent = 'Tous les éléments';
+            select.appendChild(defaultOption);
+
+            (appState.uniqueValues[col] || []).forEach(value => {
+              const option = document.createElement('option');
+              option.value = value;
+              option.textContent = value;
+              option.selected = appState.filters[col] === value;
+              select.appendChild(option);
+            });
+
+            select.addEventListener('change', (e) => handleFilterChange(col, e.target.value));
+            filterGroup.appendChild(select);
+          } else {
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = `mat-filter-input ${hasValue ? 'has-value' : ''}`;
+            input.value = appState.filters[col] || '';
+            input.placeholder = 'Rechercher...';
+            input.addEventListener('change', (e) => handleFilterChange(col, e.target.value));
+            filterGroup.appendChild(input);
+          }
+
+          // Bouton clear
+          if (hasValue) {
+            const clearBtn = document.createElement('button');
+            clearBtn.className = 'mat-filter-clear';
+            clearBtn.textContent = '×';
+            clearBtn.addEventListener('click', () => clearFilter(col));
+            filterGroup.appendChild(clearBtn);
+          }
+
+          filtersContainer.appendChild(filterGroup);
+        });
+
+        filtersSection.appendChild(filtersContainer);
+        container.appendChild(filtersSection);
+
+        // Boutons d'export
+        const exportDiv = document.createElement('div');
+        exportDiv.className = 'mat-export-buttons';
+
+        const exportButtons = [
+          { text: 'Exporter CSV', fn: exportToCSV },
+          { text: 'Exporter Excel', fn: exportToExcel },
+          { text: 'Exporter JSON', fn: exportToJSON }
+        ];
+
+        exportButtons.forEach(({ text, fn }) => {
+          const btn = document.createElement('button');
+          btn.className = 'mat-export-button';
+          btn.textContent = text;
+          btn.addEventListener('click', fn);
+          exportDiv.appendChild(btn);
+        });
+
+        container.appendChild(exportDiv);
+
+        // Table
+        const tableContainer = document.createElement('div');
+        tableContainer.className = 'mat-table-container';
+
+        const table = document.createElement('table');
+        table.className = 'mat-table';
+
+        // Header
+        const thead = document.createElement('thead');
+        const headerRow = document.createElement('tr');
+
+        appState.selectedColumns.forEach(col => {
+          const th = document.createElement('th');
+          th.textContent = truncateColumnName(col, 12);
+          th.title = col;
+          headerRow.appendChild(th);
+        });
+
+        const actionsHeader = document.createElement('th');
+        actionsHeader.textContent = 'Actions';
+        actionsHeader.style.width = '200px';
+        headerRow.appendChild(actionsHeader);
+
+        thead.appendChild(headerRow);
+        table.appendChild(thead);
+
+        // Body
+        const tbody = document.createElement('tbody');
+
+        if (appState.filteredData.length > 0) {
+          appState.filteredData.forEach((row, idx) => {
+            const tr = document.createElement('tr');
+
+            appState.selectedColumns.forEach(col => {
+              const td = document.createElement('td');
+              td.textContent = row[col] || '';
+              td.title = row[col] || '';
+              tr.appendChild(td);
+            });
+
+            // Actions
+            const actionsTd = document.createElement('td');
+            const actionsDiv = document.createElement('div');
+            actionsDiv.className = 'mat-action-buttons';
+
+            const modalButtons = [
+              { type: 'modal1', text: '📄', class: 'modal1' },
+              { type: 'modal2', text: '📊', class: 'modal2' },
+              { type: 'modal3', text: '🥧', class: 'modal3' },
+              { type: 'modal4', text: '📋', class: 'modal4' }
+            ];
+
+            modalButtons.forEach(({ type, text, class: className }) => {
+              const btn = document.createElement('button');
+              btn.className = `mat-modal-button ${className}`;
+              btn.textContent = text;
+              btn.disabled = !canOpenModal(type);
+              btn.addEventListener('click', () => openModalByIndex(type, idx));
+              actionsDiv.appendChild(btn);
+            });
+
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'mat-delete-button';
+            deleteBtn.textContent = '🗑️';
+            deleteBtn.addEventListener('click', () => {
+              if (confirm('Supprimer cette ligne ?')) {
+                deleteRow(idx);
+              }
+            });
+            actionsDiv.appendChild(deleteBtn);
+
+            actionsTd.appendChild(actionsDiv);
+            tr.appendChild(actionsTd);
+            tbody.appendChild(tr);
+          });
+        } else {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = appState.selectedColumns.length + 1;
+          td.className = 'mat-no-data';
+          td.textContent = activeFilters.length > 0 ? 
+            'Aucune donnée ne correspond aux filtres actuels' : 
+            'Aucune donnée à afficher';
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+        }
+
+        table.appendChild(tbody);
+        tableContainer.appendChild(table);
+        container.appendChild(tableContainer);
+      }
+
+      appDiv.appendChild(container);
+      app.appendChild(appDiv);
+    }
+
+    function renderModal() {
+      if (!appState.activeModal || !appState.activeRow) return;
+
+      // Supprimer le modal existant s'il existe
+      const existingModal = document.querySelector('.mat-modal-overlay');
+      if (existingModal) {
+        existingModal.remove();
+      }
+
+      const modalOrder = ['modal1', 'modal2', 'modal3', 'modal4'];
+      const modalNames = {
+        'modal1': 'Informations détaillées',
+        'modal2': 'Barres verticales',
+        'modal3': 'Circulaire', 
+        'modal4': 'Barres horizontales'
+      };
+      
+      const availableModals = modalOrder.filter(modal => canOpenModal(modal));
+      const currentModalIndex = availableModals.indexOf(appState.activeModal);
+      
+      const modalColumns = {
+        'modal1': appState.columnsInModal1,
+        'modal2': appState.columnsInModal2,
+        'modal3': appState.columnsInModal3,
+        'modal4': appState.columnsInModal4
+      };
+
+      // Créer l'overlay
+      const modalOverlay = document.createElement('div');
+      modalOverlay.className = 'mat-modal-overlay';
+      modalOverlay.addEventListener('click', closeModal);
+
+      // Créer le modal principal
+      const modal = document.createElement('div');
+      modal.className = 'mat-modal';
+      modal.addEventListener('click', (e) => e.stopPropagation());
+
+      // Header du modal
+      const header = document.createElement('div');
+      header.className = `mat-modal-header ${appState.activeModal}`;
+      
+      const title = document.createElement('h3');
+      title.className = 'mat-modal-title';
+      title.textContent = appState.activeModal === 'modal1' ? 'Informations détaillées' :
+                         appState.activeModal === 'modal2' ? 'Graphique en barres verticales' :
+                         appState.activeModal === 'modal3' ? 'Graphique circulaire' :
+                         'Graphique en barres horizontales';
+      
+      const closeBtn = document.createElement('button');
+      closeBtn.className = 'mat-modal-close';
+      closeBtn.textContent = '×';
+      closeBtn.addEventListener('click', closeModal);
+      closeBtn.title = 'Fermer';
+      
+      header.appendChild(title);
+      header.appendChild(closeBtn);
+
+      // Contenu du modal
+      const content = document.createElement('div');
+      content.className = 'mat-modal-content';
+
+      // Navigation container
+      const navContainer = document.createElement('div');
+      navContainer.className = 'mat-navigation-container';
+      
+      // Navigation entre modaux
+      const navSection1 = document.createElement('div');
+      navSection1.className = 'mat-nav-section';
+      
+      const prevBtn = document.createElement('button');
+      prevBtn.className = 'mat-nav-button';
+      prevBtn.textContent = '◀';
+      prevBtn.disabled = availableModals.length <= 1;
+      prevBtn.addEventListener('click', () => navigateModal('prev'));
+      prevBtn.title = 'Vue précédente';
+      
+      const navLabel1 = document.createElement('span');
+      navLabel1.className = 'mat-nav-label';
+      navLabel1.textContent = `Vue: ${modalNames[appState.activeModal]} (${currentModalIndex + 1}/${availableModals.length})`;
+      
+      const nextBtn = document.createElement('button');
+      nextBtn.className = 'mat-nav-button';
+      nextBtn.textContent = '▶';
+      nextBtn.disabled = availableModals.length <= 1;
+      nextBtn.addEventListener('click', () => navigateModal('next'));
+      nextBtn.title = 'Vue suivante';
+      
+      navSection1.appendChild(prevBtn);
+      navSection1.appendChild(navLabel1);
+      navSection1.appendChild(nextBtn);
+
+      // Navigation entre lignes
+      const navSection2 = document.createElement('div');
+      navSection2.className = 'mat-nav-section';
+      
+      const prevRowBtn = document.createElement('button');
+      prevRowBtn.className = 'mat-nav-button';
+      prevRowBtn.textContent = '▲';
+      prevRowBtn.disabled = appState.filteredData.length <= 1;
+      prevRowBtn.addEventListener('click', () => navigateRow('prev'));
+      prevRowBtn.title = 'Ligne précédente';
+      
+      const navLabel2 = document.createElement('span');
+      navLabel2.className = 'mat-nav-label';
+      navLabel2.textContent = `Ligne: ${(appState.activeRowIndex || 0) + 1}/${appState.filteredData.length}`;
+      
+      const nextRowBtn = document.createElement('button');
+      nextRowBtn.className = 'mat-nav-button';
+      nextRowBtn.textContent = '▼';
+      nextRowBtn.disabled = appState.filteredData.length <= 1;
+      nextRowBtn.addEventListener('click', () => navigateRow('next'));
+      nextRowBtn.title = 'Ligne suivante';
+      
+      navSection2.appendChild(prevRowBtn);
+      navSection2.appendChild(navLabel2);
+      navSection2.appendChild(nextRowBtn);
+      
+      navContainer.appendChild(navSection1);
+      navContainer.appendChild(navSection2);
+
+      // Info sur les colonnes
+      const info = document.createElement('div');
+      info.className = 'mat-modal-info';
+      const columnsList = modalColumns[appState.activeModal].map(col => truncateColumnName(col, 12)).join(', ');
+      info.textContent = `Colonnes: ${columnsList} | Touches: ←→ (vues) ↑↓ (lignes) Échap (fermer)`;
+
+      content.appendChild(navContainer);
+      content.appendChild(info);
+
+      // Contenu spécifique au modal
+      if (appState.activeModal === 'modal1') {
+        // Modal 1 : Affichage textuel détaillé
+        const textContainer = document.createElement('div');
+        textContainer.className = 'mat-text-display-container';
+        
+        // Résumé des données
+        const summaryDiv = document.createElement('div');
+        summaryDiv.className = 'mat-text-display-summary';
+        
+        const summaryTitle = document.createElement('div');
+        summaryTitle.className = 'mat-text-display-summary-title';
+        summaryTitle.textContent = 'Résumé des données';
+        
+        const summaryContent = document.createElement('div');
+        summaryContent.className = 'mat-text-display-summary-content';
+        summaryContent.textContent = generateDataSummary(appState.activeRow, modalColumns[appState.activeModal]);
+        
+        summaryDiv.appendChild(summaryTitle);
+        summaryDiv.appendChild(summaryContent);
+        textContainer.appendChild(summaryDiv);
+
+        // Affichage détaillé de chaque colonne
+        modalColumns[appState.activeModal].forEach((col, index) => {
+          const item = document.createElement('div');
+          item.className = 'mat-text-display-item';
+          
+          const label = document.createElement('div');
+          label.className = 'mat-text-display-label';
+          label.textContent = col;
+          
+          const value = document.createElement('div');
+          value.className = 'mat-text-display-value';
+          value.textContent = appState.activeRow[col] || '(Valeur vide)';
+          
+          item.appendChild(label);
+          item.appendChild(value);
+          textContainer.appendChild(item);
+        });
+
+        content.appendChild(textContainer);
+        
+      } else {
+        // Modaux 2, 3, 4 : Graphiques
+        const chartContainer = document.createElement('div');
+        chartContainer.className = 'mat-chart-container';
+        
+        const canvas = document.createElement('canvas');
+        canvas.id = `chart-${appState.activeModal}`;
+        canvas.style.cssText = 'max-height: 400px; width: 100%;';
+        
+        chartContainer.appendChild(canvas);
+        content.appendChild(chartContainer);
+      }
+
+      // Assembler le modal
+      modal.appendChild(header);
+      modal.appendChild(content);
+      modalOverlay.appendChild(modal);
+      document.body.appendChild(modalOverlay);
+
+      console.log(`Modal ${appState.activeModal} créé avec succès`);
+    }
+
+    // Gestion clavier
+    document.addEventListener('keydown', (e) => {
+      if (!appState.activeModal) return;
+      
+      switch(e.key) {
+        case 'ArrowLeft':
+          e.preventDefault();
+          navigateModal('prev');
+          break;
+        case 'ArrowRight':
+          e.preventDefault();
+          navigateModal('next');
+          break;
+        case 'ArrowUp':
+          e.preventDefault();
+          navigateRow('prev');
+          break;
+        case 'ArrowDown':
+          e.preventDefault();
+          navigateRow('next');
+          break;
+        case 'Escape':
+          e.preventDefault();
+          closeModal();
+          break;
+      }
+    });
+
+    // Initialisation
+    document.addEventListener('DOMContentLoaded', () => {
+      renderApp();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Formulaire de Fiabilisation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #007bff, #0056b3);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 30px;
+        }
+
+        .step-indicator {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 40px;
+            gap: 10px;
+        }
+
+        .step {
+            padding: 12px 24px;
+            background: #e9ecef;
+            color: #6c757d;
+            border-radius: 25px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .step.active {
+            background: #007bff;
+            color: white;
+            transform: scale(1.05);
+        }
+
+        .step.completed {
+            background: #28a745;
+            color: white;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        .card {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+        }
+
+        .card-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #007bff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #007bff;
+            box-shadow: 0 0 0 3px rgba(0,123,255,0.1);
+            transform: translateY(-1px);
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 16px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #007bff, #0056b3);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,123,255,0.3);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #28a745, #1e7e34);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(40,167,69,0.3);
+        }
+
+        .criteria-section {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 15px 0;
+            border: 2px solid #e9ecef;
+            transition: all 0.3s ease;
+        }
+
+        .criteria-section:hover {
+            border-color: #007bff;
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 20px;
+            margin: 15px 0;
+        }
+
+        .form-check {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 10px 0;
+        }
+
+        .form-check input[type="radio"],
+        .form-check input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .form-check label {
+            cursor: pointer;
+            margin: 0;
+        }
+
+        .result-box {
+            background: linear-gradient(135deg, #e3f2fd, #f3e5f5);
+            border-radius: 10px;
+            padding: 20px;
+            margin: 15px 0;
+            border-left: 4px solid #007bff;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+        }
+
+        .alert {
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin: 15px 0;
+            border: none;
+            font-weight: 500;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            color: #856404;
+            border-left: 4px solid #ffc107;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border-left: 4px solid #17a2b8;
+        }
+
+        .alert-danger {
+            background: #f8d7da;
+            color: #721c24;
+            border-left: 4px solid #dc3545;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border-left: 4px solid #28a745;
+        }
+
+        .badge {
+            background: #6c757d;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .text-area {
+            min-height: 120px;
+            resize: vertical;
+            font-family: inherit;
+        }
+
+        .char-count {
+            text-align: right;
+            font-size: 14px;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+
+        .copy-btn {
+            margin-top: 10px;
+            font-size: 14px;
+            padding: 8px 16px;
+        }
+
+        .d-flex {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .w-100 {
+            width: 100%;
+        }
+
+        .mt-3 {
+            margin-top: 20px;
+        }
+
+        .mb-3 {
+            margin-bottom: 20px;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 768px) {
+            .row {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+
+            .step-indicator {
+                flex-wrap: wrap;
+                gap: 5px;
+            }
+
+            .step {
+                padding: 8px 16px;
+                font-size: 14px;
+            }
+
+            .radio-group {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .d-flex {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .main-content {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🔧 Formulaire de Fiabilisation</h1>
+            <p>Système de traitement des critères de réparation et sérialisation</p>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Step Indicator -->
+            <div class="step-indicator">
+                <div class="step active" id="step-1">1. Informations</div>
+                <div class="step" id="step-2">2. Critères</div>
+                <div class="step" id="step-3">3. Sérialisation</div>
+                <div class="step" id="step-4">4. Résultat</div>
+            </div>
+
+            <div class="row">
+                <!-- Left Column -->
+                <div>
+                    <!-- Step 1: Basic Information -->
+                    <div class="card fade-in" id="section-1">
+                        <div class="card-title">
+                            📋 Informations de base
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">ATLC *</label>
+                            <input type="text" class="form-control" id="atlc" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Mot Clé *</label>
+                            <input type="text" class="form-control" id="motCle" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Emploi (programme d'armement)</label>
+                            <input type="text" class="form-control" id="emploi">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Description</label>
+                            <input type="text" class="form-control" id="description">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Commentaire logistique</label>
+                            <input type="text" class="form-control" id="logistique">
+                        </div>
+                        
+                        <div class="d-flex">
+                            <button type="button" class="btn btn-secondary" onclick="resetAll()">
+                                🔄 Réinitialiser
+                            </button>
+                            <button type="button" class="btn btn-primary" onclick="goToStep(2)">
+                                Suivant ➡️
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Criteria -->
+                    <div class="card fade-in hidden" id="section-2">
+                        <div class="card-title">
+                            🧮 Calcul des critères
+                        </div>
+                        
+                        <div class="criteria-section">
+                            <h6>Type d'objet :</h6>
+                            <div class="radio-group">
+                                <div class="form-check">
+                                    <input type="radio" name="typeObjet" id="article" value="article" onchange="showCriteria()">
+                                    <label for="article">Article</label>
+                                </div>
+                                <div class="form-check">
+                                    <input type="radio" name="typeObjet" id="materiel" value="materiel" onchange="showCriteria()">
+                                    <label for="materiel">Matériel</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Article Criteria -->
+                        <div id="criteresArticle" class="criteria-section hidden">
+                            <h6>Critères pour Article :</h6>
+                            <div class="form-check">
+                                <input type="checkbox" id="consommable">
+                                <label for="consommable">Consommable</label>
+                            </div>
+                            <div class="form-check">
+                                <input type="checkbox" id="nonReparableArticle">
+                                <label for="nonReparableArticle">Non Réparable</label>
+                            </div>
+                            <div class="form-check">
+                                <input type="checkbox" id="nonEchangeableGarantie">
+                                <label for="nonEchangeableGarantie">Non Échangeable (Garantie ou MCO)</label>
+                            </div>
+                        </div>
+
+                        <!-- Material Criteria -->
+                        <div id="criteresMateriel" class="criteria-section hidden">
+                            <h6>Critères pour Matériel :</h6>
+                            <div class="form-check">
+                                <input type="checkbox" id="reparableLocalement">
+                                <label for="reparableLocalement">Réparable Localement</label>
+                            </div>
+                            <div class="form-check">
+                                <input type="checkbox" id="echangeableLocalement">
+                                <label for="echangeableLocalement">Échangeable Localement</label>
+                            </div>
+                            <div class="form-check">
+                                <input type="checkbox" id="reparableCNSO">
+                                <label for="reparableCNSO">Réparable au CNSO</label>
+                            </div>
+                            <div class="form-check">
+                                <input type="checkbox" id="reformableCNSO">
+                                <label for="reformableCNSO">Réformable au CNSO</label>
+                            </div>
+                            <div class="form-check">
+                                <input type="checkbox" id="reparableIndustriel">
+                                <label for="reparableIndustriel">Réparable par Industriel</label>
+                            </div>
+                            <div class="form-check">
+                                <input type="checkbox" id="transiterCNSO">
+                                <label for="transiterCNSO">Doit Transiter par le CNSO</label>
+                            </div>
+                        </div>
+
+                        <button class="btn btn-success w-100 mb-3" onclick="calculateCriteria()">
+                            🧮 Calculer les Critères
+                        </button>
+
+                        <div id="resultatCriteres" class="result-box">
+                            ℹ️ Sélectionnez le type d'objet et les critères.
+                        </div>
+
+                        <div class="d-flex">
+                            <button type="button" class="btn btn-secondary" onclick="goToStep(1)">
+                                ⬅️ Précédent
+                            </button>
+                            <button type="button" class="btn btn-primary" onclick="goToStep(3)">
+                                Suivant ➡️
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Serialization -->
+                    <div class="card fade-in hidden" id="section-3">
+                        <div class="card-title">
+                            🏷️ Détermination de la sérialisation
+                        </div>
+                        
+                        <div class="criteria-section">
+                            <h6>Critères de sérialisation :</h6>
+                            <div class="form-check">
+                                <input type="radio" name="critereSerial" value="non">
+                                <label>Non réparable</label>
+                            </div>
+                            <div class="form-check">
+                                <input type="radio" name="critereSerial" value="local">
+                                <label>Réparable en local</label>
+                            </div>
+                            <div class="form-check">
+                                <input type="radio" name="critereSerial" value="centrale">
+                                <label>Réparable en centrale</label>
+                            </div>
+                            <div class="form-check">
+                                <input type="radio" name="critereSerial" value="externe">
+                                <label>Réparable par prestataire externe</label>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Prix du matériel (€)</label>
+                            <input type="number" class="form-control" id="prixMateriel" min="0" step="0.01" placeholder="0.00">
+                        </div>
+
+                        <button class="btn btn-success w-100 mb-3" onclick="calculateSerialization()">
+                            🏷️ Déterminer la Sérialisation
+                        </button>
+
+                        <div id="resultatSerialization" class="result-box">
+                            ℹ️ Sélectionnez les critères et le prix.
+                        </div>
+
+                        <div class="d-flex">
+                            <button type="button" class="btn btn-secondary" onclick="goToStep(2)">
+                                ⬅️ Précédent
+                            </button>
+                            <button type="button" class="btn btn-primary" onclick="goToStep(4)">
+                                Finaliser ✅
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 4: Final Results -->
+                    <div class="card fade-in hidden" id="section-4">
+                        <div class="card-title">
+                            ✅ Résultats finaux
+                        </div>
+                        
+                        <div class="alert alert-success">
+                            <h6>✅ Traitement terminé avec succès</h6>
+                            <p>Les textes de fiabilisation ont été générés automatiquement selon vos critères.</p>
+                        </div>
+
+                        <div class="d-flex">
+                            <button type="button" class="btn btn-secondary" onclick="goToStep(3)">
+                                ⬅️ Précédent
+                            </button>
+                            <button type="button" class="btn btn-primary" onclick="goToStep(1)">
+                                🔄 Nouveau formulaire
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column - Results -->
+                <div>
+                    <!-- Generated Text -->
+                    <div class="card">
+                        <div class="card-title">
+                            📄 Texte de fiabilisation généré
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">
+                                Procédure simplifiée 
+                                <span id="countPS" class="badge">0</span> caractères
+                            </label>
+                            <textarea id="textAreaPS" class="form-control text-area" rows="4" readonly placeholder="Le texte sera généré automatiquement..."></textarea>
+                            <div class="char-count" id="lengthPS">0 caractères</div>
+                            <button type="button" class="btn btn-primary copy-btn" onclick="copyText('textAreaPS')">
+                                📋 Copier
+                            </button>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">
+                                Procédure complète 
+                                <span id="countPC" class="badge">0</span> caractères
+                            </label>
+                            <textarea id="textAreaPC" class="form-control text-area" rows="6" readonly placeholder="Le texte sera généré automatiquement..."></textarea>
+                            <div class="char-count" id="lengthPC">0 caractères</div>
+                            <button type="button" class="btn btn-primary copy-btn" onclick="copyText('textAreaPC')">
+                                📋 Copier
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Procedure Checklist -->
+                    <div class="card">
+                        <div class="card-title">
+                            ✅ Procédure à suivre
+                        </div>
+                        
+                        <div class="criteria-section">
+                            <div class="form-check">
+                                <input type="checkbox" id="check1">
+                                <label for="check1">
+                                    <strong>Étape 1 :</strong> Aller dans SILICIUM
+                                </label>
+                            </div>
+                            <small style="color: #6c757d; margin-left: 26px; display: block;">
+                                Cliquer sur "NNO sans critères de réparabilité"
+                            </small>
+                        </div>
+
+                        <div class="criteria-section">
+                            <div class="form-check">
+                                <input type="checkbox" id="check2">
+                                <label for="check2">
+                                    <strong>Étape 2 :</strong> Rechercher le prix
+                                </label>
+                            </div>
+                            <small style="color: #6c757d; margin-left: 26px; display: block;">
+                                Ouvrir l'onglet "RA CE"
+                            </small>
+                        </div>
+
+                        <div class="criteria-section">
+                            <div class="form-check">
+                                <input type="checkbox" id="check3">
+                                <label for="check3">
+                                    <strong>Étape 3 :</strong> Déterminer la sérialisation
+                                </label>
+                            </div>
+                            <small style="color: #6c757d; margin-left: 26px; display: block;">
+                                Voir conditions selon type d'objet
+                            </small>
+                        </div>
+
+                        <div class="criteria-section">
+                            <div class="form-check">
+                                <input type="checkbox" id="check4">
+                                <label for="check4">
+                                    <strong>Étape 4 :</strong> Renseigner l'ATLC
+                                </label>
+                            </div>
+                            <small style="color: #6c757d; margin-left: 26px; display: block;">
+                                Remplacer "ATLC1" par "ATLC2" si nécessaire
+                            </small>
+                        </div>
+
+                        <!-- Important Notes -->
+                        <div class="alert alert-warning">
+                            ⚠️ <strong>Important :</strong> Matériel Sérialisé si > 400 € OU décision des "admin-ref"
+                        </div>
+
+                        <div class="alert alert-info">
+                            ℹ️ Il existe la procédure <strong>"simplifiée"</strong> et la procédure <strong>"complète"</strong>
+                        </div>
+
+                        <div class="alert alert-danger">
+                            ⚠️ Garder les informations logistiques déjà présentes et indiquer <strong>---</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentStep = 1;
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            setupEventListeners();
+            generateText(); // Generate initial text
+        });
+
+        function setupEventListeners() {
+            // Listen for input changes to auto-generate text
+            const inputs = ['atlc', 'motCle', 'emploi', 'description', 'logistique'];
+            inputs.forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.addEventListener('input', generateText);
+                }
+            });
+
+            // Listen for criteria changes
+            document.querySelectorAll('input[type="checkbox"], input[type="radio"]').forEach(input => {
+                input.addEventListener('change', generateText);
+            });
+
+            // Listen for price changes
+            const prixElement = document.getElementById('prixMateriel');
+            if (prixElement) {
+                prixElement.addEventListener('input', generateText);
+            }
+        }
+
+        function goToStep(step) {
+            // Hide all sections
+            for (let i = 1; i <= 4; i++) {
+                const section = document.getElementById(`section-${i}`);
+                const stepIndicator = document.getElementById(`step-${i}`);
+                
+                if (section) section.classList.add('hidden');
+                if (stepIndicator) {
+                    stepIndicator.classList.remove('active', 'completed');
+                }
+            }
+
+            // Show target section
+            const targetSection = document.getElementById(`section-${step}`);
+            const targetStep = document.getElementById(`step-${step}`);
+            
+            if (targetSection) {
+                targetSection.classList.remove('hidden');
+                targetSection.classList.add('fade-in');
+            }
+            if (targetStep) {
+                targetStep.classList.add('active');
+            }
+
+            // Mark previous steps as completed
+            for (let i = 1; i < step; i++) {
+                const stepIndicator = document.getElementById(`step-${i}`);
+                if (stepIndicator) {
+                    stepIndicator.classList.add('completed');
+                }
+            }
+
+            currentStep = step;
+            generateText();
+        }
+
+        function showCriteria() {
+            const typeObjet = document.querySelector('input[name="typeObjet"]:checked');
+            const articleDiv = document.getElementById('criteresArticle');
+            const materielDiv = document.getElementById('criteresMateriel');
+            
+            if (articleDiv) articleDiv.classList.add('hidden');
+            if (materielDiv) materielDiv.classList.add('hidden');
+            
+            if (typeObjet) {
+                if (typeObjet.value === 'article' && articleDiv) {
+                    articleDiv.classList.remove('hidden');
+                } else if (typeObjet.value === 'materiel' && materielDiv) {
+                    materielDiv.classList.remove('hidden');
+                }
+            }
+        }
+
+        function calculateCriteria() {
+            const typeObjet = document.querySelector('input[name="typeObjet"]:checked');
+            const resultDiv = document.getElementById('resultatCriteres');
+            
+            if (!resultDiv) return;
+            
+            if (!typeObjet) {
+                resultDiv.innerHTML = '⚠️ Veuillez sélectionner un type d\'objet.';
+                return;
+            }
+
+            let criteres = [];
+            let serializable = false;
+
+            if (typeObjet.value === 'article') {
+                if (document.getElementById('consommable')?.checked) criteres.push('Consommable');
+                if (document.getElementById('nonReparableArticle')?.checked) criteres.push('Non Réparable');
+                if (document.getElementById('nonEchangeableGarantie')?.checked) criteres.push('Non Échangeable');
+                serializable = criteres.length === 0;
+            } else {
+                if (document.getElementById('reparableLocalement')?.checked) criteres.push('Réparable Localement');
+                if (document.getElementById('echangeableLocalement')?.checked) criteres.push('Échangeable Localement');
+                if (document.getElementById('reparableCNSO')?.checked) criteres.push('Réparable au CNSO');
+                if (document.getElementById('reformableCNSO')?.checked) criteres.push('Réformable au CNSO');
+                if (document.getElementById('reparableIndustriel')?.checked) criteres.push('Réparable par Industriel');
+                if (document.getElementById('transiterCNSO')?.checked) criteres.push('Transiter par CNSO');
+                serializable = criteres.length > 0;
+            }
+
+            const result = `
+                <div style="text-align: left;">
+                    <h6 style="color: #28a745; margin-bottom: 10px;">✅ Analyse des critères :</h6>
+                    <p><strong>Type :</strong> ${typeObjet.value}</p>
+                    <p><strong>Critères :</strong> ${criteres.length > 0 ? criteres.join(', ') : 'Aucun'}</p>
+                    <p><strong>Recommandation :</strong> ${serializable ? 
+                        '<span style="color: #28a745;">✅ Sérialisation recommandée</span>' : 
+                        '<span style="color: #ffc107;">⚠️ Sérialisation non recommandée</span>'}</p>
+                </div>
+            `;
+            
+            resultDiv.innerHTML = result;
+        }
+
+        function calculateSerialization() {
+            const critere = document.querySelector('input[name="critereSerial"]:checked');
+            const prix = parseFloat(document.getElementById('prixMateriel')?.value) || 0;
+            const resultDiv = document.getElementById('resultatSerialization');
+            
+            if (!resultDiv) return;
+            
+            if (!critere) {
+                resultDiv.innerHTML = '⚠️ Veuillez sélectionner un critère.';
+                return;
+            }
+
+            let serializable = false;
+            let raison = '';
+
+            if (prix > 400) {
+                serializable = true;
+                raison = `Prix supérieur à 400€ (${prix}€)`;
+            } else if (critere.value !== 'non') {
+                serializable = true;
+                raison = 'Matériel réparable';
+            } else {
+                raison = 'Matériel non réparable et prix < 400€';
+            }
+
+            const critereText = critere.nextElementSibling ? critere.nextElementSibling.textContent : critere.value;
+
+            const result = `
+                <div style="text-align: left;">
+                    <h6 style="color: #17a2b8; margin-bottom: 10px;">🏷️ Résultat de la sérialisation :</h6>
+                    <p><strong>Prix :</strong> ${prix}€</p>
+                    <p><strong>Critère :</strong> ${critereText}</p>
+                    <p><strong>Décision :</strong> ${serializable ? 
+                        '<span style="color: #28a745;">✅ SÉRIALISATION REQUISE</span>' : 
+                        '<span style="color: #dc3545;">❌ PAS DE SÉRIALISATION</span>'}</p>
+                    <p><strong>Raison :</strong> ${raison}</p>
+                </div>
+            `;
+            
+            resultDiv.innerHTML = result;
+        }
+
+        function generateText() {
+            const atlc = document.getElementById('atlc')?.value || '';
+            const motCle = document.getElementById('motCle')?.value || '';
+            const emploi = document.getElementById('emploi')?.value || '';
+            const description = document.getElementById('description')?.value || '';
+            const logistique = document.getElementById('logistique')?.value || '';
+
+            // Simplified procedure
+            let textPS = '';
+            if (motCle) {
+                textPS = `®${motCle}`;
+                if (emploi) textPS += ` / ${emploi}`;
+                if (description) textPS += ` : ${description}`;
+                if (logistique) textPS += `\n--- ${logistique} ---`;
+            }
+
+            // Complete procedure
+            let textPC = textPS;
+            if (textPS && atlc) {
+                textPC += `\n\n${atlc || 'ATLC2'} : ${emploi || motCle} : ${description || 'Description technique'}`;
+                if (logistique) textPC += `\n--- INFORMATIONS LOGISTIQUES ---\n${logistique}`;
+            }
+
+            // Update text areas
+            updateTextArea('textAreaPS', textPS);
+            updateTextArea('textAreaPC', textPC);
+        }
+
+        function updateTextArea(id, text) {
+            const textarea = document.getElementById(id);
+            if (!textarea) return;
+            
+            textarea.value = text;
+            
+            const length = text.length;
+            const countElement = document.getElementById(id === 'textAreaPS' ? 'countPS' : 'countPC');
+            const lengthElement = document.getElementById(id === 'textAreaPS' ? 'lengthPS' : 'lengthPC');
+            
+            if (countElement) countElement.textContent = length;
+            if (lengthElement) lengthElement.textContent = `${length} caractères`;
+        }
+
+        function copyText(textareaId) {
+            const textarea = document.getElementById(textareaId);
+            if (!textarea) return;
+            
+            textarea.select();
+            document.execCommand('copy');
+            
+            // Visual feedback
+            const button = event.target;
+            const originalText = button.textContent;
+            button.textContent = '✅ Copié !';
+            button.style.background = '#28a745';
+            
+            setTimeout(() => {
+                button.textContent = originalText;
+                button.style.background = '';
+            }, 2000);
+        }
+
+        function resetAll() {
+            // Reset all inputs
+            document.querySelectorAll('input').forEach(input => {
+                if (input.type === 'checkbox' || input.type === 'radio') {
+                    input.checked = false;
+                } else {
+                    input.value = '';
+                }
+            });
+            
+            // Hide criteria sections
+            const articleDiv = document.getElementById('criteresArticle');
+            const materielDiv = document.getElementById('criteresMateriel');
+            if (articleDiv) articleDiv.classList.add('hidden');
+            if (materielDiv) materielDiv.classList.add('hidden');
+            
+            // Reset result displays
+            const resultatCriteres = document.getElementById('resultatCriteres');
+            const resultatSerialization = document.getElementById('resultatSerialization');
+            if (resultatCriteres) resultatCriteres.innerHTML = 'ℹ️ Sélectionnez le type d\'objet et les critères.';
+            if (resultatSerialization) resultatSerialization.innerHTML = 'ℹ️ Sélectionnez les critères et le prix.';
+            
+            // Reset checkboxes
+            document.querySelectorAll('input[type="checkbox"][id^="check"]').forEach(cb => {
+                cb.checked = false;
+            });
+            
+            // Generate clean text
+            generateText();
+            
+            // Go back to step 1
+            goToStep(1);
+        }
+    </script>
+</body>
+</html>

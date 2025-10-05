@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Réparateur d'encodage — V_03 (fix remplacements)</title>
+  <style>
+    :root{
+      --pri:#007cba;--pri-d:#005a87;--ok:#28a745;--warn:#ffc107;--err:#dc3545;--bg:#f5f5f5;--card:#fff;
+    }
+    *{box-sizing:border-box}
+    body{font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);margin:0}
+    .container{max-width:1100px;margin:0 auto;padding:24px}
+    h1{margin:0 0 18px;text-align:center;color:#333}
+    .section{background:var(--card);border:1px solid #ddd;border-radius:10px;padding:18px;margin:14px 0}
+    .section h2{margin-top:0;border-bottom:2px solid var(--pri);padding-bottom:6px;color:#444}
+    label{display:block;font-weight:600;margin:8px 0 4px;color:#555}
+    input[type="text"],select,textarea{width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;font-size:14px}
+    textarea{font-family:ui-monospace,Consolas,Menlo,monospace;min-height:220px;resize:vertical}
+    button{background:var(--pri);color:#fff;border:0;border-radius:8px;padding:10px 14px;font-weight:600;cursor:pointer;margin:6px 8px 6px 0}
+    button:hover:not(:disabled){background:var(--pri-d)}
+    button:disabled{opacity:.6;cursor:not-allowed}
+    .btn-ok{background:var(--ok)}.btn-err{background:var(--err)}.btn-warn{background:#6c757d}
+    .row{display:grid;gap:12px}
+    .row-3{grid-template-columns:1fr 1fr auto}
+    .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+    .stat{background:#fff;border:1px solid #e5e5e5;border-radius:8px;text-align:center;padding:12px}
+    .stat b{display:block;font-size:20px;color:var(--pri)}
+    .status{margin-top:8px;border-radius:8px;padding:10px;border:1px solid}
+    .status.ok{background:#d4edda;border-color:#c3e6cb;color:#155724}
+    .status.warn{background:#fff3cd;border-color:#ffe8a1;color:#856404}
+    .status.err{background:#f8d7da;border-color:#f5c6cb;color:#721c24}
+    .status.debug{background:#e7f3ff;border-color:#bee5eb;color:#004085;font-family:ui-monospace,Consolas,monospace}
+    .chips{display:flex;flex-wrap:wrap;gap:6px;max-height:220px;overflow:auto;background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:10px}
+    .chip{font-family:ui-monospace,Consolas,monospace;border:2px solid #e5e5e5;background:#f3f5f7;color:#222;border-radius:999px;padding:6px 10px;cursor:pointer;line-height:1}
+    .chip:hover{border-color:var(--pri);transform:scale(1.03)}
+    .chip.bad{background:#fde8ea;border-color:#f5c6cb;color:#7c1020}
+    .rules{background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:10px}
+    .rule{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f8f9fa;border:1px solid #e9ecef;border-radius:10px;padding:8px 10px;margin:6px 0}
+    .rule .txt{display:flex;align-items:center;gap:10px}
+    .kbd{font-family:ui-monospace,Consolas,monospace;background:#eef1f4;border:1px solid #d9dee3;border-radius:6px;padding:2px 6px}
+    .arrow{color:var(--pri);font-weight:800}
+    .switch{display:flex;align-items:center;gap:8px}
+    .muted{color:#6b7280;font-size:13px}
+    .row-2{grid-template-columns:1fr 1fr}
+    #toInput:focus {border-color: var(--pri);outline: 2px solid rgba(0, 124, 186, 0.2);}
+    .auto-filled {background-color: #e7f3ff !important;border-color: var(--pri) !important;}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🔧 Réparateur d'encodage — V_03</h1>
+
+    <div class="section">
+      <h2>1) Sélection du fichier</h2>
+      <label>Choisir un fichier</label>
+      <input type="file" id="fileInput" />
+      <label>Encodage (optionnel)</label>
+      <select id="encodingSelect">
+        <option value="auto">Détection automatique</option>
+        <option value="utf-8">UTF-8</option>
+        <option value="windows-1252">Windows-1252</option>
+        <option value="iso-8859-1">ISO-8859-1</option>
+      </select>
+      <button id="analyzeBtn">Analyser</button>
+      <div id="fileStatus"></div>
+    </div>
+
+    <div class="section">
+      <h2>2) Contenu</h2>
+      <textarea id="contentArea" placeholder="Le contenu apparaîtra ici… Vous pouvez aussi coller du texte directement pour tester les remplacements"></textarea>
+      <div>
+        <button id="repairBtn" class="btn-warn" disabled title="Analysez un fichier ou saisissez du texte pour activer">Réparer automatiquement</button>
+        <button id="clearAllBtn" class="btn-err">Effacer tout</button>
+        <button id="exportBtn" class="btn-ok" disabled title="Analysez un fichier ou saisissez du texte pour activer">💾 Export simple</button>
+        <button id="exportAdvancedBtn" class="btn-ok" disabled title="Analysez un fichier ou saisissez du texte pour activer">📊 Export avancé</button>
+        <button id="forceRefreshBtn" class="btn-warn" title="Force la mise à jour des statistiques">🔄 Actualiser</button>
+      </div>
+      <div id="contentStatus"></div>
+      <div class="grid-4" id="stats"></div>
+    </div>
+
+    <div class="section">
+      <h2>3) Caractères & séquences détectés</h2>
+      <p class="muted">Cliquez pour pré-remplir le formulaire de remplacement. <b>Astuce:</b> les séquences <span class="kbd">ÃƒÆ'x</span> sont listées ci-dessous.</p>
+      <label>Caractères spéciaux (un par un)</label>
+      <div id="charsBox" class="chips">Analysez un fichier ou tapez du texte pour lister les caractères…</div>
+      <label style="margin-top:10px">Séquences suspectes (ex: <span class="kbd">ÃƒÆ'Ã‚©</span>)</label>
+      <div id="seqsBox" class="chips">—</div>
+    </div>
+
+    <div class="section">
+      <h2>4) 🎯 Remplacements personnalisés</h2>
+      <div class="row row-3">
+        <div>
+          <label>Caractère / séquence à remplacer</label>
+          <input id="fromInput" type="text" placeholder="Ex: ÃƒÆ'Ã‚©" maxlength="50" />
+        </div>
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <label>Remplacer par</label>
+            <label class="switch"><input type="checkbox" id="autosuggest" checked /> <span class="muted">Auto-suggestion</span></label>
+          </div>
+          <input id="toInput" type="text" placeholder="Ex: é" maxlength="50" />
+          <div class="muted" style="font-size:11px;margin-top:2px" id="toInputHelp">💡 Vous pouvez saisir librement ici</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:end">
+          <button id="addRuleBtn" class="btn-ok">➕ Ajouter</button>
+          <button id="testPairBtn" title="Tester uniquement cette paire sur l'aperçu">🧪 Tester</button>
+          <button id="applyDirectBtn" class="btn-warn" title="Appliquer directement cette paire au texte">⚡ Appliquer</button>
+        </div>
+      </div>
+      <div id="formStatus"></div>
+
+      <h3 style="margin-top:14px">Règles actives</h3>
+      <div id="rules" class="rules"><span class="muted">Aucune règle pour l'instant.</span></div>
+      <div style="margin-top:8px">
+        <button id="applyRulesBtn" class="btn-ok" disabled>✨ Appliquer toutes les règles</button>
+        <button id="loadPresetsBtn">📋 Charger des règles prédéfinies</button>
+        <button id="clearRulesBtn" class="btn-err">🗑️ Tout effacer</button>
+        <button id="toggleDebugVisibleBtn" class="btn-warn" style="font-size:12px">🛠 Debug</button>
+      </div>
+      <div id="rulesStatus"></div>
+    </div>
+
+    <div class="section">
+      <h2>5) 📋 Aperçu du dernier test</h2>
+      <p class="muted">Utilisez <b>🧪 Tester</b> ci-dessus pour générer un aperçu, puis exportez-le dans le format de votre choix.</p>
+      <textarea id="preview" placeholder="Le résultat du test s'affichera ici… Utilisez le bouton '🧪 Tester' pour générer un aperçu" readonly></textarea>
+      <div style="margin-top:8px">
+        <button id="exportPreviewBtn" class="btn-ok" disabled title="Exportez le contenu de l'aperçu dans le format choisi">💾 Exporter l'aperçu</button>
+        <!-- ✅ Sélecteur élargi à tous les formats -->
+        <select id="previewExportFormat" disabled title="Choisir le format d'export">
+          <option value="txt">Texte (.txt)</option>
+          <option value="html">Page web (.html)</option>
+          <option value="md">Markdown (.md)</option>
+          <option value="json">JSON (.json)</option>
+          <option value="csv">CSV (.csv)</option>
+          <option value="tsv">TSV (.tsv)</option>
+          <option value="xlsx">Excel (.xlsx simulé)</option>
+          <option value="xml">XML (.xml)</option>
+        </select>
+        <button id="clearPreviewBtn" class="btn-err" disabled title="Effacer le contenu de l'aperçu">🗑️ Effacer</button>
+        <span class="muted" style="margin-left:10px;font-size:12px" id="previewSize"></span>
+      </div>
+      <div id="previewStatus"></div>
+    </div>
+
+    <!-- Section Export Avancé -->
+    <div class="section" id="exportSection" style="display:none">
+      <h2>📊 Export avancé</h2>
+      <div class="row row-2">
+        <div>
+          <label>Format d'export</label>
+          <select id="exportFormat">
+            <option value="txt">Texte simple (.txt)</option>
+            <option value="json">Données JSON (.json)</option>
+            <option value="html">Rapport HTML (.html)</option>
+            <option value="csv">Règles CSV (.csv)</option>
+            <option value="zip">Archive complète (.zip)</option>
+          </select>
+        </div>
+        <div>
+          <label>Contenu à inclure</label>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px">
+            <label class="switch"><input type="checkbox" id="includeText" checked /> <span class="muted">Texte transformé</span></label>
+            <label class="switch"><input type="checkbox" id="includeStats" checked /> <span class="muted">Statistiques</span></label>
+            <label class="switch"><input type="checkbox" id="includeRules" checked /> <span class="muted">Règles appliquées</span></label>
+            <label class="switch"><input type="checkbox" id="includeOriginal" /> <span class="muted">Texte original</span></label>
+          </div>
+        </div>
+      </div>
+      
+      <div style="margin-top:12px">
+        <button id="doExportAdvanced" class="btn-ok">📥 Générer et télécharger</button>
+        <button id="previewExport" class="btn-warn">👁️ Aperçu</button>
+        <button id="cancelExport" class="btn-err">❌ Fermer</button>
+      </div>
+      <div id="exportStatus"></div>
+      
+      <div id="exportPreview" style="display:none;margin-top:12px">
+        <h3>Aperçu de l'export :</h3>
+        <textarea id="exportPreviewContent" readonly style="min-height:200px"></textarea>
+      </div>
+    </div>
+
+    <div class="section" id="debugSection" style="display:none">
+      <h2>🛠 Debug</h2>
+      <div id="debugInfo" class="status debug"></div>
+      <button id="toggleDebugBtn" class="btn-warn">Masquer debug</button>
+    </div>
+  </div>
+
+  <script>
+    // --- ÉTAT ---
+    let currentFile=null, currentText="", currentEncoding="utf-8";
+    let rules=[]; // {from:string, to:string}
+    let userHasModifiedToInput = false;
+    let debugMode = false;
+
+    // --- OUTILS UI ---
+    const $=sel=>document.querySelector(sel);
+    const el=(tag,props={})=>Object.assign(document.createElement(tag),props);
+    const put=(id,html)=>{ const box=$(id); if(box) box.innerHTML=html };
+    const status=(node,type,msg)=>{ node.innerHTML=`<div class="status ${type}">${msg}</div>` }
+
+    // --- DEBUG ---
+    function debug(msg) {
+      if (debugMode) {
+        console.log('DEBUG:', msg);
+        const debugInfo = $('#debugInfo');
+        if (debugInfo) {
+          debugInfo.innerHTML += `<div>${escapeHTML(String(msg))}</div>`;
+        }
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.key === 'd') {
+        e.preventDefault();
+        debugMode = !debugMode;
+        const debugSection = $('#debugSection');
+        const toggleBtn = $('#toggleDebugBtn');
+        if (debugMode) {
+          debugSection.style.display = 'block';
+          debug('Mode debug activé');
+          toggleBtn.textContent = 'Masquer debug';
+        } else {
+          debugSection.style.display = 'none';
+          toggleBtn.textContent = 'Afficher debug';
+        }
+      }
+    });
+
+    $('#toggleDebugVisibleBtn').addEventListener('click', () => {
+      debugMode = !debugMode;
+      const debugSection = $('#debugSection');
+      const toggleBtn = $('#toggleDebugBtn');
+      const visibleBtn = $('#toggleDebugVisibleBtn');
+      if (debugMode) {
+        debugSection.style.display = 'block';
+        debug('Mode debug activé via bouton');
+        toggleBtn.textContent = 'Masquer debug';
+        visibleBtn.textContent = '🛠 Debug ON';
+        visibleBtn.className = 'btn-ok';
+        debugSection.scrollIntoView({ behavior: 'smooth' });
+      } else {
+        debugSection.style.display = 'none';
+        visibleBtn.textContent = '🛠 Debug';
+        visibleBtn.className = 'btn-warn';
+      }
+    });
+
+    $('#toggleDebugBtn').addEventListener('click', () => {
+      debugMode = false;
+      $('#debugSection').style.display = 'none';
+      $('#toggleDebugVisibleBtn').textContent = '🛠 Debug';
+      $('#toggleDebugVisibleBtn').className = 'btn-warn';
+    });
+
+    // --- SUGGESTIONS connues ---
+    const SUGG = new Map([
+      ["ÃƒÆ'Ã‚©","é"],["ÃƒÆ'Ã‚¨","è"],["ÃƒÆ' ","à"],["ÃƒÆ'Ã‚§","ç"],["ÃƒÆ'Ã‚ª","ê"],["ÃƒÆ'Ã‚®","î"],["ÃƒÆ'Ã‚´","ô"],["ÃƒÆ'Ã‚¹","ù"],["ÃƒÆ'Ã‚»","û"],
+      ["ÃƒÆ'Ã¢â‚¬°","É"],["ÃƒÆ'Ã‹â€ ","È"],["ÃƒÆ'Ã¢â‚¬","À"],["ÃƒÆ'Ã¢â‚¬¡","Ç"],["Ã¯Â¿Â½","?"],
+      ["Ãƒ©","é"],["Ãƒ¨","è"],["Ãƒ ","à"],["Ãƒ§","ç"],["Ãƒª","ê"],["Ãƒ®","î"],["Ãƒ´","ô"],["Ãƒ¹","ù"],["Ãƒ»","û"],
+      ["Ãƒâ€°","É"],["ÃƒË†","È"],["Ãƒâ‚¬","À"],["Ãƒâ€¡","Ç"]
+    ]);
+
+    // --- REMPLACEMENT ---
+    function performReplace(text, from, to) {
+      if (!text || !from) return {result: text, count: 0};
+      const parts = text.split(from);
+      const count = parts.length - 1;
+      const result = parts.join(to || '');
+      return {result, count};
+    }
+
+    // --- MISE À JOUR BOUTONS APERÇU ---
+    function updatePreviewButtons() {
+      const previewContent = $('#preview').value;
+      const hasPreview = previewContent && previewContent.trim().length > 0;
+      $('#exportPreviewBtn').disabled = !hasPreview;
+      $('#previewExportFormat').disabled = !hasPreview;
+      $('#clearPreviewBtn').disabled = !hasPreview;
+      if (hasPreview) {
+        const size = previewContent.length;
+        const sizeText = size < 1024 ? `${size} caractères` : 
+                        size < 1024*1024 ? `${Math.round(size/1024)} KB` :
+                        `${Math.round(size/(1024*1024))} MB`;
+        $('#previewSize').textContent = sizeText;
+      } else {
+        $('#previewSize').textContent = '';
+      }
+    }
+
+    // --- GESTION CHAMPS ---
+    $('#toInput').addEventListener('input', () => {
+      userHasModifiedToInput = true;
+      $('#toInput').classList.remove('auto-filled');
+      $('#toInputHelp').textContent = '✏️ Saisi manuellement';
+    });
+    $('#fromInput').addEventListener('input', () => {
+      userHasModifiedToInput = false;
+      $('#toInput').classList.remove('auto-filled');
+      $('#toInputHelp').textContent = '💡 Vous pouvez saisir librement ici';
+    });
+
+    // --- FICHIER / DÉCODAGE ---
+    $('#analyzeBtn').addEventListener('click',()=>{
+      const f=$('#fileInput').files[0];
+      if(!f){ return status($('#fileStatus'),'err','Veuillez choisir un fichier.') }
+      currentFile=f; status($('#fileStatus'),'warn','Analyse en cours…');
+      const r=new FileReader();
+      r.onload=e=>{
+        try{
+          const buffer=e.target.result;
+          const out = detectAndDecode(buffer);
+          currentText=out.text; currentEncoding=out.encoding;
+          if (!originalText) originalText = currentText;
+          $('#contentArea').value=currentText; 
+          refreshStats(); 
+          listCharsAndSeqs();
+          const issues = (currentText.match(/ÃƒÆ'.|Ã¯Â¿Â½/g)||[]).length;
+          status($('#contentStatus'), issues? 'warn':'ok', issues? `Décodé (${out.encoding}). ${issues} problème(s) potentiel(s).`:`Décodé avec succès: ${out.encoding}`);
+          status($('#fileStatus'), 'ok', `Fichier analysé avec succès`);
+        }catch(err){ 
+          status($('#fileStatus'),'err','Erreur: '+err.message) 
+        }
+      };
+      r.readAsArrayBuffer(f);
+    });
+
+    function detectAndDecode(buffer){
+      const sel=$('#encodingSelect').value;
+      if(sel!=="auto") return decodeWith(buffer,sel);
+      const bytes=new Uint8Array(buffer);
+      if(bytes.length>=3 && bytes[0]===239 && bytes[1]===187 && bytes[2]===191) return decodeWith(buffer,'utf-8');
+      const cands=['utf-8','windows-1252','iso-8859-1'];
+      let best=null,bestScore=-1; 
+      for(const enc of cands){ try{ const r=decodeWith(buffer,enc); const s=score(r.text); if(s>bestScore){best=r;bestScore=s} }catch{}}
+      if(best) return {...best, method:'auto'}; throw new Error('Impossible de détecter l\'encodage');
+    }
+    function decodeWith(buffer,enc){
+      try{ const d=new TextDecoder(enc,{fatal:true}); return {text:d.decode(buffer),encoding:enc,method:'strict'} }
+      catch{ const d=new TextDecoder(enc,{fatal:false}); return {text:d.decode(buffer),encoding:enc,method:'lenient'} }
+    }
+    function score(t){ let s=1000; s-= (t.match(/Ã¯Â¿Â½/g)||[]).length*100; s-= (t.match(/ÃƒÆ'./g)||[]).length*40; s+= (t.match(/[éèàçêîôùûÉÈÀÇ]/g)||[]).length*2; return Math.max(0,s) }
+
+    // --- RÉPARATION AUTO ---
+    $('#repairBtn').addEventListener('click',()=>{
+      if(!currentText) return status($('#contentStatus'),'err','Aucun texte à réparer.');
+      let result = currentText;
+      let totalFixes = 0;
+      for(const [bad,good] of SUGG){
+        const replacement = performReplace(result, bad, good);
+        if (replacement.count > 0) {
+          result = replacement.result;
+          totalFixes += replacement.count;
+        }
+      }
+      currentText = result; 
+      $('#contentArea').value = result; 
+      refreshStats(); 
+      listCharsAndSeqs();
+      status($('#contentStatus'), totalFixes? 'ok':'warn', 
+        totalFixes? `Réparation appliquée (${totalFixes} remplacement(s)).`: 'Aucun motif connu trouvé.');
+    });
+
+    // --- ACTUALISER ---
+    $('#forceRefreshBtn').addEventListener('click',()=>{
+      refreshStats();
+      listCharsAndSeqs();
+      renderRules();
+      status($('#contentStatus'), 'ok', 'Statistiques actualisées');
+    });
+
+    // --- STATS / LISTES ---
+    $('#contentArea').addEventListener('input',()=>{ 
+      const newText = $('#contentArea').value;
+      if (!originalText && newText && !currentText) { originalText = newText; }
+      currentText = newText; 
+      refreshStats();
+      listCharsAndSeqs();
+    });
+
+    function refreshStats(){ 
+      if(!currentText){ 
+        put('#stats',''); 
+        $('#repairBtn').disabled = true;
+        $('#exportBtn').disabled = true;
+        $('#exportAdvancedBtn').disabled = true;
+        $('#repairBtn').title = 'Analysez un fichier ou saisissez du texte pour activer';
+        $('#exportBtn').title = 'Analysez un fichier ou saisissez du texte pour activer';
+        $('#exportAdvancedBtn').title = 'Analysez un fichier ou saisissez du texte pour activer';
+        return;
+      }
+      $('#repairBtn').disabled = false;
+      $('#exportBtn').disabled = false;
+      $('#exportAdvancedBtn').disabled = false;
+      $('#repairBtn').title = 'Applique les corrections automatiques connues';
+      $('#exportBtn').title = 'Exporte le texte transformé en fichier .txt';
+      $('#exportAdvancedBtn').title = 'Options d\'export avancées avec rapports détaillés';
+      const lines=currentText.split('\n').length, chars=currentText.length, issues=(currentText.match(/ÃƒÆ'.|Ã¯Â¿Â½/g)||[]).length;
+      $('#stats').innerHTML = [
+        stat(lines,'Lignes'), stat(chars,'Caractères'), stat(issues,'Problèmes'), stat(currentEncoding.toUpperCase(),'Encodage')
+      ].join('');
+    }
+    const stat=(n,l)=>`<div class="stat"><b>${n}</b><span class="muted">${l}</span></div>`;
+
+    function listCharsAndSeqs(){
+      const map=new Map();
+      for(let i=0;i<currentText.length;i++){
+        const ch=currentText[i], code=ch.charCodeAt(0);
+        if((code>=32 && code<=126) || ch==='\n' || ch==='\r' || ch==='\t') continue;
+        map.set(ch,(map.get(ch)||0)+1);
+      }
+      const chars=[...map.entries()].sort((a,b)=>b[1]-a[1]);
+      const box=$('#charsBox'); 
+      box.innerHTML='';
+      if(!chars.length){ 
+        box.textContent='Aucun caractère spécial détecté.';
+      } else {
+        for(const [ch,count] of chars){
+          const s=el('button',{className:'chip'+(isProblem(ch)?' bad':''), title:`U+${ch.charCodeAt(0).toString(16).toUpperCase()} — ${count} occ.`});
+          s.textContent = ch===' ' ? '⣀ (espace)' : `${ch} (${count})`;
+          s.dataset.val = ch;
+          box.appendChild(s);
+        }
+      }
+
+      const seqsMap=new Map();
+      const re=/ÃƒÆ'[\u0080-\u00FF]/g; let m;
+      while((m=re.exec(currentText))){ const k=m[0]; seqsMap.set(k,(seqsMap.get(k)||0)+1) }
+      const seqs=[...seqsMap.entries()].sort((a,b)=>b[1]-a[1]).slice(0,120);
+      const sbox=$('#seqsBox'); 
+      sbox.innerHTML='';
+      if(!seqs.length){ 
+        sbox.textContent='Aucune séquence suspecte.';
+      } else {
+        for(const [k,count] of seqs){
+          const b=el('button',{className:'chip bad', title:`${count} occurrence(s)`});
+          b.textContent=`${k} (${count})`; b.dataset.val=k; sbox.appendChild(b);
+        }
+      }
+    }
+    function isProblem(ch){ return ch==='Ã¯Â¿Â½' || ch.charCodeAt(0)===65533 }
+
+    // --- CLIC sur chips ---
+    $('#charsBox').addEventListener('click',onChipClick);
+    $('#seqsBox').addEventListener('click',onChipClick);
+    function onChipClick(e){ 
+      const t=e.target.closest('.chip'); 
+      if(!t) return; 
+      const v=t.dataset.val;
+      $('#fromInput').value=v;
+      if($('#autosuggest').checked && SUGG.has(v) && !userHasModifiedToInput) {
+        const suggestion = SUGG.get(v);
+        $('#toInput').value=suggestion;
+        $('#toInput').classList.add('auto-filled');
+        $('#toInputHelp').textContent = '🤖 Suggestion automatique (modifiable)';
+      } else if (!userHasModifiedToInput) {
+        $('#toInput').value = '';
+        $('#toInput').focus();
+        $('#toInputHelp').textContent = '💡 Saisissez le remplacement désiré';
+      }
+      userHasModifiedToInput = false;
+      status($('#formStatus'),'ok',`Sélectionné: <span class="kbd">${escapeHTML(v)}</span>`);
+    }
+
+    // --- APPLIQUER DIRECT ---
+    $('#applyDirectBtn').addEventListener('click',()=>{
+      const from=$('#fromInput').value, to=$('#toInput').value;
+      if(!from) return status($('#formStatus'),'err','Renseignez le motif à remplacer.');
+      if(!currentText) return status($('#formStatus'),'err','Aucun texte à traiter.');
+      const replacement = performReplace(currentText, from, to);
+      if (replacement.count > 0) {
+        currentText = replacement.result;
+        $('#contentArea').value = currentText;
+        refreshStats();
+        listCharsAndSeqs();
+        status($('#formStatus'),'ok',`✅ ${replacement.count} remplacement(s) effectué(s)`);
+      } else {
+        status($('#formStatus'),'warn','⚠️ Aucune occurrence trouvée');
+      }
+    });
+
+    // --- RÈGLES ---
+    $('#addRuleBtn').addEventListener('click',()=>{
+      const from=$('#fromInput').value, to=$('#toInput').value;
+      if(!from){ return status($('#formStatus'),'err','Veuillez saisir le motif à remplacer.') }
+      const i=rules.findIndex(r=>r.from===from);
+      if(i>=0) rules[i].to=to; else rules.push({from,to});
+      $('#fromInput').value=''; $('#toInput').value=''; 
+      $('#toInput').classList.remove('auto-filled');
+      $('#toInputHelp').textContent = '💡 Vous pouvez saisir librement ici';
+      userHasModifiedToInput = false;
+      renderRules(); status($('#formStatus'),'ok','Règle enregistrée.');
+    });
+
+    $('#clearRulesBtn').addEventListener('click',()=>{ 
+      rules=[]; 
+      renderRules(); 
+      status($('#rulesStatus'),'ok','Toutes les règles ont été supprimées.');
+    });
+
+    $('#loadPresetsBtn').addEventListener('click',()=>{ 
+      rules=[...SUGG].map(([from,to])=>({from,to})); 
+      renderRules(); 
+      status($('#rulesStatus'),'ok',`Règles prédéfinies chargées (${rules.length}).`);
+    });
+
+    $('#applyRulesBtn').addEventListener('click',applyAllRules);
+
+    function renderRules(){
+      const box=$('#rules'); box.innerHTML='';
+      if(!rules.length){ 
+        box.innerHTML='<span class="muted">Aucune règle pour l\'instant.</span>'; 
+        $('#applyRulesBtn').disabled=true; 
+        return 
+      }
+      $('#applyRulesBtn').disabled=false;
+      const sortedRules = [...rules].sort((a,b)=>b.from.length-a.from.length);
+      for(const r of sortedRules){
+        const occ=currentText ? performReplace(currentText, r.from, r.to).count : 0;
+        const row=el('div',{className:'rule'});
+        const txt=el('div',{className:'txt'});
+        txt.innerHTML=`<span class="kbd">${escapeHTML(r.from||'(vide)')}</span><span class="arrow">→</span><span class="kbd">${escapeHTML(r.to||'(supprimer)')}</span><span class="muted">(${occ} occ.)</span>`;
+        const actions=el('div');
+        const edit=el('button',{textContent:'✏️',title:'Éditer'});
+        const del=el('button',{textContent:'🗑️',className:'btn-err',title:'Supprimer'});
+        edit.addEventListener('click',()=>{ $('#fromInput').value=r.from; $('#toInput').value=r.to; $('#fromInput').focus() });
+        del.addEventListener('click',()=>{ 
+          const idx = rules.findIndex(x => x.from===r.from && x.to===r.to);
+          if (idx>-1){ rules.splice(idx,1); renderRules(); }
+        });
+        actions.append(edit,del); row.append(txt,actions); box.appendChild(row);
+      }
+    }
+
+    function applyAllRules(){
+      if(!currentText) return status($('#rulesStatus'),'err','Aucun texte.');
+      if(!rules.length) return status($('#rulesStatus'),'err','Aucune règle.');
+      let result = currentText;
+      let totalReplacements = 0;
+      const orderedRules = [...rules].sort((a,b)=>b.from.length-a.from.length);
+      for(const r of orderedRules){
+        const replacement = performReplace(result, r.from, r.to);
+        if (replacement.count > 0) {
+          result = replacement.result;
+          totalReplacements += replacement.count;
+        }
+      }
+      currentText = result; 
+      $('#contentArea').value = result; 
+      refreshStats(); 
+      listCharsAndSeqs();
+      renderRules();
+      status($('#rulesStatus'), totalReplacements? 'ok':'warn', 
+        totalReplacements? `${totalReplacements} remplacement(s) effectués.`:'Aucun motif trouvé.');
+    }
+
+    // --- TEST PAIRE ---
+    $('#testPairBtn').addEventListener('click',()=>{
+      const from=$('#fromInput').value, to=$('#toInput').value;
+      if(!from) return status($('#formStatus'),'err','Renseignez d\'abord le motif à remplacer.');
+      const sample = currentText.slice(0, 50000);
+      const replacement = performReplace(sample, from, to);
+      $('#preview').value = `⭐ Aperçu (sur ~${sample.length} premiers caractères)\nTrouvés: ${replacement.count}\n\n` + replacement.result;
+      updatePreviewButtons();
+      status($('#formStatus'),'ok', 
+        replacement.count > 0 ? `Test OK — ${replacement.count} occurrence(s) remplacée(s) dans l'aperçu.` : 'Motif introuvable dans l\'aperçu.');
+    });
+
+    // --- EXPORT APERÇU (tous formats) ---
+    function generatePreviewExportData(previewContent, base) {
+      const now = new Date();
+      const metadata = {
+        titre: 'Aperçu du test',
+        dateGeneration: now.toLocaleString('fr-FR'),
+        timestamp: now.toISOString(),
+        fichierSource: base,
+        taille: previewContent.length,
+        lignes: previewContent.split('\n').length
+      };
+      const lines = previewContent.split('\n');
+      let testInfo = {};
+      let contenu = previewContent;
+      if (lines[0] && lines[0].includes('Aperçu')) {
+        const infoMatch = lines[1] && lines[1].match(/Trouvés: (\d+)/);
+        if (infoMatch) {
+          testInfo.occurrencesTrouvees = parseInt(infoMatch[1]);
+          testInfo.echantillonTaille = lines[0].match(/~(\d+)/)?.[1] || 'N/A';
+          contenu = lines.slice(3).join('\n');
+        }
+      }
+      return { metadata, testInfo, contenu, lines };
+    }
+    function exportPreviewAsJSON(data) {
+      const jsonData = {
+        export: {
+          type: 'apercu_test',
+          version: '1.0',
+          metadata: data.metadata,
+          test: data.testInfo,
+          contenu: data.contenu,
+          statistiques: {
+            caracteres: data.contenu.length,
+            lignes: data.lines.length,
+            motsApproximatifs: data.contenu.split(/\s+/).length
+          }
+        }
+      };
+      return {
+        content: JSON.stringify(jsonData, null, 2),
+        mimeType: 'application/json;charset=utf-8',
+        extension: 'json'
+      };
+    }
+    function exportPreviewAsCSV(data) {
+      let csv = 'Type,Propriete,Valeur\n';
+      csv += `Metadata,Titre,"${data.metadata.titre}"\n`;
+      csv += `Metadata,Date,"${data.metadata.dateGeneration}"\n`;
+      csv += `Metadata,Fichier source,"${data.metadata.fichierSource}"\n`;
+      csv += `Metadata,Taille,${data.metadata.taille}\n`;
+      csv += `Metadata,Lignes,${data.metadata.lignes}\n`;
+      if (data.testInfo.occurrencesTrouvees !== undefined) {
+        csv += `Test,Occurrences trouvees,${data.testInfo.occurrencesTrouvees}\n`;
+        csv += `Test,Taille echantillon,"${data.testInfo.echantillonTaille}"\n`;
+      }
+      csv += '\nType,Numero_Ligne,Contenu\n';
+      data.lines.forEach((line, index) => {
+        const cleanLine = line.replace(/"/g, '""');
+        csv += `Contenu,${index + 1},"${cleanLine}"\n`;
+      });
+      return {
+        content: csv,
+        mimeType: 'text/csv;charset=utf-8',
+        extension: 'csv'
+      };
+    }
+    function exportPreviewAsXLSX(data) {
+      const workbook = { SheetNames: ['Résumé', 'Contenu', 'Métadonnées'], Sheets: {} };
+      const resume = [
+        ['Propriété', 'Valeur'],
+        ['Titre', data.metadata.titre],
+        ['Date de génération', data.metadata.dateGeneration],
+        ['Fichier source', data.metadata.fichierSource],
+        ['Taille (caractères)', data.metadata.taille],
+        ['Nombre de lignes', data.metadata.lignes]
+      ];
+      if (data.testInfo.occurrencesTrouvees !== undefined) {
+        resume.push(['Occurrences trouvées', data.testInfo.occurrencesTrouvees]);
+        resume.push(['Taille échantillon', data.testInfo.echantillonTaille]);
+      }
+      const contenuSheet = [['N° Ligne', 'Contenu']];
+      data.lines.forEach((line, index) => { contenuSheet.push([index + 1, line]); });
+      const metaSheet = [
+        ['Catégorie', 'Information', 'Valeur'],
+        ['Export', 'Type', 'Aperçu de test'],
+        ['Export', 'Version', '1.0'],
+        ['Export', 'Timestamp ISO', data.metadata.timestamp],
+        ['Analyse', 'Mots approximatifs', data.contenu.split(/\s+/).length],
+        ['Analyse', 'Caractères non-espaces', data.contenu.replace(/\s/g, '').length]
+      ];
+      let xlsxContent = '=== FEUILLE RÉSUMÉ ===\n';
+      resume.forEach(row => xlsxContent += row.join('\t') + '\n');
+      xlsxContent += '\n=== FEUILLE CONTENU ===\n';
+      contenuSheet.forEach(row => xlsxContent += row.join('\t') + '\n');
+      xlsxContent += '\n=== FEUILLE MÉTADONNÉES ===\n';
+      metaSheet.forEach(row => xlsxContent += row.join('\t') + '\n');
+      return {
+        content: xlsxContent,
+        mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        extension: 'xlsx',
+        note: 'Format XLSX simulé - Pour un vrai fichier Excel, une librairie spécialisée serait nécessaire'
+      };
+    }
+    function exportPreviewAsXML(data) {
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<apercu_test>
+  <metadata>
+    <titre>${escapeHTML(data.metadata.titre)}</titre>
+    <date_generation>${escapeHTML(data.metadata.dateGeneration)}</date_generation>
+    <timestamp>${escapeHTML(data.metadata.timestamp)}</timestamp>
+    <fichier_source>${escapeHTML(data.metadata.fichierSource)}</fichier_source>
+    <taille>${data.metadata.taille}</taille>
+    <lignes>${data.metadata.lignes}</lignes>
+  </metadata>
+  ${data.testInfo.occurrencesTrouvees !== undefined ? `
+  <test>
+    <occurrences_trouvees>${data.testInfo.occurrencesTrouvees}</occurrences_trouvees>
+    <taille_echantillon>${escapeHTML(data.testInfo.echantillonTaille)}</taille_echantillon>
+  </test>` : ''}
+  <contenu><![CDATA[${data.contenu}]]></contenu>
+  <statistiques>
+    <caracteres>${data.contenu.length}</caracteres>
+    <lignes>${data.lines.length}</lignes>
+    <mots_approximatifs>${data.contenu.split(/\s+/).length}</mots_approximatifs>
+  </statistiques>
+</apercu_test>`;
+      return {
+        content: xml,
+        mimeType: 'application/xml;charset=utf-8',
+        extension: 'xml'
+      };
+    }
+    function exportPreviewAsTSV(data) {
+      let tsv = 'Type\tPropriete\tValeur\n';
+      tsv += `Metadata\tTitre\t${data.metadata.titre}\n`;
+      tsv += `Metadata\tDate\t${data.metadata.dateGeneration}\n`;
+      tsv += `Metadata\tFichier source\t${data.metadata.fichierSource}\n`;
+      tsv += `Metadata\tTaille\t${data.metadata.taille}\n`;
+      tsv += `Metadata\tLignes\t${data.metadata.lignes}\n`;
+      if (data.testInfo.occurrencesTrouvees !== undefined) {
+        tsv += `Test\tOccurrences trouvees\t${data.testInfo.occurrencesTrouvees}\n`;
+        tsv += `Test\tTaille echantillon\t${data.testInfo.echantillonTaille}\n`;
+      }
+      tsv += '\nType\tNumero_Ligne\tContenu\n';
+      data.lines.forEach((line, index) => {
+        tsv += `Contenu\t${index + 1}\t${line.replace(/\t/g, ' ')}\n`;
+      });
+      return {
+        content: tsv,
+        mimeType: 'text/tab-separated-values;charset=utf-8',
+        extension: 'tsv'
+      };
+    }
+
+    // Exporter l'aperçu selon le format choisi
+    $('#exportPreviewBtn').addEventListener('click', () => {
+      const previewContent = $('#preview').value;
+      const format = $('#previewExportFormat').value;
+      if (!previewContent || !previewContent.trim()) {
+        return status($('#previewStatus'), 'err', 'Aucun aperçu à exporter.');
+      }
+      const base = currentFile ? currentFile.name.replace(/\.[^.]+$/, '') : 'apercu_test';
+      const data = generatePreviewExportData(previewContent, base);
+      let exportResult;
+      switch (format) {
+        case 'txt':
+          exportResult = { content: previewContent, mimeType: 'text/plain;charset=utf-8', extension: 'txt' }; break;
+        case 'html':
+          exportResult = {
+            content: `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Aperçu du test - ${base}</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 800px; margin: 20px auto; padding: 20px; }
+    .header { background: #007cba; color: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
+    .content { background: #f8f9fa; padding: 20px; border-radius: 8px; white-space: pre-wrap; font-family: monospace; }
+    .meta { background: #e9ecef; padding: 10px; border-radius: 5px; margin-bottom: 15px; font-size: 0.9em; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>🧪 Aperçu du test</h1>
+    <p>Généré le: ${data.metadata.dateGeneration}</p>
+    <p>Fichier source: ${base}</p>
+  </div>
+  <div class="meta">
+    <strong>Statistiques:</strong> ${data.metadata.taille} caractères, ${data.metadata.lignes} lignes
+    ${data.testInfo.occurrencesTrouvees !== undefined ? `<br><strong>Test:</strong> ${data.testInfo.occurrencesTrouvees} occurrences trouvées` : ''}
+  </div>
+  <div class="content">${escapeHTML(previewContent)}</div>
+</body>
+</html>`,
+            mimeType: 'text/html;charset=utf-8',
+            extension: 'html'
+          }; break;
+        case 'md':
+          exportResult = {
+            content: `# 🧪 Aperçu du test
+
+**Généré le:** ${data.metadata.dateGeneration}  
+**Fichier source:** ${base}  
+**Statistiques:** ${data.metadata.taille} caractères, ${data.metadata.lignes} lignes  
+${data.testInfo.occurrencesTrouvees !== undefined ? `**Test:** ${data.testInfo.occurrencesTrouvees} occurrences trouvées  ` : ''}
+
+## Résultat
+
+\`\`\`
+${previewContent}
+\`\`\`
+`,
+            mimeType: 'text/markdown;charset=utf-8',
+            extension: 'md'
+          }; break;
+        case 'json': exportResult = exportPreviewAsJSON(data); break;
+        case 'csv': exportResult = exportPreviewAsCSV(data); break;
+        case 'xlsx': exportResult = exportPreviewAsXLSX(data); break;
+        case 'xml': exportResult = exportPreviewAsXML(data); break;
+        case 'tsv': exportResult = exportPreviewAsTSV(data); break;
+        default: return status($('#previewStatus'), 'err', `Format non supporté: ${format}`);
+      }
+      const filename = `${base}_apercu.${exportResult.extension}`;
+      const blob = new Blob([exportResult.content], { type: exportResult.mimeType });
+      const a = document.createElement('a');
+      a.download = filename;
+      a.href = URL.createObjectURL(blob);
+      a.click();
+      URL.revokeObjectURL(a.href);
+      let statusMsg = `Aperçu exporté: ${filename}`;
+      if (exportResult.note) statusMsg += ` (${exportResult.note})`;
+      status($('#previewStatus'), 'ok', statusMsg);
+    });
+
+    // Effacer l'aperçu
+    $('#clearPreviewBtn').addEventListener('click', () => {
+      $('#preview').value = '';
+      updatePreviewButtons();
+      status($('#previewStatus'), 'ok', 'Aperçu effacé.');
+    });
+
+    $('#preview').addEventListener('input', updatePreviewButtons);
+
+    // --- EXPORT SIMPLE ---
+    $('#exportBtn').addEventListener('click',()=>{
+      if(!currentText) {
+        status($('#contentStatus'),'err','Aucun contenu à exporter. Analysez un fichier ou saisissez du texte d\'abord.');
+        return;
+      }
+      const blob=new Blob([currentText],{type:'text/plain;charset=utf-8'});
+      const a=document.createElement('a');
+      const base=currentFile? currentFile.name.replace(/\.[^.]+$/, '') : 'texte_repare';
+      a.download=`${base}_repare.txt`; a.href=URL.createObjectURL(blob); a.click(); URL.revokeObjectURL(a.href);
+      status($('#contentStatus'),'ok','Fichier exporté.');
+    });
+
+    // --- EXPORT AVANCÉ ---
+    let originalText = ''; // texte original
+
+    $('#exportAdvancedBtn').addEventListener('click', () => {
+      if (!currentText) {
+        status($('#contentStatus'), 'err', 'Aucun contenu à exporter. Analysez un fichier ou saisissez du texte d\'abord.');
+        return;
+      }
+      $('#exportSection').style.display = 'block';
+      $('#exportSection').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    $('#cancelExport').addEventListener('click', () => {
+      $('#exportSection').style.display = 'none';
+      $('#exportPreview').style.display = 'none';
+    });
+
+    $('#previewExport').addEventListener('click', () => {
+      const preview = generateExportData();
+      $('#exportPreviewContent').value = preview.preview;
+      $('#exportPreview').style.display = 'block';
+      status($('#exportStatus'), 'ok', 'Aperçu généré');
+    });
+
+    $('#doExportAdvanced').addEventListener('click', () => {
+      const exportData = generateExportData();
+      const format = $('#exportFormat').value;
+      try {
+        downloadExport(exportData, format);
+        status($('#exportStatus'), 'ok', `Export ${format.toUpperCase()} téléchargé avec succès`);
+      } catch (error) {
+        status($('#exportStatus'), 'err', `Erreur lors de l'export: ${error.message}`);
+      }
+    });
+
+    function generateExportData() {
+      const includeText = $('#includeText').checked;
+      const includeStats = $('#includeStats').checked;
+      const includeRules = $('#includeRules').checked;
+      const includeOriginal = $('#includeOriginal').checked;
+      const now = new Date();
+      const timestamp = now.toISOString();
+      const dateStr = now.toLocaleDateString('fr-FR');
+      const timeStr = now.toLocaleTimeString('fr-FR');
+      const stats = {
+        dateExport: `${dateStr} à ${timeStr}`,
+        timestamp: timestamp,
+        fichierOriginal: currentFile ? currentFile.name : 'Texte collé',
+        encodageDetecte: currentEncoding,
+        caracteresDansTexte: currentText.length,
+        lignes: currentText.split('\n').length,
+        problemesDetectes: (currentText.match(/ÃƒÆ'.|Ã¯Â¿Â½/g) || []).length,
+        reglesDefinies: rules.length,
+        reglesAppliquees: rules.filter(r => performReplace(currentText, r.from, r.to).count > 0).length
+      };
+      const replacementAnalysis = rules.map(rule => {
+        const count = performReplace(currentText, rule.from, rule.to).count;
+        return {
+          motif: rule.from,
+          remplacement: rule.to || '(suppression)',
+          occurrences: count,
+          applique: count > 0
+        };
+      }).filter(r => r.applique);
+
+      return {
+        metadata: stats,
+        texteTransforme: includeText ? currentText : null,
+        texteOriginal: includeOriginal ? originalText : null,
+        statistiques: includeStats ? stats : null,
+        regles: includeRules ? rules : null,
+        replacements: includeRules ? replacementAnalysis : null,
+        preview: generatePreviewText(stats, includeText, includeStats, includeRules, includeOriginal, replacementAnalysis)
+      };
+    }
+
+    function generatePreviewText(stats, includeText, includeStats, includeRules, includeOriginal, replacements) {
+      let preview = `=== RAPPORT D'EXPORT ===\n`;
+      preview += `Généré le: ${stats.dateExport}\n`;
+      preview += `Fichier: ${stats.fichierOriginal}\n`;
+      preview += `Encodage: ${stats.encodageDetecte}\n\n`;
+      if (includeStats) {
+        preview += `=== STATISTIQUES ===\n`;
+        preview += `• Caractères: ${stats.caracteresDansTexte}\n`;
+        preview += `• Lignes: ${stats.lignes}\n`;
+        preview += `• Problèmes détectés: ${stats.problemesDetectes}\n`;
+        preview += `• Règles définies: ${stats.reglesDefinies}\n`;
+        preview += `• Règles appliquées: ${stats.reglesAppliquees}\n\n`;
+      }
+      if (includeRules && replacements.length > 0) {
+        preview += `=== REMPLACEMENTS EFFECTUÉS ===\n`;
+        replacements.forEach(r => {
+          preview += `• "${r.motif}" → "${r.remplacement}" (${r.occurrences} fois)\n`;
+        });
+        preview += '\n';
+      }
+      if (includeOriginal && originalText) {
+        preview += `=== TEXTE ORIGINAL ===\n`;
+        preview += originalText.substring(0, 500) + (originalText.length > 500 ? '...' : '') + '\n\n';
+      }
+      if (includeText) {
+        preview += `=== TEXTE TRANSFORMÉ ===\n`;
+        preview += currentText.substring(0, 500) + (currentText.length > 500 ? '...' : '');
+      }
+      return preview;
+    }
+
+    function downloadExport(exportData, format) {
+      let content, mimeType, extension, filename;
+      const base = currentFile ? currentFile.name.replace(/\.[^.]+$/, '') : 'encodage_repare';
+      switch (format) {
+        case 'txt':
+          content = exportData.preview; mimeType = 'text/plain;charset=utf-8'; extension = 'txt'; break;
+        case 'json':
+          content = JSON.stringify({
+            metadata: exportData.metadata,
+            texte: exportData.texteTransforme,
+            original: exportData.texteOriginal,
+            regles: exportData.regles,
+            remplacements: exportData.replacements
+          }, null, 2);
+          mimeType = 'application/json;charset=utf-8'; extension = 'json'; break;
+        case 'html':
+          content = generateHTMLReport(exportData); mimeType = 'text/html;charset=utf-8'; extension = 'html'; break;
+        case 'csv':
+          content = generateCSVReport(exportData); mimeType = 'text/csv;charset=utf-8'; extension = 'csv'; break;
+        case 'zip':
+          downloadZipExport(exportData, base); return;
+        default:
+          throw new Error(`Format non supporté: ${format}`);
+      }
+      filename = `${base}_rapport.${extension}`;
+      const blob = new Blob([content], { type: mimeType });
+      const a = document.createElement('a');
+      a.download = filename;
+      a.href = URL.createObjectURL(blob);
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function generateHTMLReport(exportData) {
+      return `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Rapport de réparation d'encodage</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 1000px; margin: 0 auto; padding: 20px; background: #f5f5f5; }
+    .header { background: #007cba; color: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; }
+    .section { background: white; padding: 20px; margin: 20px 0; border-radius: 10px; border: 1px solid #ddd; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
+    .stat-box { background: #f8f9fa; padding: 15px; border-radius: 8px; text-align: center; }
+    .stat-number { font-size: 24px; font-weight: bold; color: #007cba; }
+    .rules-table { width: 100%; border-collapse: collapse; }
+    .rules-table th, .rules-table td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+    .rules-table th { background: #f8f9fa; }
+    .code { font-family: monospace; background: #f1f3f4; padding: 2px 4px; border-radius: 3px; }
+    .text-content { background: #f8f9fa; padding: 15px; border-radius: 8px; white-space: pre-wrap; font-family: monospace; max-height: 300px; overflow-y: auto; }
+    .timestamp { color: #666; font-size: 0.9em; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>🔧 Rapport de réparation d'encodage</h1>
+    <p class="timestamp">Généré le ${exportData.metadata.dateExport}</p>
+    <p><strong>Fichier:</strong> ${exportData.metadata.fichierOriginal}</p>
+    <p><strong>Encodage détecté:</strong> ${exportData.metadata.encodageDetecte}</p>
+  </div>
+  ${exportData.statistiques ? `
+  <div class="section">
+    <h2>📊 Statistiques</h2>
+    <div class="stats">
+      <div class="stat-box"><div class="stat-number">${exportData.statistiques.caracteresDansTexte.toLocaleString()}</div><div>Caractères</div></div>
+      <div class="stat-box"><div class="stat-number">${exportData.statistiques.lignes.toLocaleString()}</div><div>Lignes</div></div>
+      <div class="stat-box"><div class="stat-number">${exportData.statistiques.problemesDetectes}</div><div>Problèmes détectés</div></div>
+      <div class="stat-box"><div class="stat-number">${exportData.statistiques.reglesAppliquees}</div><div>Règles appliquées</div></div>
+    </div>
+  </div>` : ''}
+  ${exportData.replacements && exportData.replacements.length > 0 ? `
+  <div class="section">
+    <h2>🔄 Remplacements effectués</h2>
+    <table class="rules-table">
+      <thead><tr><th>Motif recherché</th><th>Remplacé par</th><th>Occurrences</th></tr></thead>
+      <tbody>
+        ${exportData.replacements.map(r => `
+        <tr>
+          <td><span class="code">${escapeHTML(r.motif)}</span></td>
+          <td><span class="code">${escapeHTML(r.remplacement)}</span></td>
+          <td>${r.occurrences}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+  </div>` : ''}
+  ${exportData.texteOriginal ? `
+  <div class="section">
+    <h2>📄 Texte original</h2>
+    <div class="text-content">${escapeHTML(exportData.texteOriginal.substring(0, 2000))}${exportData.texteOriginal.length > 2000 ? '\n\n... (tronqué)' : ''}</div>
+  </div>` : ''}
+  ${exportData.texteTransforme ? `
+  <div class="section">
+    <h2>✨ Texte transformé</h2>
+    <div class="text-content">${escapeHTML(exportData.texteTransforme.substring(0, 2000))}${exportData.texteTransforme.length > 2000 ? '\n\n... (tronqué)' : ''}</div>
+  </div>` : ''}
+  <div class="section"><p><small>Rapport généré par le Réparateur d'encodage V_03</small></p></div>
+</body>
+</html>`;
+    }
+
+    function generateCSVReport(exportData) {
+      let csv = 'Type,Motif,Remplacement,Occurrences\n';
+      if (exportData.replacements) {
+        exportData.replacements.forEach(r => {
+          csv += `Remplacement,"${r.motif.replace(/"/g, '""')}","${r.remplacement.replace(/"/g, '""')}",${r.occurrences}\n`;
+        });
+      }
+      if (exportData.statistiques) {
+        csv += '\nType,Métrique,Valeur\n';
+        csv += `Statistique,Caractères,${exportData.statistiques.caracteresDansTexte}\n`;
+        csv += `Statistique,Lignes,${exportData.statistiques.lignes}\n`;
+        csv += `Statistique,Problèmes détectés,${exportData.statistiques.problemesDetectes}\n`;
+        csv += `Statistique,Règles appliquées,${exportData.statistiques.reglesAppliquees}\n`;
+      }
+      return csv;
+    }
+
+    function downloadZipExport(exportData, baseName) {
+      status($('#exportStatus'), 'warn', 'Export ZIP : téléchargement de fichiers séparés...');
+      setTimeout(() => {
+        if (exportData.texteTransforme) {
+          downloadFile(`${baseName}_texte.txt`, exportData.texteTransforme, 'text/plain');
+        }
+        if (exportData.regles) {
+          const jsonRules = JSON.stringify(exportData.regles, null, 2);
+          downloadFile(`${baseName}_regles.json`, jsonRules, 'application/json');
+        }
+        const report = generateHTMLReport(exportData);
+        downloadFile(`${baseName}_rapport.html`, report, 'text/html');
+        status($('#exportStatus'), 'ok', 'Fichiers exportés séparément');
+      }, 300);
+    }
+
+    function downloadFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType + ';charset=utf-8' });
+      const a = document.createElement('a');
+      a.download = filename;
+      a.href = URL.createObjectURL(blob);
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    // Sauvegarder original après analyse / collage
+    const originalAnalyzeHandler = $('#analyzeBtn').onclick;
+    $('#analyzeBtn').addEventListener('click', function() {
+      setTimeout(() => { if (currentText && !originalText) { originalText = currentText; } }, 100);
+    });
+    $('#contentArea').addEventListener('paste', () => {
+      setTimeout(() => { if (!originalText && currentText) { originalText = currentText; } }, 100);
+    });
+
+    // --- HELPERS ---
+    function escapeHTML(t){ const div=document.createElement('div'); div.textContent=t; return div.innerHTML; }
+
+    // Initialisation
+    function initializeApp() {
+      $('#repairBtn').disabled = !currentText;
+      $('#exportBtn').disabled = !currentText;
+      $('#exportAdvancedBtn').disabled = !currentText;
+      updatePreviewButtons();
+      if (currentText) { refreshStats(); listCharsAndSeqs(); }
+      if (!$('#charsBox').innerHTML) { $('#charsBox').textContent = 'Analysez un fichier ou tapez du texte pour lister les caractères…'; }
+      if (!$('#seqsBox').innerHTML) { $('#seqsBox').textContent = '—'; }
+      renderRules();
+    }
+    document.addEventListener('DOMContentLoaded', initializeApp);
+    if (document.readyState === 'complete' || document.readyState === 'interactive') { setTimeout(initializeApp, 100); }
+  </script>
+</body>
+</html>

@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>Gestionnaire de Matériel - Tableau de Bord Global (Import Fiable)</title>
+  
+  <!-- Bootstrap CSS & Icons -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+  <!-- XLSX & Chart.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; width: 100%; }
+    body {
+      margin: 0; padding: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, "Open Sans", "Helvetica Neue", Arial, sans-serif;
+      background-color: #f6f8fb;
+      overflow: hidden; /* no global scroll, inner sections manage it */
+    }
+    .mat-app {
+      width: 100vw;
+      min-height: 100vh;
+      padding: 0;
+      overflow: hidden;
+      scroll-behavior: smooth;
+    }
+    .mat-container {
+      background: #fff;
+      border-radius: 0;
+      padding: 16px;
+      box-shadow: none;
+      width: 100vw;
+      max-width: none;
+      min-height: 100vh;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow: hidden;
+    }
+    h2.page-title {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 700; color: #1f2937; margin-bottom: 12px;
+    }
+    .subtitle { color: #6b7280; margin-bottom: 16px; }
+    .section {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 12px;
+      margin: 6px 0;
+    }
+    .badge-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: 220px; overflow: auto; background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; }
+    .chip { padding: 5px 10px; border-radius: 999px; border: 2px solid #e5e7eb; background: #fff; cursor: pointer; font-size: 12px; }
+    .chip:hover { border-color: #6366f1; }
+    .chip.selected { background: #6366f1; color: #fff; border-color: #6366f1; }
+    .table-wrap {
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      background: #fff;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-x: auto;
+      overflow-y: auto;
+    }
+    table { width: max-content; min-width: 100%; border-collapse: collapse; }
+    thead th { position: sticky; top: 0; background: #f3f4f6; border-bottom: 2px solid #e5e7eb; padding: 10px; font-size: 13px; font-weight: 700; }
+    tbody td { border-bottom: 1px solid #f3f4f6; padding: 7px 8px; font-size: 13px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; max-width: 280px; }
+    .filters-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+    .filter-card { position: relative; }
+    .filter-card input, .filter-card select {
+      width: 100%; padding: 8px 12px; border: 2px solid #e5e7eb; border-radius: 8px; background: #fff; font-size: 13px;
+    }
+    .filter-card input:focus, .filter-card select:focus { outline: none; border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,.15); }
+    .filter-label { font-size: 12px; color: #4b5563; margin-bottom: 4px; font-weight: 600; display: flex; gap: 6px; align-items: center; }
+    .filter-badge { background: #10b981; color: white; font-weight: 700; font-size: 10px; padding: 2px 6px; border-radius: 999px; }
+    .list-badge { background: #f59e0b; color: white; font-weight: 700; font-size: 10px; padding: 2px 6px; border-radius: 999px; }
+    .btn-main { background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); color: #fff; border: none; border-radius: 10px; padding: 10px 16px; font-weight: 600; }
+    .btn-main:hover { filter: brightness(0.95); }
+    .btn-soft { background: #e5e7eb; color: #111827; border: none; border-radius: 8px; padding: 8px 12px; font-weight: 600; }
+    .stat { text-align: center; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px; }
+    .stat .n { font-weight: 800; font-size: 20px; color: #111827; }
+    .stat .l { font-size: 12px; color: #6b7280; }
+    .toast { border-radius: 10px; border-left: 6px solid; }
+    .toast.success { border-left-color: #10b981; }
+    .toast.error { border-left-color: #ef4444; }
+    .modal-backdrop-custom { position: fixed; inset: 0; background: rgba(17,24,39,.55); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 40; }
+    .modal-card {
+      background: #fff;
+      border-radius: 0;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: none;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); color: #fff; }
+    .modal-content { flex: 1; overflow-x: auto; overflow-y: auto; padding: 16px; background: #fafafa; }
+    .tabs { display: flex; gap: 6px; border-bottom: 2px solid #e5e7eb; background: #fff; padding: 0 12px; }
+    .tab { background: transparent; border: none; padding: 12px 14px; font-weight: 700; color: #6b7280; border-bottom: 3px solid transparent; cursor: pointer; }
+    .tab.active { color: #6366f1; border-bottom-color: #6366f1; background: #f9fafb; }
+    .chart-box { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px; height: 420px; }
+    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 14px; }
+    .quick-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .quick-card { background: #fff; border: 2px solid #6366f133; border-radius: 12px; padding: 14px; }
+    .quick-title { font-weight: 800; color: #6366f1; font-size: 13px; margin-bottom: 6px; }
+    .quick-value { font-weight: 700; color: #111827; font-size: 18px; }
+    .text-container { background: #fff; border: 2px solid #6366f133; border-radius: 12px; padding: 14px; max-height: 600px; overflow: auto; }
+    .text-item { border-left: 4px solid #6366f1; background: #fff; border-radius: 8px; margin: 10px 0; padding: 12px; }
+    .text-label { font-weight: 800; color: #6366f1; font-size: 13px; margin-bottom: 4px; }
+    .text-value { font-size: 14px; color: #374151; }
+    @media (max-width: 768px) {
+      .table-wrap { max-height: 50vh; }
+      .chart-box { height: 320px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="mat-app">
+    <div class="mat-container">
+      <h2 class="page-title">📦 Gestionnaire de Matériel <span class="text-muted">— Import robuste</span></h2>
+      <div class="subtitle">Import CSV/TXT/JSON/XLS/XLSX (auto-séparateur, guillemets, BOM, encodage UTF‑8/CP‑1252/ISO‑8859‑1), auto‑sélection des 8 premières colonnes, filtres dynamiques, exports et mini‑dashboard par ligne.</div>
+
+      <!-- Messages -->
+      <div id="messages" style="max-height:120px; overflow:auto;"></div>
+
+      <!-- Import -->
+      <div class="section">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <div class="position-relative">
+            <input type="file" id="file-input" class="position-absolute top-0 start-0 w-100 h-100 opacity-0" accept=".csv,.txt,.json,.xls,.xlsx">
+            <button class="btn-main"><i class="bi bi-upload me-2"></i>Choisir un fichier</button>
+          </div>
+          <span id="file-name" class="text-secondary small">Formats supportés : CSV, TXT, JSON, XLS, XLSX</span>
+          <div class="ms-auto d-flex gap-2">
+            <button id="btn-export-csv" class="btn-soft" disabled>Exporter CSV</button>
+            <button id="btn-export-xlsx" class="btn-soft" disabled>Exporter Excel</button>
+            <button id="btn-export-json" class="btn-soft" disabled>Exporter JSON</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div id="stats" class="row g-2 my-2"></div>
+
+      <!-- Colonnes table -->
+      <div id="section-table-cols" class="section d-none">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <h6 class="m-0 fw-bold">Colonnes de la table <span class="text-primary" id="count-selected">(0 sélectionnées)</span></h6>
+          <div class="small text-secondary">Clique pour (dé)sélectionner</div>
+        </div>
+        <div id="badges-table" class="badge-list"></div>
+      </div>
+
+      <!-- Colonnes dashboard -->
+      <div id="section-dash-cols" class="section d-none">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <h6 class="m-0 fw-bold">📝 Colonnes pour la vue Détails <span class="text-primary" id="count-dash">(0 sélectionnées)</span></h6>
+          <div class="small text-secondary">Ces colonnes apparaissent dans la modale de détail</div>
+        </div>
+        <div id="badges-dash" class="badge-list"></div>
+      </div>
+
+      <!-- Colonnes graphiques -->
+      <div id="section-charts" class="section d-none">
+        <div class="row g-2">
+          <div class="col-12 col-lg-4">
+            <div class="fw-bold mb-1">📊 Barres verticales <span class="text-primary" id="count-bar">(0)</span></div>
+            <div id="badges-bar" class="badge-list"></div>
+          </div>
+          <div class="col-12 col-lg-4">
+            <div class="fw-bold mb-1">🥧 Camembert <span class="text-primary" id="count-pie">(0)</span></div>
+            <div id="badges-pie" class="badge-list"></div>
+          </div>
+          <div class="col-12 col-lg-4">
+            <div class="fw-bold mb-1">📋 Barres horizontales <span class="text-primary" id="count-hbar">(0)</span></div>
+            <div id="badges-hbar" class="badge-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filtres -->
+      <div id="section-filters" class="section d-none">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="m-0 fw-bold">Filtres dynamiques</h6>
+          <button id="btn-clear-filters" class="btn-soft" disabled>Effacer tout (<span id="count-filters">0</span>)</button>
+        </div>
+        <div id="active-filters" class="small text-warning-emphasis mb-2"></div>
+        <div id="filters" class="filters-grid"></div>
+      </div>
+
+      <!-- Tableau -->
+      <div id="table-wrapper" class="table-wrap d-none">
+        <table>
+          <thead><tr id="thead-row"></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Dashboard Modal -->
+  <div id="modal-backdrop" class="modal-backdrop-custom d-none">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="d-flex align-items-center gap-2">
+          <button id="btn-prev" class="btn-soft"><i class="bi bi-chevron-left"></i></button>
+          <div id="row-indicator" class="fw-bold"></div>
+          <button id="btn-next" class="btn-soft"><i class="bi bi-chevron-right"></i></button>
+        </div>
+        <div class="fw-bold">📊 Tableau de bord – Vue globale</div>
+        <button id="btn-close" class="btn-soft"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="tabs">
+        <button class="tab active" data-tab="overview">📋 Vue d'ensemble</button>
+        <button class="tab" data-tab="details">📝 Détails</button>
+        <button class="tab" data-tab="charts">📊 Graphiques</button>
+        <button class="tab" data-tab="all">🔍 Tout voir</button>
+      </div>
+      <div id="modal-content" class="modal-content"></div>
+    </div>
+  </div>
+
+<script>
+// ------------------ STATE ------------------
+const appState = {
+  data: [],
+  columns: [],
+  selectedColumns: [],
+  filteredData: [],
+  filters: {},
+  dashboardColumns: [],
+  barChartColumns: [],
+  pieChartColumns: [],
+  horizontalBarColumns: [],
+  uniqueValues: {},
+
+  loading: false,
+  error: null,
+  success: null,
+
+  activeRow: null,
+  activeRowIndex: null,
+  activeTab: 'overview',
+  chartInstances: {}
+};
+
+// ------------------ HELPERS ------------------
+const el = (q) => document.querySelector(q);
+const els = (q) => Array.from(document.querySelectorAll(q));
+const fmt = (x) => (x ?? '').toString();
+
+function showToast(type, msg, ms=4000) {
+  const box = el('#messages');
+  const d = document.createElement('div');
+  d.className = `toast ${type} p-3 my-2`;
+  d.innerHTML = `<div class="fw-bold mb-1">${type === 'success' ? '✅ Succès' : '⚠️ Problème'}</div><div>${msg}</div>`;
+  box.appendChild(d);
+  setTimeout(() => d.remove(), ms);
+}
+
+function updateButtonsEnabled() {
+  const hasData = appState.filteredData.length > 0;
+  el('#btn-export-csv').disabled = !hasData;
+  el('#btn-export-xlsx').disabled = !hasData;
+  el('#btn-export-json').disabled = !hasData;
+  el('#btn-clear-filters').disabled = Object.keys(appState.filters).length === 0;
+}
+
+// Column name utilities
+function truncate(name, max=20) {
+  name = fmt(name);
+  return name.length <= max ? name : name.slice(0, max - 3) + '...';
+}
+
+function normalizeForFilter(str) {
+  return fmt(str).toLowerCase().trim()
+    .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+}
+
+function isDropdownColumn(columnName) {
+  if (!columnName) return false;
+  const normalized = fmt(columnName).toLowerCase()
+    .replace(/[àáâãäå]/g, 'a')
+    .replace(/[èéêë]/g, 'e')
+    .replace(/[ìíîï]/g, 'i')
+    .replace(/[òóôõö]/g, 'o')
+    .replace(/[ùúûü]/g, 'u')
+    .replace(/[ç]/g, 'c')
+    .replace(/\\s+/g, ' ')
+    .trim();
+
+  const keys = ['critere de reparation','critere de reparabilite','etat du materiel','etat materiel','etat','magasin','emploi','statut','status','condition','ville','site','type','categorie'];
+  return keys.some(k => normalized.includes(k));
+}
+
+// Encoding & BOM
+function stripBOM(text) {
+  if (text && text.charCodeAt(0) === 0xFEFF) return text.slice(1);
+  return text;
+}
+
+function decodeArrayBuffer(buf) {
+  // Try UTF-8 first
+  const tryDecode = (label) => {
+    try { return new TextDecoder(label, { fatal: false }).decode(buf); } catch { return null; }
+  };
+  let txt = tryDecode('utf-8');
+  if (!txt) txt = tryDecode('windows-1252');
+  if (!txt) txt = tryDecode('iso-8859-1');
+  if (!txt) txt = new TextDecoder().decode(buf);
+  txt = stripBOM(txt);
+  // if too many replacement chars, try other decoders
+  const bad = (txt.match(/\\uFFFD/g) || []).length;
+  if (bad > 3) {
+    let alt = tryDecode('windows-1252') || tryDecode('iso-8859-1');
+    if (alt) txt = stripBOM(alt);
+  }
+  return txt;
+}
+
+// Deduplicate headers
+function dedupeHeaders(headers) {
+  const seen = {};
+  return headers.map(h0 => {
+    let base = fmt(h0).trim() || 'Colonne';
+    if (!seen[base]) { seen[base] = 1; return base; }
+    return base + '_' + (++seen[base]);
+  });
+}
+
+// Detect delimiter
+function detectDelimiter(sample) {
+  const lines = sample.split(/\\r?\\n/).slice(0, 10);
+  const cands = [',',';','\\t','|'];
+  const score = { ',':0,';':0,'\\t':0,'|':0 };
+  const countOcc = (line, d) => {
+    let c = 0, inQ = false;
+    for (let i=0;i<line.length;i++) {
+      const ch = line[i];
+      if (ch === '\"') {
+        if (inQ && line[i+1] === '\"') { i++; continue; }
+        inQ = !inQ;
+      } else if (!inQ && ch === d) c++;
+    }
+    return c;
+  };
+  lines.forEach(l => cands.forEach(d => score[d] += countOcc(l, d)));
+  return cands.sort((a,b)=>score[b]-score[a])[0] || ',';
+}
+
+// Safe number parsing
+function safeParseNumber(value) {
+  if (value === null || value === undefined || value === '') return 0;
+  if (typeof value === 'number') return isNaN(value) ? 0 : value;
+  let clean = fmt(value).replace(/[^\\d.,-]/g, '').replace(',', '.');
+  const n = parseFloat(clean);
+  return isNaN(n) ? 0 : n;
+}
+
+// ------------------ PARSERS ------------------
+function parseCSV(text) {
+  const delimiter = detectDelimiter(text);
+  const rows = [];
+  let row = [], field = '';
+  let inQ = false;
+
+  const pushField = () => { row.push(field); field = ''; };
+  const pushRow = () => { rows.push(row); row = []; };
+
+  for (let i=0; i<text.length; i++) {
+    const ch = text[i];
+    if (ch === '\"') {
+      if (inQ && text[i+1] === '\"') { field += '\"'; i++; }
+      else inQ = !inQ;
+      continue;
+    }
+    if (!inQ && ch === delimiter) { pushField(); continue; }
+    if (!inQ && (ch === '\\n' || ch === '\\r')) {
+      if (ch === '\\r' && text[i+1] === '\\n') i++;
+      pushField(); pushRow(); continue;
+    }
+    field += ch;
+  }
+  if (field.length || row.length) { pushField(); pushRow(); }
+
+  if (!rows.length) return { headers: [], rows: [] };
+  let headers = dedupeHeaders(rows[0]);
+  const out = rows.slice(1).map(r => {
+    const o = {}; headers.forEach((h, i) => o[h] = fmt(r[i]));
+    return o;
+  });
+  return { headers, rows: out };
+}
+
+function parseJSON(text) {
+  try {
+    const parsed = JSON.parse(stripBOM(text));
+    const arr = Array.isArray(parsed) ? parsed
+      : Array.isArray(parsed?.data) ? parsed.data
+      : Array.isArray(parsed?.rows) ? parsed.rows : [];
+    if (!arr.length) return { headers: [], rows: [] };
+    const headers = dedupeHeaders(Object.keys(arr[0] || {}));
+    const norm = arr.map(o => {
+      const r = {}; headers.forEach(h => r[h] = fmt(o[h])); return r;
+    });
+    return { headers, rows: norm };
+  } catch { return { headers: [], rows: [] }; }
+}
+
+function parseExcel(file, cb) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(ws, { defval: "" });
+      if (!json.length) return cb({ headers: [], rows: [] });
+      const headers = dedupeHeaders(Object.keys(json[0] || {}));
+      const norm = json.map(r => {
+        const o = {}; headers.forEach(h => o[h] = fmt(r[h])); return o;
+      });
+      cb({ headers, rows: norm });
+    } catch (err) { console.error(err); cb({ headers: [], rows: [] }); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ------------------ DATA PIPELINE ------------------
+function calculateUniqueValues() {
+  const values = {};
+  appState.columns.forEach(col => {
+    if (isDropdownColumn(col)) {
+      const set = new Set(appState.data.map(r => fmt(r[col])).values());
+      set.delete(''); values[col] = Array.from(set).sort();
+    }
+  });
+  appState.uniqueValues = values;
+}
+
+function filterData() {
+  let filtered = [...appState.data];
+  Object.entries(appState.filters).forEach(([col, val]) => {
+    if (!val) return;
+    const isDrop = isDropdownColumn(col);
+    if (isDrop) {
+      filtered = filtered.filter(r => fmt(r[col]) === val);
+    } else {
+      const needle = normalizeForFilter(val);
+      filtered = filtered.filter(r => normalizeForFilter(r[col]).includes(needle));
+    }
+  });
+  appState.filteredData = filtered;
+  renderTable();
+  renderStats();
+  updateButtonsEnabled();
+}
+
+function processImportedData(headers, rows) {
+  appState.columns = headers;
+  appState.data = rows;
+  appState.filteredData = rows;
+  appState.selectedColumns = headers.slice(0, Math.min(8, headers.length));
+  appState.filters = {};
+  appState.dashboardColumns = [];
+  appState.barChartColumns = [];
+  appState.pieChartColumns = [];
+  appState.horizontalBarColumns = [];
+  calculateUniqueValues();
+
+  // Show sections
+  el('#section-table-cols').classList.toggle('d-none', headers.length === 0);
+  el('#section-dash-cols').classList.toggle('d-none', headers.length === 0);
+  el('#section-charts').classList.toggle('d-none', headers.length === 0);
+  el('#section-filters').classList.toggle('d-none', headers.length === 0);
+  el('#table-wrapper').classList.toggle('d-none', rows.length === 0);
+
+  renderColumnBadges();
+  renderFilters();
+  renderTable();
+  renderStats();
+  updateButtonsEnabled();
+
+  const dropCount = headers.filter(isDropdownColumn).length;
+  showToast('success', `Fichier chargé : <b>${rows.length}</b> lignes, <b>${headers.length}</b> colonnes${dropCount?` — ${dropCount} liste(s) détectée(s)`:''}.`);
+}
+
+// ------------------ IMPORT HANDLER ------------------
+async function handleFileUpload(file) {
+  if (!file) return;
+  el('#file-name').textContent = `Fichier sélectionné : ${file.name}`;
+
+  const name = file.name.toLowerCase();
+  if (name.endsWith('.csv') || name.endsWith('.txt')) {
+    const buf = await file.arrayBuffer();
+    const txt = decodeArrayBuffer(buf);
+    const parsed = parseCSV(txt);
+    if (!parsed.headers.length || !parsed.rows.length) { showToast('error','Aucune donnée lisible (CSV/TXT).'); return; }
+    processImportedData(parsed.headers, parsed.rows);
+  } else if (name.endsWith('.json')) {
+    const buf = await file.arrayBuffer();
+    const txt = decodeArrayBuffer(buf);
+    const parsed = parseJSON(txt);
+    if (!parsed.headers.length || !parsed.rows.length) { showToast('error','JSON vide ou incompatible.'); return; }
+    processImportedData(parsed.headers, parsed.rows);
+  } else if (name.endsWith('.xls') || name.endsWith('.xlsx')) {
+    parseExcel(file, ({headers, rows}) => {
+      if (!headers.length || !rows.length) { showToast('error','Aucune donnée lisible (Excel).'); return; }
+      processImportedData(headers, rows);
+    });
+  } else {
+    showToast('error', 'Format non supporté. Utilise CSV, TXT, JSON, XLS, XLSX.');
+  }
+}
+
+// ------------------ RENDER: STATS ------------------
+function renderStats() {
+  const s = el('#stats');
+  s.innerHTML = '';
+  if (!appState.columns.length) return;
+  const items = [
+    { n: appState.data.length, l: 'Lignes totales' },
+    { n: appState.filteredData.length, l: 'Lignes filtrées' },
+    { n: appState.columns.length, l: 'Colonnes totales' },
+    { n: appState.selectedColumns.length, l: 'Colonnes affichées' }
+  ];
+  items.forEach(it => {
+    const col = document.createElement('div'); col.className = 'col-6 col-lg-3';
+    col.innerHTML = `<div class="stat"><div class="n">${it.n}</div><div class="l">${it.l}</div></div>`;
+    s.appendChild(col);
+  });
+}
+
+// ------------------ RENDER: COLUMN BADGES ------------------
+function renderColumnBadges() {
+  el('#count-selected').textContent = `(${appState.selectedColumns.length} sélectionnées)`;
+  el('#count-dash').textContent = `(${appState.dashboardColumns.length} sélectionnées)`;
+  el('#count-bar').textContent = `(${appState.barChartColumns.length})`;
+  el('#count-pie').textContent = `(${appState.pieChartColumns.length})`;
+  el('#count-hbar').textContent = `(${appState.horizontalBarColumns.length})`;
+
+  const mkBadges = (container, selectedArr, toggleFn) => {
+    container.innerHTML = '';
+    appState.columns.forEach(col => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      if (selectedArr.includes(col)) b.classList.add('selected');
+      b.title = col;
+      b.textContent = truncate(col, 18);
+      b.addEventListener('click', () => { toggleFn(col); });
+      container.appendChild(b);
+    });
+  };
+  mkBadges(el('#badges-table'), appState.selectedColumns, toggleColumn);
+  mkBadges(el('#badges-dash'), appState.dashboardColumns, toggleDashboardColumn);
+  mkBadges(el('#badges-bar'), appState.barChartColumns, toggleBarChartColumn);
+  mkBadges(el('#badges-pie'), appState.pieChartColumns, togglePieChartColumn);
+  mkBadges(el('#badges-hbar'), appState.horizontalBarColumns, toggleHorizontalBarColumn);
+}
+
+function toggleColumn(col) {
+  const i = appState.selectedColumns.indexOf(col);
+  if (i >= 0) appState.selectedColumns.splice(i, 1);
+  else appState.selectedColumns.push(col);
+  renderColumnBadges(); renderFilters(); renderTable(); renderStats();
+}
+
+function toggleDashboardColumn(col) {
+  const i = appState.dashboardColumns.indexOf(col);
+  if (i >= 0) appState.dashboardColumns.splice(i, 1);
+  else appState.dashboardColumns.push(col);
+  renderColumnBadges();
+}
+
+function toggleBarChartColumn(col) {
+  const i = appState.barChartColumns.indexOf(col);
+  if (i >= 0) appState.barChartColumns.splice(i, 1);
+  else appState.barChartColumns.push(col);
+  renderColumnBadges();
+}
+function togglePieChartColumn(col) {
+  const i = appState.pieChartColumns.indexOf(col);
+  if (i >= 0) appState.pieChartColumns.splice(i, 1);
+  else appState.pieChartColumns.push(col);
+  renderColumnBadges();
+}
+function toggleHorizontalBarColumn(col) {
+  const i = appState.horizontalBarColumns.indexOf(col);
+  if (i >= 0) appState.horizontalBarColumns.splice(i, 1);
+  else appState.horizontalBarColumns.push(col);
+  renderColumnBadges();
+}
+
+// ------------------ RENDER: FILTERS ------------------
+function activeFiltersList() {
+  return Object.entries(appState.filters).filter(([k, v]) => v && v.toString().trim() !== '');
+}
+
+function renderFilters() {
+  const container = el('#filters');
+  container.innerHTML = '';
+  if (!appState.selectedColumns.length) { el('#section-filters').classList.add('d-none'); return; }
+  el('#section-filters').classList.remove('d-none');
+
+  const act = activeFiltersList();
+  el('#count-filters').textContent = act.length.toString();
+  el('#active-filters').textContent = act.length ? `${act.length} filtre(s) actif(s): ` + act.map(([c, v]) => `${c}="${v}"`).join(', ') : '';
+
+  appState.selectedColumns.forEach(col => {
+    const has = !!appState.filters[col];
+    const isDrop = isDropdownColumn(col);
+    const wrap = document.createElement('div');
+    wrap.className = 'filter-card';
+
+    const lab = document.createElement('div');
+    lab.className = 'filter-label';
+    lab.title = col;
+    lab.innerHTML = `<span>${truncate(col, 22)}</span>` + (has ? `<span class="filter-badge">✓</span>` : '') + (isDrop ? `<span class="list-badge">LIST</span>` : '');
+    wrap.appendChild(lab);
+
+    if (isDrop) {
+      const sel = document.createElement('select');
+      sel.innerHTML = `<option value="">Tous</option>` + (appState.uniqueValues[col] || []).map(v => `<option value="${v}">${v}</option>`).join('');
+      sel.value = appState.filters[col] || '';
+      sel.addEventListener('change', e => { appState.filters[col] = e.target.value; filterData(); });
+      wrap.appendChild(sel);
+    } else {
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.placeholder = 'Rechercher…';
+      inp.value = appState.filters[col] || '';
+      inp.addEventListener('change', e => { appState.filters[col] = e.target.value; filterData(); });
+      wrap.appendChild(inp);
+    }
+
+    container.appendChild(wrap);
+  });
+  updateButtonsEnabled();
+}
+
+// ------------------ RENDER: TABLE ------------------
+function renderTable() {
+  const thead = el('#thead-row');
+  const tbody = el('#tbody');
+  thead.innerHTML = ''; tbody.innerHTML = '';
+
+  if (!appState.selectedColumns.length) {
+    el('#table-wrapper').classList.add('d-none');
+    return;
+  }
+  el('#table-wrapper').classList.remove('d-none');
+
+  // Header
+  appState.selectedColumns.forEach(c => {
+    const th = document.createElement('th'); th.textContent = truncate(c, 16); th.title = c; thead.appendChild(th);
+  });
+  const thA = document.createElement('th'); thA.textContent = 'Actions'; thA.style.width = '160px'; thead.appendChild(thA);
+
+  // Rows
+  if (!appState.filteredData.length) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = appState.selectedColumns.length + 1;
+    td.className = 'text-center text-muted py-4';
+    td.textContent = activeFiltersList().length ? 'Aucune donnée ne correspond aux filtres' : 'Aucune donnée à afficher';
+    tr.appendChild(td); tbody.appendChild(tr);
+    return;
+  }
+
+  appState.filteredData.forEach((row, idx) => {
+    const tr = document.createElement('tr');
+    appState.selectedColumns.forEach(c => {
+      const td = document.createElement('td'); td.textContent = fmt(row[c]); td.title = fmt(row[c]); tr.appendChild(td);
+    });
+    const actionsTd = document.createElement('td');
+    actionsTd.innerHTML = `
+      <div class="d-flex gap-2 justify-content-center">
+        <button class="btn-main btn-sm" data-cmd="dash-${idx}">📊 Dashboard</button>
+        <button class="btn-soft btn-sm" data-cmd="del-${idx}"><i class="bi bi-trash"></i></button>
+      </div>`;
+    tr.appendChild(actionsTd);
+    tbody.appendChild(tr);
+  });
+
+  // Attach row actions
+  els('[data-cmd^="dash-"]').forEach(b => b.addEventListener('click', (e) => {
+    const i = parseInt(e.currentTarget.getAttribute('data-cmd').split('-')[1], 10);
+    openDashboard(i);
+  }));
+  els('[data-cmd^="del-"]').forEach(b => b.addEventListener('click', (e) => {
+    const i = parseInt(e.currentTarget.getAttribute('data-cmd').split('-')[1], 10);
+    if (confirm('Supprimer cette ligne ?')) {
+      const target = appState.filteredData[i];
+      appState.data = appState.data.filter(r => r !== target);
+      filterData();
+      showToast('success','Ligne supprimée', 2000);
+    }
+  }));
+}
+
+// ------------------ EXPORTS ------------------
+function exportCSV() {
+  if (!appState.filteredData.length) return;
+  const lines = [];
+  lines.push(appState.selectedColumns.map(v => `"${fmt(v).replace(/"/g,'""')}"`).join(','));
+  appState.filteredData.forEach(r => {
+    lines.push(appState.selectedColumns.map(c => {
+      const v = fmt(r[c]); return v.match(/[",\\n]/) ? `"${v.replace(/"/g,'""')}"` : v;
+    }).join(','));
+  });
+  const blob = new Blob([lines.join('\\n')], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob); const a = document.createElement('a');
+  a.href = url; a.download = `export_${new Date().toISOString().slice(0,10)}.csv`; a.click(); URL.revokeObjectURL(url);
+}
+function exportXLSX() {
+  if (!appState.filteredData.length) return;
+  const data = appState.filteredData.map(r => {
+    const o = {}; appState.selectedColumns.forEach(c => o[c] = fmt(r[c])); return o;
+  });
+  const ws = XLSX.utils.json_to_sheet(data);
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Export');
+  XLSX.writeFile(wb, `export_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
+function exportJSON() {
+  if (!appState.filteredData.length) return;
+  const data = appState.filteredData.map(r => {
+    const o = {}; appState.selectedColumns.forEach(c => o[c] = fmt(r[c])); return o;
+  });
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob); const a = document.createElement('a');
+  a.href = url; a.download = `export_${new Date().toISOString().slice(0,10)}.json`; a.click(); URL.revokeObjectURL(url);
+}
+
+// ------------------ DASHBOARD MODAL ------------------
+function createChart(canvasId, type, row, columns) {
+  const canvas = el('#' + canvasId);
+  if (!canvas) return;
+  if (appState.chartInstances[canvasId]) {
+    try { appState.chartInstances[canvasId].destroy(); } catch {}
+    delete appState.chartInstances[canvasId];
+  }
+  const labels = columns.map(c => c);
+  const data = columns.map(c => safeParseNumber(row[c]));
+  const ctx = canvas.getContext('2d');
+  let cfg = null;
+  if (type === 'bar') {
+    cfg = {
+      type: 'bar',
+      data: { labels, datasets: [{ label: 'Valeurs', data, borderWidth: 2 }]},
+      options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, title:{display:true, text:'Graphique en barres verticales'}},
+                 scales:{ y:{ beginAtZero:true } } }
+    };
+  } else if (type === 'pie') {
+    cfg = {
+      type: 'pie',
+      data: { labels, datasets: [{ data, borderWidth: 2 }]},
+      options: { responsive:true, maintainAspectRatio:false, plugins:{ title:{display:true, text:'Graphique circulaire'} } }
+    };
+  } else if (type === 'hbar') {
+    cfg = {
+      type: 'bar',
+      data: { labels, datasets: [{ label: 'Données', data, borderWidth: 2 }]},
+      options: { responsive:true, maintainAspectRatio:false, indexAxis:'y', plugins:{ legend:{display:false}, title:{display:true, text:'Graphique en barres horizontales'}},
+                 scales:{ x:{ beginAtZero:true } } }
+    };
+  }
+  appState.chartInstances[canvasId] = new Chart(ctx, cfg);
+}
+
+function destroyAllCharts() {
+  Object.values(appState.chartInstances).forEach(inst => { try { inst.destroy(); } catch {} });
+  appState.chartInstances = {};
+}
+
+function generateSummary(row, cols) {
+  if (!row || !cols.length) return 'Aucune sélection.';
+  const values = cols.map(c => fmt(row[c])).filter(v => v !== '');
+  const nb = values.length;
+  const nums = values.map(v => parseFloat(v.replace(',', '.'))).filter(v => !isNaN(v));
+  let s = `Résumé des ${cols.length} colonne(s) sélectionnée(s):\\n\\n`;
+  s += `• ${nb} valeur(s) non vide(s)\\n`;
+  if (nums.length) {
+    const sum = nums.reduce((a,b)=>a+b,0);
+    const avg = sum/nums.length;
+    const mn = Math.min(...nums), mx = Math.max(...nums);
+    s += `• ${nums.length} valeur(s) numériques\\n• Somme: ${sum.toFixed(2)}\\n• Moyenne: ${avg.toFixed(2)}\\n• Min: ${mn} | Max: ${mx}\\n`;
+  }
+  return s;
+}
+
+function renderModal() {
+  const c = el('#modal-content');
+  c.innerHTML = '';
+  if (!appState.activeRow) return;
+
+  // Tabs logic
+  els('.tab').forEach(t => t.classList.remove('active'));
+  el(`.tab[data-tab="${appState.activeTab}"]`)?.classList.add('active');
+
+  // Header nav info
+  el('#row-indicator').textContent = `Ligne ${appState.activeRowIndex + 1} / ${appState.filteredData.length}`;
+  el('#btn-prev').disabled = appState.filteredData.length <= 1;
+  el('#btn-next').disabled = appState.filteredData.length <= 1;
+
+  if (appState.activeTab === 'overview') {
+    if (!appState.dashboardColumns.length) {
+      c.innerHTML = '<div class="text-center text-muted py-5">Aucune colonne sélectionnée pour la vue détails.</div>';
+      return;
+    }
+    const summ = document.createElement('div');
+    summ.className = 'section';
+    summ.innerHTML = `<div class="fw-bold mb-1 text-primary">📊 Résumé</div><pre class="m-0 small">${generateSummary(appState.activeRow, appState.dashboardColumns)}</pre>`;
+    c.appendChild(summ);
+
+    const q = document.createElement('div');
+    q.className = 'quick-cards';
+    appState.dashboardColumns.slice(0,6).forEach(col => {
+      const card = document.createElement('div');
+      card.className = 'quick-card';
+      card.innerHTML = `<div class="quick-title">${truncate(col,22)}</div><div class="quick-value">${fmt(appState.activeRow[col]) || '(vide)'}</div>`;
+      q.appendChild(card);
+    });
+    c.appendChild(q);
+  }
+
+  if (appState.activeTab === 'details') {
+    if (!appState.dashboardColumns.length) {
+      c.innerHTML = '<div class="text-center text-muted py-5">Aucune colonne sélectionnée pour la vue détails.</div>';
+      return;
+    }
+    const box = document.createElement('div');
+    box.className = 'text-container';
+    appState.dashboardColumns.forEach(col => {
+      const item = document.createElement('div');
+      item.className = 'text-item';
+      item.innerHTML = `<div class="text-label">${col}</div><div class="text-value">${fmt(appState.activeRow[col]) || '(Valeur vide)'}</div>`;
+      box.appendChild(item);
+    });
+    c.appendChild(box);
+  }
+
+  if (appState.activeTab === 'charts' || appState.activeTab === 'all') {
+    const grids = document.createElement('div');
+    grids.className = 'charts-grid';
+    const needBar = appState.barChartColumns.length > 0;
+    const needPie = appState.pieChartColumns.length > 0;
+    const needHbar = appState.horizontalBarColumns.length > 0;
+    if (!needBar && !needPie && !needHbar) {
+      grids.innerHTML = '<div class="text-center text-muted py-5 w-100">Aucun graphique configuré. Sélectionnez des colonnes.</div>';
+      c.appendChild(grids);
+    } else {
+      if (needBar) {
+        const box = document.createElement('div'); box.className = 'chart-box';
+        box.innerHTML = '<canvas id="chart-bar"></canvas>'; grids.appendChild(box);
+      }
+      if (needPie) {
+        const box = document.createElement('div'); box.className = 'chart-box';
+        box.innerHTML = '<canvas id="chart-pie"></canvas>'; grids.appendChild(box);
+      }
+      if (needHbar) {
+        const box = document.createElement('div'); box.className = 'chart-box';
+        box.innerHTML = '<canvas id="chart-hbar"></canvas>'; grids.appendChild(box);
+      }
+      c.appendChild(grids);
+      setTimeout(() => {
+        if (needBar) createChart('chart-bar', 'bar', appState.activeRow, appState.barChartColumns);
+        if (needPie) createChart('chart-pie', 'pie', appState.activeRow, appState.pieChartColumns);
+        if (needHbar) createChart('chart-hbar', 'hbar', appState.activeRow, appState.horizontalBarColumns);
+      }, 50);
+    }
+  }
+
+  if (appState.activeTab === 'all' && appState.dashboardColumns.length) {
+    const summ = document.createElement('div');
+    summ.className = 'section mt-3';
+    summ.innerHTML = `<div class="fw-bold mb-1 text-primary">📋 Détails</div><pre class="m-0 small">${generateSummary(appState.activeRow, appState.dashboardColumns)}</pre>`;
+    c.appendChild(summ);
+
+    const box = document.createElement('div');
+    box.className = 'text-container mt-2';
+    appState.dashboardColumns.forEach(col => {
+      const item = document.createElement('div');
+      item.className = 'text-item';
+      item.innerHTML = `<div class="text-label">${col}</div><div class="text-value">${fmt(appState.activeRow[col]) || '(Valeur vide)'}</div>`;
+      box.appendChild(item);
+    });
+    c.appendChild(box);
+  }
+}
+
+function openDashboard(rowIndex) {
+  if (rowIndex < 0 || rowIndex >= appState.filteredData.length) { showToast('error','Index de ligne invalide'); return; }
+  if (!appState.dashboardColumns.length && !appState.barChartColumns.length && !appState.pieChartColumns.length && !appState.horizontalBarColumns.length) {
+    showToast('error','Aucune colonne sélectionnée pour le tableau de bord'); return;
+  }
+  appState.activeRowIndex = rowIndex;
+  appState.activeRow = appState.filteredData[rowIndex];
+  appState.activeTab = 'overview';
+  el('#modal-backdrop').classList.remove('d-none');
+  renderModal();
+}
+function closeDashboard() {
+  destroyAllCharts();
+  appState.activeRow = null;
+  appState.activeRowIndex = null;
+  appState.activeTab = 'overview';
+  el('#modal-backdrop').classList.add('d-none');
+}
+function navRow(dir) {
+  if (appState.activeRowIndex === null) return;
+  let i = appState.activeRowIndex;
+  i = dir === 'next' ? (i + 1) % appState.filteredData.length : (i - 1 + appState.filteredData.length) % appState.filteredData.length;
+  appState.activeRowIndex = i; appState.activeRow = appState.filteredData[i];
+  renderModal();
+}
+
+// ------------------ INIT & EVENTS ------------------
+function initEvents() {
+  el('#file-input').addEventListener('change', (e) => handleFileUpload(e.target.files?.[0]));
+  el('#btn-export-csv').addEventListener('click', exportCSV);
+  el('#btn-export-xlsx').addEventListener('click', exportXLSX);
+  el('#btn-export-json').addEventListener('click', exportJSON);
+  el('#btn-clear-filters').addEventListener('click', () => { appState.filters = {}; filterData(); });
+
+  el('#btn-close').addEventListener('click', closeDashboard);
+  el('#modal-backdrop').addEventListener('click', (e) => { if (e.target.id === 'modal-backdrop') closeDashboard(); });
+  el('#btn-prev').addEventListener('click', () => navRow('prev'));
+  el('#btn-next').addEventListener('click', () => navRow('next'));
+  els('.tab').forEach(t => t.addEventListener('click', () => { appState.activeTab = t.dataset.tab; renderModal(); }));
+}
+
+function init() {
+  initEvents();
+  renderStats();
+  updateButtonsEnabled();
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

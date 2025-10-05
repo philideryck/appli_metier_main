@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>Comptage Magasin & NNO (4) — Drag & Drop colonnes (sans flèches)</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- React & ReactDOM -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- SheetJS -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Papa Parse -->
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <div id="root"></div>
+
+  <script type="text/babel">
+const {useState, useMemo, useEffect, useRef} = React;
+
+/* ================== I/O UTF-8 ================== */
+function readAsArrayBuffer(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsArrayBuffer(file);});}
+async function readAsTextUTF8(file){ const buf=await readAsArrayBuffer(file); return new TextDecoder('utf-8',{fatal:false}).decode(buf); }
+function parseCSV(text){ return Papa.parse(text,{header:true,dynamicTyping:true,skipEmptyLines:'greedy'}).data; }
+function parseJSON(text){
+  try { const obj=JSON.parse(text); return Array.isArray(obj)?obj:[obj]; } catch {}
+  const rows=[]; for(const line of text.split(/\r?\n/)){ const l=line.trim(); if(!l) continue; try{rows.push(JSON.parse(l));}catch{} }
+  if(rows.length) return rows; throw new Error("JSON invalide.");
+}
+async function parseWorkbook(file){
+  const buf=await readAsArrayBuffer(file), wb=XLSX.read(buf,{type:'array'});
+  return wb.SheetNames.map(n=>({fileName:file.name,sheetName:n,rows:XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:null})}));
+}
+async function loadFile(file){
+  const ext=(file.name.split('.').pop()||'').toLowerCase();
+  if(['csv','tsv','txt'].includes(ext)){ const t=await readAsTextUTF8(file); return [{fileName:file.name,sheetName:'Sheet1',rows:parseCSV(t)}]; }
+  if(['json','ndjson'].includes(ext)){ const t=await readAsTextUTF8(file); return [{fileName:file.name,sheetName:'Sheet1',rows:parseJSON(t)}]; }
+  if(['xlsx','xls','ods'].includes(ext)) return parseWorkbook(file);
+  const t=await readAsTextUTF8(file); return [{fileName:file.name,sheetName:'Sheet1',rows:parseCSV(t)}];
+}
+
+/* ================== Utils ================== */
+function normalizeColumns(rows){
+  if(!rows.length) return rows;
+  const map={}; for(const c of Object.keys(rows[0])) map[c]=String(c??'colonne_sans_nom').trim().replace(/\s+/g,' ');
+  return rows.map(r=>{ const out={}; for(const [k,v] of Object.entries(r)) out[map[k]]=v; return out; });
+}
+function coerceNumeric(rows){
+  if(!rows.length) return rows;
+  const cols=Object.keys(rows[0]);
+  return rows.map(r=>{
+    const n={...r};
+    for(const c of cols){ const v=n[c]; if(typeof v==='string'){ const sv=v.replace(/\s+/g,'').replace(',','.'); if(/^[-+]?\d+(\.\d+)?$/.test(sv)) n[c]=Number(sv); } }
+    return n;
+  });
+}
+function unique(a){ return Array.from(new Set(a)); }
+function downloadBlob(data, filename, mime){ const blob=new Blob([data],{type:mime}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=filename; a.click(); setTimeout(()=>URL.revokeObjectURL(url),3000); }
+function exportRows(rows, kind='csv', filename='export'){
+  if(!rows?.length){ alert('Aucune donnée à exporter'); return; }
+  if(kind==='csv'){ const ws=XLSX.utils.json_to_sheet(rows); const csv=XLSX.utils.sheet_to_csv(ws); downloadBlob(csv, filename+'.csv','text/csv;charset=utf-8'); return; }
+  if(kind==='xlsx'){ const wb=XLSX.utils.book_new(); const ws=XLSX.utils.json_to_sheet(rows); XLSX.utils.book_append_sheet(wb, ws, 'export'); const out=XLSX.write(wb,{type:'array',bookType:'xlsx'}); downloadBlob(out, filename+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); return; }
+  if(kind==='json'){ downloadBlob(JSON.stringify(rows,null,2), filename+'.json','application/json;charset=utf-8'); }
+}
+function djb2hash(s){ let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h)+s.charCodeAt(i); return (h>>>0).toString(36); }
+
+/* ================== UI: Table & Charts ================== */
+function Badge({children}){ return <span className="px-2 py-0.5 text-xs rounded-full bg-slate-200">{children}</span>; }
+
+function DataTable({rows, pageSize=25, compact=false, onRowClick=null, rowClassName=null, visibleCols=null, columnOrder=null}){
+  const [page,setPage]=useState(0);
+  useEffect(()=>setPage(0),[
+    rows,
+    visibleCols===null? 'auto' : (visibleCols? Array.from(visibleCols).join('|') : 'none'),
+    columnOrder? columnOrder.join('|') : 'no-order'
+  ]);
+  if(!rows?.length) return <div className="text-sm text-slate-500">Aucune donnée</div>;
+
+  const allCols=Object.keys(rows[0]);
+
+  // Tri-état de visibilité
+  let cols;
+  if (visibleCols === null || visibleCols === undefined) cols = allCols;
+  else if (visibleCols.size === 0) cols = [];
+  else cols = allCols.filter(c => visibleCols.has(c));
+
+  if (!cols.length) return <div className="text-sm text-slate-500">Aucune colonne sélectionnée</div>;
+
+  // Réorganisation
+  if (Array.isArray(columnOrder) && columnOrder.length){
+    const inOrder = columnOrder.filter(c => cols.includes(c));
+    const rest = cols.filter(c => !inOrder.includes(c));
+    cols = [...inOrder, ...rest];
+  }
+
+  const totalPages=Math.max(1,Math.ceil(rows.length/pageSize));
+  const start=page*pageSize, end=start+pageSize, slice=rows.slice(start,end);
+  return (
+    <div className="w-full">
+      <div className={`overflow-auto border rounded-lg ${compact?'text-xs':''}`}>
+        <table className="min-w-full">
+          <thead className="bg-slate-100 sticky top-0">
+            <tr>{cols.map(c=><th key={c} className={`${compact?'px-2 py-1':'px-3 py-2'} text-left font-semibold`}>{c}</th>)}</tr>
+          </thead>
+          <tbody>
+            {slice.map((r,i)=>{
+              const cls=rowClassName?rowClassName(r):'';
+              return (
+                <tr key={i}
+                    className={`odd:bg-white even:bg-slate-50 ${onRowClick?'cursor-pointer hover:bg-amber-50':''} ${cls}`}
+                    onClick={()=>onRowClick&&onRowClick(r)}>
+                  {cols.map(c=><td key={c} className={`${compact?'px-2 py-1':'px-3 py-2'}`}>{String(r[c]??'')}</td>)}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex items-center justify-between mt-2">
+        <div className="text-xs text-slate-500">Affiche {start+1}–{Math.min(end, rows.length)} / {rows.length}</div>
+        <div className="flex items-center gap-2">
+          <button className="px-2 py-1 border rounded text-sm" onClick={()=>setPage(p=>Math.max(0,p-1))} disabled={page===0}>Préc.</button>
+          <Badge>Page {page+1}/{totalPages}</Badge>
+          <button className="px-2 py-1 border rounded text-sm" onClick={()=>setPage(p=>Math.min(totalPages-1,p+1))} disabled={page>=totalPages-1}>Suiv.</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SimpleBar({labels, data, label}){
+  const canvasRef=useRef(null), chartRef=useRef(null);
+  useEffect(()=>{
+    if(chartRef.current){ chartRef.current.destroy(); chartRef.current=null; }
+    if(!labels.length) return;
+    chartRef.current=new Chart(canvasRef.current.getContext('2d'),{
+      type:'bar',
+      data:{ labels, datasets:[{ label, data }] },
+      options:{ responsive:true, maintainAspectRatio:false, scales:{ y:{beginAtZero:true} } }
+    });
+    return ()=>{ if(chartRef.current) chartRef.current.destroy(); };
+  },[labels.join('|'), data.join('|'), label]);
+  return <div className="w-full" style={{height:'340px'}}><canvas ref={canvasRef}></canvas></div>;
+}
+
+function StackedBar({labels, datasets}){
+  const canvasRef=useRef(null), chartRef=useRef(null);
+  useEffect(()=>{
+    if(chartRef.current){ chartRef.current.destroy(); chartRef.current=null; }
+    if(!labels.length||!datasets.length) return;
+    chartRef.current=new Chart(canvasRef.current.getContext('2d'),{
+      type:'bar',
+      data:{ labels, datasets },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:true}}, scales:{x:{stacked:true}, y:{stacked:true, beginAtZero:true}} }
+    });
+    return ()=>{ if(chartRef.current) chartRef.current.destroy(); };
+  },[labels.join('|'), JSON.stringify(datasets)]);
+  return <div className="w-full" style={{height:'360px'}}><canvas ref={canvasRef}></canvas></div>;
+}
+
+/* ================== App ================== */
+function App(){
+  const [tables,setTables]=useState([]);
+  const [active,setActive]=useState(0);
+  const [normalize,setNormalize]=useState(true);
+  const [autoNumeric,setAutoNumeric]=useState(true);
+  const [compact,setCompact]=useState(false);
+
+  // Colonnes
+  const [storeCol,setStoreCol]=useState('');
+  const [nnoCol,setNnoCol]=useState('');
+  const [digitsOnly,setDigitsOnly]=useState(false);
+  const [upperCase,setUpperCase]=useState(true);
+
+  // Filtres rapides
+  const [globalQuery,setGlobalQuery]=useState('');
+  const [filterStore,setFilterStore]=useState('');
+  const [filterPrefix,setFilterPrefix]=useState('');
+
+  // Graph
+  const [chartMode, setChartMode] = useState('total'); // 'total' | 'stacked'
+  const [topNPrefixes,setTopNPrefixes]=useState(12);
+
+  // Sélection détail
+  const [selection,setSelection]=useState(null);
+
+  // VISIBILITÉ (tri-état): null=Auto(toutes), Set()=personnalisé, Set().size===0=aucune
+  const [visibleCountCols, setVisibleCountCols] = useState(null);
+  const [visiblePivotCols, setVisiblePivotCols] = useState(null);
+  const [visibleDetailCols, setVisibleDetailCols] = useState(null);
+
+  // ORDRE
+  const [orderCount, setOrderCount]   = useState(['magasin','nno_prefix4','count']);
+  const [orderPivot, setOrderPivot]   = useState([]);  // dyn
+  const [orderDetail, setOrderDetail] = useState([]);  // dyn
+
+  const current=tables[active];
+
+  async function onFilesSelected(e){
+    const files=Array.from(e.target.files||[]);
+    if(!files.length) return;
+    const loaded=[];
+    for(const f of files){ try{ loaded.push(...await loadFile(f)); }catch(err){ alert(`Erreur ${f.name}: ${err?.message||err}`); } }
+    setTables(p=>[...p,...loaded]); if(!tables.length&&loaded.length) setActive(0); e.target.value='';
+  }
+
+  const baseRows=useMemo(()=>{
+    if(!current) return [];
+    let r=current.rows;
+    if(normalize) r=normalizeColumns(r);
+    if(autoNumeric) r=coerceNumeric(r);
+    return r;
+  },[current,normalize,autoNumeric]);
+
+  const cols=useMemo(()=> baseRows.length?Object.keys(baseRows[0]):[],[baseRows]);
+
+  useEffect(()=>{
+    if(!cols.length) return;
+    const lower=Object.fromEntries(cols.map(c=>[c.toLowerCase(),c]));
+    const storeGuess=lower['magasin']||lower['store']||lower['entrepot']||lower['entrepôt']||lower['site']||lower['ville']||storeCol;
+    const nnoGuess=lower['nno']||lower['nsn']||lower['référence']||lower['reference']||lower['ref']||nnoCol;
+    if(!storeCol&&storeGuess) setStoreCol(storeGuess);
+    if(!nnoCol&&nnoGuess) setNnoCol(nnoGuess);
+  },[cols.join('|')]);
+
+  function toPrefix4(v){
+    if(v==null) return '';
+    let s=String(v).trim();
+    if(upperCase) s=s.toUpperCase();
+    if(digitsOnly) s=s.replace(/\D/g,'');
+    s=s.replace(/\s+/g,'');
+    return s.slice(0,4)||'';
+  }
+
+  // Comptage (liste magasin x prefix4)
+  const countRows=useMemo(()=>{
+    if(!baseRows.length||!storeCol||!nnoCol) return [];
+    const out=new Map();
+    for(const r of baseRows){
+      const store=String(r?.[storeCol]??'').trim();
+      const prefix=toPrefix4(r?.[nnoCol]);
+      if(!store||!prefix) continue;
+
+      if(globalQuery){
+        const allText=Object.values(r).map(x=>String(x??'').toLowerCase()).join(' ');
+        if(!allText.includes(globalQuery.toLowerCase())) continue;
+      }
+      if(filterStore && !store.toLowerCase().includes(filterStore.toLowerCase())) continue;
+      if(filterPrefix && !prefix.toLowerCase().includes(filterPrefix.toLowerCase())) continue;
+
+      const key=store+'|'+prefix;
+      out.set(key,(out.get(key)||0)+1);
+    }
+    const rows=[];
+    for(const [k,v] of out.entries()){
+      const [store,prefix]=k.split('|');
+      rows.push({magasin:store, nno_prefix4:prefix, count:v});
+    }
+    rows.sort((a,b)=> (a.magasin.localeCompare(b.magasin) || a.nno_prefix4.localeCompare(b.nno_prefix4)));
+    return rows;
+  },[baseRows,storeCol,nnoCol,digitsOnly,upperCase,globalQuery,filterStore,filterPrefix]);
+
+  // Pivot + totaux par magasin
+  const pivot=useMemo(()=>{
+    if(!countRows.length) return {rows:[], prefixes:[], stores:[], totalsByStore:[]};
+    const stores=unique(countRows.map(r=>r.magasin));
+    const prefixes=unique(countRows.map(r=>r.nno_prefix4)).sort();
+    const byKey=new Map(countRows.map(r=>[r.magasin+'|'+r.nno_prefix4, r.count]));
+    const rows=stores.map(s=>{
+      const rec={magasin:s}; let total=0;
+      for(const p of prefixes){ const v=byKey.get(s+'|'+p)||0; rec[p]=v; total+=v; }
+      rec.Total=total; return rec;
+    });
+    rows.sort((a,b)=> (b.Total - a.Total) || a.magasin.localeCompare(b.magasin));
+    const totalsByStore = rows.map(r=>({ magasin:r.magasin, total:r.Total }));
+    return {rows, prefixes, stores, totalsByStore};
+  },[countRows]);
+
+  // Maintenir ordre Pivot quand les colonnes changent
+  useEffect(()=>{
+    const colsPivot = pivot.rows.length ? Object.keys(pivot.rows[0]) : [];
+    setOrderPivot(prev=>{
+      const prevArr = Array.isArray(prev) ? prev : [];
+      const keep = prevArr.filter(c=>colsPivot.includes(c));
+      const add  = colsPivot.filter(c=>!prevArr.includes(c));
+      return [...keep, ...add];
+    });
+  }, [pivot.rows.length ? Object.keys(pivot.rows[0]).join('|') : 'no-pivot']);
+
+  // Données graphique
+  const chartTotal = useMemo(()=>{
+    const labels = pivot.totalsByStore.map(x=>x.magasin);
+    const data   = pivot.totalsByStore.map(x=>x.total);
+    return { labels, data };
+  }, [pivot]);
+
+  const chartStacked = useMemo(()=>{
+    if(!pivot.rows.length) return {labels:[], datasets:[]};
+    const labels=pivot.rows.map(r=>r.magasin);
+    const totals=pivot.prefixes.map(p=>({p, total:pivot.rows.reduce((s,r)=>s+(r[p]||0),0)}));
+    totals.sort((a,b)=>b.total-a.total);
+    const keep=(topNPrefixes>0?totals.slice(0,topNPrefixes):totals).map(x=>x.p);
+    const datasets=keep.map(p=>({label:p, data:pivot.rows.map(r=>r[p]||0)}));
+    return {labels, datasets};
+  },[pivot, topNPrefixes]);
+
+  // Détail
+  const detailRows=useMemo(()=>{
+    if(!selection||!baseRows.length||!storeCol||!nnoCol) return [];
+    return baseRows.filter(r=>{
+      const store=String(r?.[storeCol]??'').trim();
+      const prefix=toPrefix4(r?.[nnoCol]);
+      return store===selection.magasin && prefix===selection.prefix4;
+    });
+  },[selection, baseRows, storeCol, nnoCol, digitsOnly, upperCase]);
+
+  // Maintenir ordre Détail quand les colonnes changent
+  useEffect(()=>{
+    const colsDetail = detailRows.length ? Object.keys(detailRows[0]) : (cols || []);
+    setOrderDetail(prev=>{
+      const prevArr = Array.isArray(prev) ? prev : [];
+      const keep = prevArr.filter(c=>colsDetail.includes(c));
+      const add  = colsDetail.filter(c=>!prevArr.includes(c));
+      return [...keep, ...add];
+    });
+  }, [detailRows.length ? Object.keys(detailRows[0]).join('|') : cols.join('|')]);
+
+  function exportDetail(kind){ exportRows(detailRows, kind, `detail_${selection?.magasin||''}_${selection?.prefix4||''}`); }
+  function exportCount(kind){ exportRows(countRows, kind, 'comptage_magasin_prefix4'); }
+  function exportPivot(kind){ exportRows(pivot.rows, kind, 'pivot_magasin_par_prefix4'); }
+
+  /* ======== PERSISTENCE (localStorage) ======== */
+  function useColPersistence(panel, columns, stateSet, order){
+    const key = useMemo(()=> `colprefs_v2_${panel}_${djb2hash(columns.join('|'))}`, [panel, columns.join('|')]);
+
+    // Charger à l'arrivée/au changement de colonnes
+    useEffect(()=>{
+      const raw = localStorage.getItem(key);
+      if(!raw) return;
+      try{
+        const p = JSON.parse(raw);
+        // visibilité
+        if(p.visibleMode==='auto') {
+          if(panel==='count') setVisibleCountCols(null);
+          if(panel==='pivot') setVisiblePivotCols(null);
+          if(panel==='detail') setVisibleDetailCols(null);
+        } else if(p.visibleMode==='none') {
+          const s=new Set();
+          if(panel==='count') setVisibleCountCols(s);
+          if(panel==='pivot') setVisiblePivotCols(s);
+          if(panel==='detail') setVisibleDetailCols(s);
+        } else if(Array.isArray(p.visibleList)){
+          const s=new Set(p.visibleList.filter(c=>columns.includes(c)));
+          if(panel==='count') setVisibleCountCols(s);
+          if(panel==='pivot') setVisiblePivotCols(s);
+          if(panel==='detail') setVisibleDetailCols(s);
+        }
+        // ordre
+        if(Array.isArray(p.order)){
+          const keep = p.order.filter(c=>columns.includes(c));
+          const add  = columns.filter(c=>!keep.includes(c));
+          const o = [...keep, ...add];
+          if(panel==='count') setOrderCount(o);
+          if(panel==='pivot') setOrderPivot(o);
+          if(panel==='detail') setOrderDetail(o);
+        }
+      }catch{}
+    }, [key]);
+
+    // Sauver à chaque changement
+    useEffect(()=>{
+      const visibleMode = (stateSet===null) ? 'auto' : (stateSet?.size===0? 'none' : 'custom');
+      const visibleList = (stateSet && stateSet.size>0)? Array.from(stateSet) : [];
+      const payload = { order, visibleMode, visibleList };
+      try{ localStorage.setItem(key, JSON.stringify(payload)); }catch{}
+    }, [key,
+        order?order.join('|'):'', 
+        stateSet===null?'auto':(stateSet? Array.from(stateSet).join('|') : 'none')
+    ]);
+  }
+  // Brancher la persistance
+  useColPersistence('count', ['magasin','nno_prefix4','count'], visibleCountCols, orderCount);
+  useColPersistence('pivot', pivot.rows.length ? Object.keys(pivot.rows[0]) : [], visiblePivotCols, orderPivot);
+  useColPersistence('detail', detailRows.length ? Object.keys(detailRows[0]) : (cols || []), visibleDetailCols, orderDetail);
+
+  /* ======== Column Manager (Drag & Drop, sans flèches) ======== */
+  function ColumnManager({title, columns, stateSet, setStateSet, order, setOrder, defaultOrder=null}){
+    const [filter,setFilter]=useState('');
+    const [dragCol,setDragCol]=useState(null);
+    const [overCol,setOverCol]=useState(null);
+
+    // Normaliser l'ordre pour contenir exactement "columns"
+    const ordered = useMemo(()=>{
+      const base = Array.isArray(order) ? order : [];
+      const keep = base.filter(c=>columns.includes(c));
+      const add  = columns.filter(c=>!base.includes(c));
+      return [...keep, ...add];
+    }, [order?order.join('|'):'', columns.join('|')]);
+
+    // Liste visible après filtre (conserve l'ordre existant)
+    const list = useMemo(()=>{
+      const f = filter.trim().toLowerCase();
+      return !f ? ordered : ordered.filter(c=>c.toLowerCase().includes(f));
+    }, [ordered, filter]);
+
+    // Visibilité
+    function toggle(c){
+      setStateSet(prev=>{
+        const base = (prev === null) ? new Set(columns) : new Set(prev);
+        if (base.has(c)) base.delete(c); else base.add(c);
+        return base;
+      });
+    }
+    function selectAll(){ setStateSet(new Set(columns)); }
+    function selectNone(){ setStateSet(new Set()); }
+    function selectAuto(){ setStateSet(null); }
+    function solo(c){ setStateSet(new Set([c])); } // double-clic
+
+    // Réinitialiser / tris alphabétiques
+    function resetOrder(){
+      if(Array.isArray(defaultOrder) && defaultOrder.length){
+        setOrder(defaultOrder.filter(c=>columns.includes(c)).concat(columns.filter(c=>!defaultOrder.includes(c))));
+      }else{
+        setOrder(columns.slice());
+      }
+    }
+    function sortAZ(){ setOrder(columns.slice().sort((a,b)=>a.localeCompare(b))); }
+    function sortZA(){ setOrder(columns.slice().sort((a,b)=>b.localeCompare(a))); }
+
+    // Drag & Drop
+    function onDragStart(e, col){ setDragCol(col); e.dataTransfer.effectAllowed='move'; }
+    function onDragOver(e, col){ e.preventDefault(); setOverCol(col); }
+    function onDrop(e, col){
+      e.preventDefault();
+      const from = dragCol, to = col;
+      setOverCol(null); setDragCol(null);
+      if(!from || !to || from===to) return;
+      setOrder(prev=>{
+        const arr = Array.isArray(prev)? prev.slice() : ordered.slice();
+        const iFrom = arr.indexOf(from);
+        const iTo   = arr.indexOf(to);
+        if(iFrom<0 || iTo<0) return arr;
+        arr.splice(iFrom,1);
+        arr.splice(iTo,0,from); // insérer AVANT "to"
+        return arr;
+      });
+    }
+    function onDragEnd(){ setOverCol(null); setDragCol(null); }
+
+    return (
+      <div className="p-3 bg-white rounded-2xl shadow space-y-2">
+        <div className="flex items-center justify-between">
+          <h3 className="font-semibold">{title}</h3>
+          <input className="border rounded px-2 py-1 text-xs" placeholder="Rechercher une colonne…" value={filter} onChange={e=>setFilter(e.target.value)} />
+        </div>
+
+        {columns.length===0 ? <p className="text-sm text-slate-500">—</p> : (
+          <>
+            <div className="flex flex-wrap gap-2">
+              <button className="px-2 py-1 border rounded text-xs" onClick={selectAll}>Tout sélectionner</button>
+              <button className="px-2 py-1 border rounded text-xs" onClick={selectNone}>Rien sélectionner</button>
+              <button className="px-2 py-1 border rounded text-xs" onClick={selectAuto}>Auto (toutes)</button>
+              <button className="px-2 py-1 border rounded text-xs" onClick={resetOrder}>Réinitialiser</button>
+              <button className="px-2 py-1 border rounded text-xs" onClick={sortAZ}>A→Z</button>
+              <button className="px-2 py-1 border rounded text-xs" onClick={sortZA}>Z→A</button>
+            </div>
+
+            <div className="border rounded p-2 max-h-64 overflow-auto text-sm">
+              {list.map(c=>(
+                <div key={c}
+                  className={
+                    "flex items-center gap-2 py-1 rounded " +
+                    (overCol===c ? "bg-amber-50 ring-1 ring-amber-300" : "hover:bg-slate-50")
+                  }
+                  draggable
+                  onDragStart={(e)=>onDragStart(e,c)}
+                  onDragOver={(e)=>onDragOver(e,c)}
+                  onDrop={(e)=>onDrop(e,c)}
+                  onDragEnd={onDragEnd}
+                  onDoubleClick={()=>solo(c)}
+                >
+                  <span className="cursor-grab select-none px-2">≡</span>
+                  <input type="checkbox"
+                         checked={ stateSet===null ? true : stateSet.has(c) }
+                         onChange={()=>toggle(c)} />
+                  <span className="flex-1 truncate" title={c}>{c}</span>
+                </div>
+              ))}
+              {list.length===0 && <div className="text-xs text-slate-500">Aucun résultat pour « {filter} »</div>}
+            </div>
+
+            <p className="text-xs text-slate-500 mt-1">
+              Visibilité : {stateSet===null ? 'Auto (toutes)' : (stateSet.size===0 ? 'Aucune' : 'Personnalisé')} •
+              Ordre : {ordered.length} colonnes • Astuce : <i>double-clic</i> pour isoler une colonne.
+            </p>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-[1400px] mx-auto p-4">
+      <header className="mb-4">
+        <h1 className="text-2xl font-bold">🧮 Comptage par Magasin & Préfixe NNO (4)</h1>
+        <p className="text-sm text-slate-600">Réorganisation par <b>glisser-déposer</b> (sans flèches) • Tri-état d’affichage • Mémo auto • Graphique Total/Empilé • Clic → détail • Exports.</p>
+      </header>
+
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
+        {/* Sidebar */}
+        <aside className="lg:col-span-1 space-y-4">
+          <div className="p-4 bg-white rounded-2xl shadow">
+            <h2 className="font-semibold mb-2">Importer</h2>
+            <input type="file" multiple onChange={onFilesSelected}
+                   className="block w-full text-sm"
+                   accept=".csv,.tsv,.txt,.xlsx,.xls,.ods,.json,.ndjson" />
+            <p className="text-xs text-slate-500 mt-2">CSV/JSON en <b>UTF-8</b>; XLSX/ODS via SheetJS.</p>
+          </div>
+
+          <div className="p-4 bg-white rounded-2xl shadow space-y-2">
+            <h2 className="font-semibold">Options</h2>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={normalize} onChange={e=>setNormalize(e.target.checked)} /> Normaliser colonnes</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={autoNumeric} onChange={e=>setAutoNumeric(e.target.checked)} /> Conversion numérique auto</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={compact} onChange={e=>setCompact(e.target.checked)} /> Mode compact</label>
+          </div>
+
+          <div className="p-4 bg-white rounded-2xl shadow space-y-3">
+            <h2 className="font-semibold">Colonnes</h2>
+            <label className="text-sm block">Colonne Magasin</label>
+            <select className="w-full border rounded px-2 py-1 text-sm" value={storeCol} onChange={e=>setStoreCol(e.target.value)}>
+              <option value="">—</option>
+              {cols.map(c=><option key={c} value={c}>{c}</option>)}
+            </select>
+            <label className="text-sm block">Colonne NNO</label>
+            <select className="w-full border rounded px-2 py-1 text-sm" value={nnoCol} onChange={e=>setNnoCol(e.target.value)}>
+              <option value="">—</option>
+              {cols.map(c=><option key={c} value={c}>{c}</option>)}
+            </select>
+            <div className="flex items-center gap-2 text-sm"><input type="checkbox" checked={digitsOnly} onChange={e=>setDigitsOnly(e.target.checked)} /><span>Garder uniquement les chiffres du NNO</span></div>
+            <div className="flex items-center gap-2 text-sm"><input type="checkbox" checked={upperCase} onChange={e=>setUpperCase(e.target.checked)} /><span>NNO en majuscules avant découpe</span></div>
+          </div>
+
+          <div className="p-4 bg-white rounded-2xl shadow space-y-2">
+            <h2 className="font-semibold">Filtres rapides</h2>
+            <input className="w-full border rounded px-2 py-1 text-sm" placeholder="Recherche globale…" value={globalQuery} onChange={e=>setGlobalQuery(e.target.value)} />
+            <input className="w-full border rounded px-2 py-1 text-sm" placeholder="Filtrer magasin (contient)…" value={filterStore} onChange={e=>setFilterStore(e.target.value)} />
+            <input className="w-full border rounded px-2 py-1 text-sm" placeholder="Filtrer préfixe NNO (contient)…" value={filterPrefix} onChange={e=>setFilterPrefix(e.target.value)} />
+          </div>
+
+          <div className="p-4 bg-white rounded-2xl shadow space-y-2">
+            <h2 className="font-semibold">Graphique</h2>
+            <label className="text-sm block">Mode</label>
+            <select className="w-full border rounded px-2 py-1 text-sm" value={chartMode} onChange={e=>setChartMode(e.target.value)}>
+              <option value="total">Total par magasin</option>
+              <option value="stacked">Empilé par préfixe (Top N)</option>
+            </select>
+            {chartMode==='stacked' && (
+              <>
+                <label className="text-sm mt-2 block">Top N préfixes</label>
+                <input type="number" min="0" className="w-full border rounded px-2 py-1 text-sm"
+                       value={topNPrefixes} onChange={e=>setTopNPrefixes(Math.max(0, Number(e.target.value)||0))}/>
+                <p className="text-xs text-slate-500">0 = tous (peut être chargé visuellement).</p>
+              </>
+            )}
+          </div>
+
+          {/* Column managers */}
+          <ColumnManager
+            title="Colonnes — Comptage"
+            columns={['magasin','nno_prefix4','count']}
+            stateSet={visibleCountCols} setStateSet={setVisibleCountCols}
+            order={orderCount} setOrder={setOrderCount}
+            defaultOrder={['magasin','nno_prefix4','count']}
+          />
+          <ColumnManager
+            title="Colonnes — Pivot"
+            columns={pivot.rows.length ? Object.keys(pivot.rows[0]) : []}
+            stateSet={visiblePivotCols} setStateSet={setVisiblePivotCols}
+            order={orderPivot} setOrder={setOrderPivot}
+          />
+          <ColumnManager
+            title="Colonnes — Détail"
+            columns={detailRows.length ? Object.keys(detailRows[0]) : (cols || [])}
+            stateSet={visibleDetailCols} setStateSet={setVisibleDetailCols}
+            order={orderDetail} setOrder={setOrderDetail}
+          />
+
+          <div className="p-4 bg-white rounded-2xl shadow space-y-2">
+            <h2 className="font-semibold">Export</h2>
+            <div className="text-sm">Comptage</div>
+            <div className="flex gap-2">
+              <button className="px-3 py-1 border rounded text-sm" onClick={()=>exportCount('csv')}>CSV</button>
+              <button className="px-3 py-1 border rounded text-sm" onClick={()=>exportCount('xlsx')}>XLSX</button>
+              <button className="px-3 py-1 border rounded text-sm" onClick={()=>exportCount('json')}>JSON</button>
+            </div>
+            <div className="text-sm mt-2">Pivot</div>
+            <div className="flex gap-2">
+              <button className="px-3 py-1 border rounded text-sm" onClick={()=>exportPivot('csv')}>CSV</button>
+              <button className="px-3 py-1 border rounded text-sm" onClick={()=>exportPivot('xlsx')}>XLSX</button>
+              <button className="px-3 py-1 border rounded text-sm" onClick={()=>exportPivot('json')}>JSON</button>
+            </div>
+          </div>
+        </aside>
+
+        {/* Main */}
+        <main className="lg:col-span-3 space-y-4">
+          <div className="p-3 bg-white rounded-2xl shadow">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-semibold">Tables importées</h2>
+              <Badge>{tables.length}</Badge>
+            </div>
+            {tables.length===0 ? (
+              <p className="text-sm text-slate-500 mt-2">Aucune table importée.</p>
+            ) : (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {tables.map((t,idx)=>(
+                  <button key={idx}
+                    className={`px-3 py-1 rounded-full border text-sm ${idx===active? 'bg-slate-900 text-white' : 'bg-white hover:bg-slate-100'}`}
+                    title={`${t.fileName} :: ${t.sheetName}`} onClick={()=>{setActive(idx); setSelection(null);}}>
+                    {idx+1}. {t.fileName} <span className="text-slate-400">::</span> {t.sheetName}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Comptage (clic → détail) */}
+          <div className="p-4 bg-white rounded-2xl shadow">
+            <div className="flex items-center justify-between">
+              <h3 className="font-semibold">Comptage par magasin & préfixe NNO (4)</h3>
+              <div className="text-xs text-slate-500">{storeCol?`Magasin: ${storeCol}`:'Magasin: —'} • {nnoCol?`NNO: ${nnoCol}`:'NNO: —'}</div>
+            </div>
+            <div className="mt-2">
+              <DataTable
+                rows={countRows}
+                pageSize={25}
+                compact={compact}
+                onRowClick={(row)=> setSelection({magasin: row.magasin, prefix4: row.nno_prefix4})}
+                visibleCols={visibleCountCols}
+                columnOrder={orderCount}
+                rowClassName={(row)=> selection && row.magasin===selection.magasin && row.nno_prefix4===selection.prefix4 ? 'ring-2 ring-amber-400' : ''}
+              />
+              <p className="text-xs text-slate-500 mt-1">Cliquez une ligne pour afficher le détail correspondant.</p>
+            </div>
+          </div>
+
+          {/* Pivot + Graphique */}
+          <div className="p-4 bg-white rounded-2xl shadow">
+            <div className="flex items-center justify-between">
+              <h3 className="font-semibold">
+                {chartMode==='total' ? 'Graphique — Total de matériels par magasin'
+                                      : `Graphique empilé — Top ${topNPrefixes>0?topNPrefixes:'tous'} préfixes`}
+              </h3>
+            </div>
+            <div className="mt-2 mb-4">
+              {pivot.rows.length
+               ? <DataTable rows={pivot.rows} pageSize={15} compact={compact} visibleCols={visiblePivotCols} columnOrder={orderPivot} />
+               : <p className="text-sm text-slate-500">—</p>}
+            </div>
+            {chartMode==='total'
+              ? (chartTotal.labels.length
+                 ? <SimpleBar labels={chartTotal.labels} data={chartTotal.data} label="Total matériels" />
+                 : <p className="text-sm text-slate-500">Importez une table et définissez les colonnes.</p>)
+              : (chartStacked.labels.length
+                 ? <StackedBar labels={chartStacked.labels} datasets={chartStacked.datasets} />
+                 : <p className="text-sm text-slate-500">Importez une table et définissez les colonnes.</p>)
+            }
+          </div>
+
+          {/* Détail sélection */}
+          <div className="p-4 bg-white rounded-2xl shadow">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-semibold">Détail sélection</h3>
+                <p className="text-xs text-slate-500">
+                  {selection
+                    ? <>Magasin: <b>{selection.magasin}</b> • Classe NNO (4): <b>{selection.prefix4}</b> — Lignes: <b>{detailRows.length}</b></>
+                    : 'Cliquez une ligne dans le comptage pour afficher le détail.'}
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <button className="px-3 py-1 border rounded text-sm" disabled={!selection} onClick={()=>setSelection(null)}>Effacer la sélection</button>
+                <button className="px-3 py-1 border rounded text-sm" disabled={!detailRows.length} onClick={()=>exportDetail('csv')}>CSV</button>
+                <button className="px-3 py-1 border rounded text-sm" disabled={!detailRows.length} onClick={()=>exportDetail('xlsx')}>XLSX</button>
+                <button className="px-3 py-1 border rounded text-sm" disabled={!detailRows.length} onClick={()=>exportDetail('json')}>JSON</button>
+              </div>
+            </div>
+            <div className="mt-2">
+              {detailRows.length
+                ? <DataTable rows={detailRows} pageSize={25} compact={compact} visibleCols={visibleDetailCols} columnOrder={orderDetail} />
+                : <p className="text-sm text-slate-500">—</p>}
+            </div>
+          </div>
+        </main>
+      </div>
+
+      <footer className="text-xs text-slate-400 text-center my-6">
+        Réorganisation par glisser-déposer (sans flèches) • Recherche • Double-clic pour isoler • Mémo auto (par signature de colonnes) • CSV/JSON <b>UTF-8</b> • XLSX/ODS via SheetJS.
+      </footer>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+  </script>
+</body>
+</html>

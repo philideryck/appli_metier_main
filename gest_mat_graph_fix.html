@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestionnaire de Matériel — Import robuste + Graphiques réparés</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    html, body { height: 100%; width: 100%; }
+    body { margin: 0; background: #f6f8fb; overflow-y: auto; overflow-x: hidden; font-family: system-ui, -apple-system, Segoe UI, Roboto, "Open Sans", Arial, sans-serif; }
+    .app { min-height: 100vh; display: flex; }
+    .container-xxl { max-width: 1400px; }
+    .card { border-radius: 12px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { border: 2px solid #e5e7eb; background: #fff; padding: 6px 10px; border-radius: 999px; cursor: pointer; font-size: 12px; }
+    .chip.active { background: #6366f1; color:#fff; border-color:#6366f1;}
+    .table-wrap { border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; height: 52vh; min-height: 320px; overflow-x: auto; overflow-y: auto; }
+    table { width: max-content; min-width: 100%; border-collapse: collapse; }
+    thead th { position: sticky; top: 0; background: #f3f4f6; border-bottom: 2px solid #e5e7eb; padding: 10px; font-size: 13px; font-weight: 700; }
+    tbody td { border-bottom: 1px solid #f3f4f6; padding: 7px 9px; font-size: 13px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; max-width: 320px; }
+    .toast-box { max-height: 140px; overflow: auto; }
+    .chart-box { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; height: 380px; }
+    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+    .modal-backdrop-custom { position: fixed; inset: 0; background: rgba(17,24,39,.55); display: none; align-items: center; justify-content: center; padding: 0; z-index: 1055; }
+    .modal-card { background: #fff; width: 100vw; height: 100vh; border-radius: 0; display: flex; flex-direction: column; }
+    .modal-header { display:flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: linear-gradient(135deg,#6366f1,#8b5cf6); color: #fff; }
+    .modal-content-area { flex: 1; overflow: auto; padding: 12px; background:#fafafa; }
+    .tabs { display:flex; gap: 8px; border-bottom: 2px solid #e5e7eb; background:#fff; }
+    .tab { border: none; background: transparent; padding: 10px 12px; font-weight:700; color:#6b7280; border-bottom:3px solid transparent; }
+    .tab.active { color:#6366f1; border-bottom-color:#6366f1; background:#f9fafb; }
+  </style>
+</head>
+<body>
+<div class="app w-100">
+  <div class="container-xxl my-3">
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <h2 class="m-0 fw-bold">📦 Gestionnaire de Matériel</h2>
+      <span class="text-secondary">— Import robuste + Graphiques réparés</span>
+    </div>
+
+    <div id="toasts" class="toast-box mb-2"></div>
+
+    <div class="card p-3 mb-3">
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="position-relative">
+          <input type="file" id="file-input" class="position-absolute top-0 start-0 w-100 h-100 opacity-0" accept=".csv,.txt,.json,.xls,.xlsx">
+          <button id="btn-choose" class="btn btn-primary"><i class="bi bi-upload me-1"></i>Choisir un fichier</button>
+        </div>
+        <span id="file-name" class="text-secondary small">Formats : CSV, TXT, JSON, XLS, XLSX</span>
+        <div class="ms-auto d-flex gap-2">
+          <button id="export-csv" class="btn btn-outline-secondary btn-sm" disabled>Exporter CSV</button>
+          <button id="export-xlsx" class="btn btn-outline-secondary btn-sm" disabled>Exporter Excel</button>
+          <button id="export-json" class="btn btn-outline-secondary btn-sm" disabled>Exporter JSON</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="stats" class="row g-2 mb-2"></div>
+
+    <div id="cols-table" class="card p-3 mb-3 d-none">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <div class="fw-bold">Colonnes du tableau <span id="count-table" class="text-primary">(0)</span></div>
+        <div class="text-secondary small">Clique pour (dé)sélectionner</div>
+      </div>
+      <div id="badges-table" class="chips"></div>
+    </div>
+
+    <div id="cols-charts" class="card p-3 mb-3 d-none">
+      <div class="fw-bold mb-2">Colonnes pour Graphiques <span id="count-charts" class="text-primary">(0)</span></div>
+      <div id="badges-charts" class="chips"></div>
+      <div class="small text-secondary mt-1">Astuce : on auto-sélectionne les colonnes numériques détectées (jusqu’à 5). Tu peux ajuster ici.</div>
+    </div>
+
+    <div class="card p-3 mb-3 d-none" id="filters-card">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <div class="fw-bold">Filtres</div>
+        <button id="clear-filters" class="btn btn-outline-secondary btn-sm" disabled>Effacer tout (<span id="count-filters">0</span>)</button>
+      </div>
+      <div id="filters" class="row g-2"></div>
+    </div>
+
+    <div class="table-wrap mb-3 d-none" id="table-wrap">
+      <table>
+        <thead><tr id="thead"></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+
+    <!-- Aperçu Graphiques Global (agrégés) -->
+    <div id="charts-global-card" class="card p-3 mb-4 d-none">
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <div class="fw-bold">📊 Aperçu Graphiques (agrégés sur les lignes filtrées)</div>
+        <div class="small text-secondary">Somme par colonne numérique sélectionnée</div>
+      </div>
+      <div class="charts-grid">
+        <div class="chart-box"><canvas id="global-bar"></canvas></div>
+        <div class="chart-box"><canvas id="global-pie"></canvas></div>
+        <div class="chart-box"><canvas id="global-hbar"></canvas></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Modal Dashboard par ligne -->
+<div id="modal" class="modal-backdrop-custom">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="d-flex align-items-center gap-2">
+        <button id="m-prev" class="btn btn-light btn-sm"><i class="bi bi-chevron-left"></i></button>
+        <div id="m-index" class="fw-bold"></div>
+        <button id="m-next" class="btn btn-light btn-sm"><i class="bi bi-chevron-right"></i></button>
+      </div>
+      <div class="fw-bold">📊 Dashboard — ligne</div>
+      <button id="m-close" class="btn btn-light btn-sm"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="tabs px-2">
+      <button class="tab active" data-tab="details">📝 Détails</button>
+      <button class="tab" data-tab="charts">📊 Graphiques</button>
+    </div>
+    <div id="m-content" class="modal-content-area"></div>
+  </div>
+</div>
+
+<script>
+// ====== STATE ======
+const S = {
+  data: [],
+  filtered: [],
+  cols: [],
+  selectedCols: [],
+  chartCols: [],
+  filters: {},
+
+  rowIndex: null,
+  charts: {}, // id -> instance
+};
+
+// ====== UTILS ======
+const $ = (q) => document.querySelector(q);
+const $$ = (q) => Array.from(document.querySelectorAll(q));
+const fmt = (x) => (x ?? '').toString();
+
+function toast(type, msg, ms=3500) {
+  const box = $("#toasts");
+  const t = document.createElement("div");
+  t.className = `alert alert-${type === 'success' ? 'success' : type === 'error' ? 'danger' : 'secondary'} py-2 mb-2`;
+  t.innerHTML = msg;
+  box.appendChild(t);
+  setTimeout(()=> t.remove(), ms);
+}
+
+function stripBOM(text) {
+  if (text && text.charCodeAt(0) === 0xFEFF) return text.slice(1);
+  return text;
+}
+function decodeArrayBuffer(buf) {
+  const tryDec = (lab) => { try { return new TextDecoder(lab).decode(buf); } catch { return null; } };
+  let txt = tryDec('utf-8') || tryDec('windows-1252') || tryDec('iso-8859-1') || new TextDecoder().decode(buf);
+  txt = stripBOM(txt);
+  return txt;
+}
+function dedupeHeaders(headers) {
+  const seen = {}; 
+  return headers.map(h => {
+    let base = fmt(h).trim() || 'Colonne';
+    if (!seen[base]) { seen[base] = 1; return base; }
+    return base + '_' + (++seen[base]);
+  });
+}
+function detectDelimiter(sample) {
+  const lines = sample.split(/\r?\n/).slice(0, 10);
+  const cand = [',',';','\t','|'];
+  const score = {',':0,';':0,'\t':0,'|':0};
+  const count = (l, d) => { let c=0, q=false; for (let i=0;i<l.length;i++){const ch=l[i]; if(ch==='"'){ if(q && l[i+1]==='"'){i++;continue;} q=!q;} else if(!q && ch===d){c++;}} return c; };
+  lines.forEach(l => cand.forEach(d => score[d]+=count(l,d)));
+  return cand.sort((a,b)=>score[b]-score[a])[0] || ',';
+}
+function parseCSV(text) {
+  const d = detectDelimiter(text);
+  const rows = []; let row = [], field = '', q=false;
+  const pushF=()=>{row.push(field); field='';}, pushR=()=>{rows.push(row); row=[];};
+  for (let i=0;i<text.length;i++) {
+    const ch=text[i];
+    if (ch === '"') { if (q && text[i+1] === '"') { field+='"'; i++; } else q=!q; continue; }
+    if (!q && ch === d) { pushF(); continue; }
+    if (!q && (ch === '\n' || ch === '\r')) { if (ch === '\r' && text[i+1] === '\n') i++; pushF(); pushR(); continue; }
+    field += ch;
+  }
+  if (field.length || row.length) { pushF(); pushR(); }
+  if (!rows.length) return { headers: [], rows: [] };
+  const headers = dedupeHeaders(rows[0]);
+  const out = rows.slice(1).map(r => { const o={}; headers.forEach((h,i)=>o[h]=fmt(r[i])); return o; });
+  return { headers, rows: out };
+}
+function parseJSON(text) {
+  try {
+    const p = JSON.parse(stripBOM(text));
+    const arr = Array.isArray(p) ? p : Array.isArray(p?.data) ? p.data : Array.isArray(p?.rows) ? p.rows : [];
+    if (!arr.length) return { headers: [], rows: [] };
+    const headers = dedupeHeaders(Object.keys(arr[0]||{}));
+    const out = arr.map(o => { const r={}; headers.forEach(h=>r[h]=fmt(o[h])); return r; });
+    return { headers, rows: out };
+  } catch { return { headers: [], rows: [] }; }
+}
+function parseExcel(file, cb) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(ws, { defval: "" });
+      if (!json.length) return cb({ headers: [], rows: [] });
+      const headers = dedupeHeaders(Object.keys(json[0]||{}));
+      const rows = json.map(r => { const o={}; headers.forEach(h=>o[h]=fmt(r[h])); return o; });
+      cb({ headers, rows });
+    } catch(err) { console.error(err); cb({ headers: [], rows: [] }); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function safeParseNumber(value) {
+  if (value === null || value === undefined) return NaN;
+  if (typeof value === 'number') return isNaN(value) ? NaN : value;
+  const s = fmt(value).replace(/\s/g,'').replace(/[^0-9.,-]/g,'').replace(',', '.');
+  const n = parseFloat(s);
+  return isNaN(n) ? NaN : n;
+}
+
+// Detect numeric columns (first 200 rows)
+function autoPickChartColumns(rows, columns) {
+  const sample = rows.slice(0, 200);
+  const numeric = [];
+  columns.forEach(col => {
+    let num = 0, nonZero = 0;
+    for (let i=0;i<sample.length;i++) {
+      const v = sample[i]?.[col];
+      const n = safeParseNumber(v);
+      if (!isNaN(n)) { num++; if (n !== 0) nonZero++; }
+      if (num >= 3 && nonZero >= 1) break;
+    }
+    if (num >= 3 && nonZero >= 1) numeric.push(col);
+  });
+  if (!numeric.length) {
+    const fb = ['qte','qté','quantite','quantité','stock','total','montant','valeur','feb','dt','dispo','available','quantity','qty','count'];
+    columns.forEach(c => { const low = (c||'').toLowerCase(); if (fb.some(k => low.includes(k))) numeric.push(c); });
+  }
+  return numeric.slice(0,5);
+}
+
+// ====== RENDER ======
+function renderStats() {
+  const s = $("#stats"); s.innerHTML = "";
+  if (!S.cols.length) return;
+  const items = [
+    {n:S.data.length, l:'Lignes totales'},
+    {n:S.filtered.length, l:'Lignes filtrées'},
+    {n:S.cols.length, l:'Colonnes totales'},
+    {n:S.selectedCols.length, l:'Colonnes affichées'}
+  ];
+  items.forEach(it => {
+    const col = document.createElement('div'); col.className="col-6 col-lg-3";
+    col.innerHTML = `<div class="card p-2 text-center"><div class="fw-bold fs-5">${it.n}</div><div class="text-secondary small">${it.l}</div></div>`;
+    s.appendChild(col);
+  });
+}
+
+function renderBadges(container, allCols, selected, onToggle) {
+  container.innerHTML = "";
+  allCols.forEach(c => {
+    const b = document.createElement('button');
+    b.type = "button";
+    b.className = "chip" + (selected.includes(c) ? " active" : "");
+    b.title = c;
+    b.textContent = c.length>22 ? c.slice(0,19)+'…' : c;
+    b.addEventListener('click', () => onToggle(c));
+    container.appendChild(b);
+  });
+}
+
+function renderFilters() {
+  const card = $("#filters-card");
+  const wrap = $("#filters");
+  wrap.innerHTML = "";
+  if (!S.selectedCols.length) { card.classList.add('d-none'); return; }
+  card.classList.remove('d-none');
+  S.selectedCols.forEach(c => {
+    const col = document.createElement('div'); col.className="col-12 col-md-6 col-lg-4";
+    const block = document.createElement('div'); block.className="input-group input-group-sm";
+    const span = document.createElement('span'); span.className="input-group-text"; span.textContent = c.length>18?c.slice(0,18)+'…':c;
+    const inp = document.createElement('input'); inp.className="form-control"; inp.placeholder="Filtrer…"; inp.value = S.filters[c]||"";
+    inp.addEventListener('change', e => { S.filters[c] = e.target.value; applyFilters(); });
+    block.append(span, inp); col.append(block); wrap.append(col);
+  });
+  $("#count-filters").textContent = Object.values(S.filters).filter(v=>v && v.trim()!=="").length;
+  $("#clear-filters").disabled = $("#count-filters").textContent === "0";
+}
+
+function applyFilters() {
+  let rows = [...S.data];
+  Object.entries(S.filters).forEach(([col, val]) => {
+    if (!val) return;
+    const needle = val.toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    rows = rows.filter(r => (fmt(r[col]).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')).includes(needle));
+  });
+  S.filtered = rows;
+  renderTable();
+  renderStats();
+  renderGlobalCharts();
+}
+
+function renderTable() {
+  const wrap = $("#table-wrap");
+  const thead = $("#thead"); const tbody = $("#tbody");
+  thead.innerHTML=""; tbody.innerHTML="";
+  if (!S.selectedCols.length) { wrap.classList.add('d-none'); return; }
+  wrap.classList.remove('d-none');
+
+  // header
+  S.selectedCols.forEach(c => { const th = document.createElement('th'); th.textContent = c; thead.appendChild(th); });
+  const thA = document.createElement('th'); thA.textContent="Actions"; thA.style.minWidth="140px"; thead.appendChild(thA);
+
+  if (!S.filtered.length) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td'); td.colSpan = S.selectedCols.length+1; td.className="text-center text-secondary py-4"; td.textContent="Aucune ligne";
+    tr.appendChild(td); tbody.appendChild(tr);
+    return;
+  }
+
+  S.filtered.forEach((row, idx) => {
+    const tr = document.createElement('tr');
+    S.selectedCols.forEach(c => { const td = document.createElement('td'); td.textContent = fmt(row[c]); td.title = fmt(row[c]); tr.appendChild(td); });
+    const tdA = document.createElement('td');
+    tdA.innerHTML = `<div class="d-flex gap-2"><button class="btn btn-primary btn-sm" data-dash="${idx}">📊 Dashboard</button><button class="btn btn-outline-danger btn-sm" data-del="${idx}"><i class="bi bi-trash"></i></button></div>`;
+    tr.appendChild(tdA);
+    tbody.appendChild(tr);
+  });
+
+  $$('[data-dash]').forEach(b => b.addEventListener('click', (e) => {
+    const i = parseInt(e.currentTarget.getAttribute('data-dash'),10);
+    openModal(i);
+  }));
+  $$('[data-del]').forEach(b => b.addEventListener('click', (e) => {
+    const i = parseInt(e.currentTarget.getAttribute('data-del'),10);
+    const tgt = S.filtered[i];
+    S.data = S.data.filter(r => r !== tgt);
+    applyFilters();
+    toast('success','Ligne supprimée',2000);
+  }));
+}
+
+function sumByColumns(rows, cols) {
+  const sums = cols.map(c => 0);
+  rows.forEach(r => {
+    cols.forEach((c, i) => {
+      const n = safeParseNumber(r[c]);
+      if (!isNaN(n)) sums[i] += n;
+    });
+  });
+  return sums;
+}
+
+function destroyChart(id) {
+  const inst = S.charts[id];
+  if (inst) { try { inst.destroy(); } catch {} delete S.charts[id]; }
+}
+function createChartWhenVisible(canvas, type, dataBuilder) {
+  const id = canvas.id;
+  destroyChart(id);
+  let tries = 0;
+  const tick = () => {
+    tries++;
+    const w = canvas.offsetWidth, h = canvas.offsetHeight;
+    if (w > 20 && h > 20 && window.Chart) {
+      const cfg = dataBuilder();
+      const ctx = canvas.getContext('2d');
+      S.charts[id] = new Chart(ctx, cfg);
+    } else if (tries < 20) {
+      requestAnimationFrame(tick);
+    } else {
+      console.warn('Chart not visible/ready for', id);
+    }
+  };
+  requestAnimationFrame(tick);
+}
+
+function renderGlobalCharts() {
+  const card = $("#charts-global-card");
+  if (!S.chartCols.length || !S.filtered.length) { card.classList.add('d-none'); ['global-bar','global-pie','global-hbar'].forEach(destroyChart); return; }
+  card.classList.remove('d-none');
+  const labels = [...S.chartCols];
+  const sums = sumByColumns(S.filtered, S.chartCols);
+
+  // Bar (vertical)
+  createChartWhenVisible($("#global-bar"), 'bar', () => ({
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'Somme', data: sums, borderWidth: 2 }]},
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}, title:{display:true, text:'Somme par colonne'}}, scales:{y:{beginAtZero:true}} }
+  }));
+
+  // Pie (parts de chaque colonne)
+  createChartWhenVisible($("#global-pie"), 'pie', () => ({
+    type: 'pie',
+    data: { labels, datasets: [{ data: sums, borderWidth: 2 }]},
+    options: { responsive:true, maintainAspectRatio:false, plugins:{ title:{display:true, text:'Répartition (sommes)'} } }
+  }));
+
+  // Horizontal Bar
+  createChartWhenVisible($("#global-hbar"), 'bar', () => ({
+    type: 'bar',
+    data: { labels, datasets: [{ label:'Somme', data: sums, borderWidth: 2 }]},
+    options: { responsive:true, maintainAspectRatio:false, indexAxis:'y', plugins:{legend:{display:false}, title:{display:true, text:'Somme par colonne (horizontal)'}}, scales:{x:{beginAtZero:true}} }
+  }));
+}
+
+// ====== MODAL (row dashboard) ======
+function closeModal(){ $("#modal").style.display='none'; destroyChart('row-bar'); destroyChart('row-pie'); destroyChart('row-hbar'); }
+function openModal(idx) {
+  S.rowIndex = idx;
+  $("#modal").style.display='flex';
+  setActiveTab('details');
+  renderModal();
+}
+function setActiveTab(name) {
+  $$('.tab').forEach(t => t.classList.remove('active'));
+  $(`.tab[data-tab="${name}"]`).classList.add('active');
+}
+function navRow(dir) {
+  if (S.rowIndex == null) return;
+  const len = S.filtered.length;
+  S.rowIndex = (dir === 'next') ? (S.rowIndex + 1) % len : (S.rowIndex - 1 + len) % len;
+  renderModal();
+}
+function renderModal() {
+  const area = $("#m-content"); area.innerHTML = "";
+  if (S.rowIndex == null) return;
+  const row = S.filtered[S.rowIndex];
+  $("#m-index").textContent = `Ligne ${S.rowIndex+1} / ${S.filtered.length}`;
+
+  const active = $$('.tab').find(t => t.classList.contains('active'))?.dataset.tab || 'details';
+  if (active === 'details') {
+    const box = document.createElement('div'); box.className="row g-2";
+    S.selectedCols.slice(0, 24).forEach(c => {
+      const col = document.createElement('div'); col.className="col-12 col-md-6 col-lg-4";
+      col.innerHTML = `<div class="card p-2"><div class="text-primary fw-bold small">${c}</div><div>${fmt(row[c]) || '(vide)'}</div></div>`;
+      box.appendChild(col);
+    });
+    area.appendChild(box);
+  } else if (active === 'charts') {
+    // canvases
+    const grid = document.createElement('div'); grid.className="charts-grid";
+    grid.innerHTML = `<div class="chart-box"><canvas id="row-bar"></canvas></div><div class="chart-box"><canvas id="row-pie"></canvas></div><div class="chart-box"><canvas id="row-hbar"></canvas></div>`;
+    area.appendChild(grid);
+    const labels = [...S.chartCols];
+    const vals = labels.map(c => { const n = safeParseNumber(row[c]); return isNaN(n)?0:n; });
+
+    createChartWhenVisible($("#row-bar"), 'bar', () => ({
+      type: 'bar',
+      data: { labels, datasets:[{ label:'Valeur', data: vals, borderWidth:2 }]},
+      options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}, title:{display:true, text:'Valeurs (ligne)'}}, scales:{y:{beginAtZero:true}} }
+    }));
+    createChartWhenVisible($("#row-pie"), 'pie', () => ({
+      type: 'pie',
+      data: { labels, datasets:[{ data: vals, borderWidth:2 }]},
+      options: { responsive:true, maintainAspectRatio:false, plugins:{ title:{display:true, text:'Répartition (ligne)'} } }
+    }));
+    createChartWhenVisible($("#row-hbar"), 'bar', () => ({
+      type: 'bar',
+      data: { labels, datasets:[{ label:'Valeur', data: vals, borderWidth:2 }]},
+      options: { responsive:true, maintainAspectRatio:false, indexAxis:'y', plugins:{legend:{display:false}, title:{display:true, text:'Valeurs (ligne)'}}, scales:{x:{beginAtZero:true}} }
+    }));
+  }
+}
+
+// ====== EXPORTS ======
+function exportCSV() {
+  if (!S.filtered.length) return;
+  const lines = [];
+  lines.push(S.selectedCols.map(v => `"${fmt(v).replace(/"/g,'""')}"`).join(','));
+  S.filtered.forEach(r => {
+    lines.push(S.selectedCols.map(c => {
+      const v = fmt(r[c]); return /[",\n]/.test(v) ? `"${v.replace(/"/g,'""')}"` : v;
+    }).join(','));
+  });
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `export_${new Date().toISOString().slice(0,10)}.csv` });
+  a.click(); URL.revokeObjectURL(a.href);
+}
+function exportXLSX() {
+  if (!S.filtered.length) return;
+  const data = S.filtered.map(r => { const o={}; S.selectedCols.forEach(c=>o[c]=fmt(r[c])); return o; });
+  const ws = XLSX.utils.json_to_sheet(data); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Export'); XLSX.writeFile(wb, `export_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
+function exportJSON() {
+  if (!S.filtered.length) return;
+  const blob = new Blob([JSON.stringify(S.filtered.map(r=>{const o={}; S.selectedCols.forEach(c=>o[c]=fmt(r[c])); return o;}), null, 2)], { type: 'application/json' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `export_${new Date().toISOString().slice(0,10)}.json` });
+  a.click(); URL.revokeObjectURL(a.href);
+}
+
+// ====== IMPORT FLOW ======
+function processImported(headers, rows) {
+  S.cols = headers;
+  S.data = rows;
+  S.filtered = rows;
+  S.selectedCols = headers.slice(0, Math.min(8, headers.length));
+
+  // auto-pick chart numeric cols
+  S.chartCols = autoPickChartColumns(rows, headers);
+  $("#cols-table").classList.toggle('d-none', !headers.length);
+  $("#cols-charts").classList.toggle('d-none', !headers.length);
+  $("#table-wrap").classList.toggle('d-none', !rows.length);
+
+  // badges
+  renderBadges($("#badges-table"), S.cols, S.selectedCols, (c) => {
+    const i = S.selectedCols.indexOf(c);
+    if (i >= 0) S.selectedCols.splice(i,1); else S.selectedCols.push(c);
+    $("#count-table").textContent = `(${S.selectedCols.length})`;
+    renderFilters(); renderTable(); renderStats();
+  });
+  renderBadges($("#badges-charts"), S.cols, S.chartCols, (c) => {
+    const i = S.chartCols.indexOf(c);
+    if (i >= 0) S.chartCols.splice(i,1); else S.chartCols.push(c);
+    $("#count-charts").textContent = `(${S.chartCols.length})`;
+    renderGlobalCharts();
+  });
+  $("#count-table").textContent = `(${S.selectedCols.length})`;
+  $("#count-charts").textContent = `(${S.chartCols.length})`;
+
+  renderFilters(); renderTable(); renderStats(); renderGlobalCharts();
+
+  $("#export-csv").disabled = !rows.length;
+  $("#export-xlsx").disabled = !rows.length;
+  $("#export-json").disabled = !rows.length;
+
+  toast('success', `Fichier chargé : <b>${rows.length}</b> lignes, <b>${headers.length}</b> colonnes.`);
+  if (S.chartCols.length) toast('success', `Graphiques prêts → ${S.chartCols.join(', ')}`);
+  else toast('danger', 'Aucune colonne numérique claire : choisis 1–5 colonnes dans “Colonnes pour Graphiques”.');
+}
+
+async function handleFile(file) {
+  if (!file) return;
+  $("#file-name").textContent = `Fichier : ${file.name}`;
+  const name = file.name.toLowerCase();
+  if (name.endsWith('.csv') || name.endsWith('.txt')) {
+    const buf = await file.arrayBuffer();
+    const txt = decodeArrayBuffer(buf);
+    return processImported(...Object.values(parseCSV(txt)));
+  } else if (name.endsWith('.json')) {
+    const buf = await file.arrayBuffer();
+    const txt = decodeArrayBuffer(buf);
+    return processImported(...Object.values(parseJSON(txt)));
+  } else if (name.endsWith('.xls') || name.endsWith('.xlsx')) {
+    return parseExcel(file, ({headers, rows}) => processImported(headers, rows));
+  } else {
+    toast('danger','Format non supporté');
+  }
+}
+
+// ====== INIT ======
+function init() {
+  if (!window.Chart) toast('danger','Chart.js introuvable — vérifie la connexion réseau.');
+  $("#btn-choose").addEventListener('click', () => $("#file-input").click());
+  $("#file-input").addEventListener('change', (e) => handleFile(e.target.files?.[0]));
+  $("#export-csv").addEventListener('click', exportCSV);
+  $("#export-xlsx").addEventListener('click', exportXLSX);
+  $("#export-json").addEventListener('click', exportJSON);
+  $("#clear-filters").addEventListener('click', () => { S.filters = {}; applyFilters(); });
+  $("#m-close").addEventListener('click', closeModal);
+  $("#modal").addEventListener('click', (e) => { if (e.target.id === 'modal') closeModal(); });
+  $("#m-prev").addEventListener('click', () => navRow('prev'));
+  $("#m-next").addEventListener('click', () => navRow('next'));
+  $$('.tab').forEach(t => t.addEventListener('click', () => { setActiveTab(t.dataset.tab); renderModal(); }));
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

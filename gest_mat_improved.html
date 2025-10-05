@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Gestionnaire de Matériel — Solid Build</title>
+
+  <!-- Bootstrap + Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet"/>
+
+  <!-- PapaParse + SheetJS (standard, ultra-stable) -->
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    :root{ --g50:#f8f9fa; --g200:#e9ecef; --g300:#dee2e6; --r:.7rem; }
+    body{ background:var(--g50); }
+    .layout{ display:grid; grid-template-columns: 300px 1fr; gap:1rem; min-height:calc(100vh - 110px); }
+    @media (max-width: 992px){ .layout{ grid-template-columns:1fr; } }
+    .panel{ background:#fff; border:1px solid var(--g200); border-radius:var(--r); }
+    .panel-head{ padding:.75rem 1rem; border-bottom:1px solid var(--g200); display:flex; align-items:center; justify-content:space-between; }
+    .panel-body{ padding:1rem; }
+
+    .drop{ border:2px dashed #0d6efd; background:#eef5ff; border-radius:var(--r); padding:1rem; text-align:center; cursor:pointer; transition:.2s; }
+    .drop.dragover{ transform:scale(1.02); background:#dfefff; }
+
+    .table-wrap{ border:1px solid var(--g200); border-radius:var(--r); overflow:auto; max-height:65vh; }
+    thead.sticky-top th{ background:#fff; position:sticky; top:0; z-index:2; }
+    th.sortable{ cursor:pointer; white-space:nowrap; }
+    th.sortable .bi{ opacity:.5; margin-left:.25rem; }
+
+    td.editable{ cursor:text; }
+    #toastHost{ position:fixed; right:1rem; bottom:1rem; z-index:20000; display:flex; flex-direction:column; gap:.5rem; }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg bg-white border-bottom sticky-top">
+    <div class="container-fluid">
+      <a class="navbar-brand fw-semibold" href="#"><i class="bi bi-tools me-2"></i>Gestionnaire de Matériel</a>
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge rounded-pill text-bg-light border" id="status">Prêt</span>
+        <button class="btn btn-sm btn-outline-secondary" id="btnHelp" title="Aide"><i class="bi bi-question-circle"></i></button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container my-3">
+    <div class="layout">
+      <!-- Sidebar -->
+      <aside class="panel">
+        <div class="panel-head">
+          <div class="fw-semibold"><i class="bi bi-upload me-1"></i>Import</div>
+          <button class="btn btn-sm btn-outline-primary" id="btnImport"><i class="bi bi-magic"></i> Assistant</button>
+        </div>
+        <div class="panel-body">
+          <div class="drop" id="dropZone">
+            <i class="bi bi-cloud-upload" style="font-size:2rem"></i>
+            <div class="mt-2">Glissez un fichier ou cliquez</div>
+            <div class="text-muted small">CSV, Excel (.xls/.xlsx), JSON</div>
+            <input id="fileInput" type="file" hidden accept=".csv,.txt,.xls,.xlsx,.json"/>
+          </div>
+
+          <hr/>
+
+          <div class="mb-2 d-flex align-items-center justify-content-between">
+            <div class="fw-semibold"><i class="bi bi-columns me-1"></i> Colonnes visibles</div>
+            <div class="btn-group btn-group-sm">
+              <button class="btn btn-outline-secondary" id="btnColsAll">Toutes</button>
+              <button class="btn btn-outline-secondary" id="btnColsNone">Aucune</button>
+              <button class="btn btn-outline-secondary" id="btnColsReset">Défaut</button>
+            </div>
+          </div>
+          <div class="border rounded p-2" id="colBox" style="max-height:260px; overflow:auto;"></div>
+
+          <hr/>
+
+          <div class="d-grid gap-2">
+            <button class="btn btn-success" id="btnExportCsv" disabled><i class="bi bi-download"></i> Export CSV</button>
+            <button class="btn btn-success" id="btnExportXlsx" disabled><i class="bi bi-file-earmark-excel"></i> Export XLSX</button>
+            <button class="btn btn-outline-secondary" id="btnReset" disabled><i class="bi bi-trash"></i> Réinitialiser</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main -->
+      <section class="panel d-flex flex-column">
+        <div class="panel-head">
+          <div class="input-group input-group-sm" style="max-width:420px">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input class="form-control" id="q" placeholder="Recherche globale (raccourci: /)"/>
+            <button class="btn btn-outline-secondary" id="btnClearQ"><i class="bi bi-x-circle"></i></button>
+          </div>
+
+          <div class="d-flex align-items-center gap-2">
+            <div class="input-group input-group-sm" style="width:220px">
+              <span class="input-group-text">Par page</span>
+              <select class="form-select" id="perPage">
+                <option>20</option><option selected>50</option><option>100</option><option>250</option>
+              </select>
+            </div>
+            <div class="btn-group btn-group-sm">
+              <button class="btn btn-outline-secondary" id="pPrev"><i class="bi bi-chevron-left"></i></button>
+              <button class="btn btn-outline-secondary" id="pNext"><i class="bi bi-chevron-right"></i></button>
+            </div>
+            <div class="input-group input-group-sm" style="width:140px">
+              <span class="input-group-text">Page</span>
+              <input type="number" class="form-control" id="pageNum" min="1" value="1"/>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-body pt-2">
+          <div id="filtersRow" class="row g-2 mb-2"></div>
+
+          <div class="table-wrap">
+            <table class="table table-sm table-hover align-middle m-0">
+              <thead class="sticky-top">
+                <tr id="theadRow"></tr>
+              </thead>
+              <tbody id="tbodyRows"></tbody>
+            </table>
+          </div>
+
+          <div id="empty" class="text-center py-5 text-muted" style="display:none">
+            <i class="bi bi-inbox" style="font-size:3rem"></i>
+            <p class="mt-2">Aucune donnée. Utilisez l’assistant ou importez un fichier.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Toasts -->
+  <div id="toastHost" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    /* ============== Utils ============== */
+    const $ = (s, r=document)=>r.querySelector(s);
+    const $$ = (s, r=document)=>Array.from(r.querySelectorAll(s));
+    const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    function toast(msg, variant='primary', delay=2400){
+      const host = $('#toastHost'); const id='t_'+crypto.randomUUID();
+      host.insertAdjacentHTML('beforeend',`
+        <div id="${id}" class="toast text-bg-${variant}" data-bs-delay="${delay}">
+          <div class="d-flex"><div class="toast-body">${esc(msg)}</div>
+          <button class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>
+        </div>`);
+      const el=$('#'+id); const t=new bootstrap.Toast(el); t.show(); el.addEventListener('hidden.bs.toast',()=>el.remove());
+    }
+    function modal({title='Info', body='', buttons=[{id:'ok',text:'Fermer',class:'btn-primary'}], size='lg', onOpen=null}={}){
+      const id='m_'+crypto.randomUUID();
+      document.body.insertAdjacentHTML('beforeend',`
+        <div class="modal fade" id="${id}" tabindex="-1">
+          <div class="modal-dialog modal-${size} modal-dialog-scrollable">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h5 class="modal-title">${esc(title)}</h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+              </div>
+              <div class="modal-body">${body}</div>
+              <div class="modal-footer">
+                ${buttons.map(b=>`<button class="btn ${b.class||'btn-outline-secondary'}" id="${id}_${b.id}">${b.text}</button>`).join('')}
+              </div>
+            </div>
+          </div>
+        </div>`);
+      const el=$('#'+id); const m=new bootstrap.Modal(el);
+      el.addEventListener('hidden.bs.modal',()=>el.remove());
+      m.show();
+      buttons.forEach(b=> $('#'+id+'_'+b.id).addEventListener('click',()=> b.onClick?b.onClick(m,el):m.hide()));
+      onOpen?.(m,el);
+      return {modal:m, el};
+    }
+    const decodeLatin1 = ab => new TextDecoder('iso-8859-1').decode(ab);
+    const isNumeric = v => /^-?\d+(\.\d+)?$/.test(String(v).trim());
+
+    /* ============== App ============== */
+    class SolidMat {
+      constructor(){
+        this.data=[]; this.filtered=[]; this.columns=[]; this.visible=[];
+        this.filters={}; this.q=''; this.sort=null; // {col, dir}
+        this.page=1; this.perPage=50;
+
+        this.bind();
+        this.renderAll();
+      }
+
+      bind(){
+        const drop=$('#dropZone'), input=$('#fileInput');
+        drop.addEventListener('click', ()=> input.click());
+        ['dragover','dragenter'].forEach(evt => drop.addEventListener(evt, e=>{ e.preventDefault(); drop.classList.add('dragover'); }));
+        ['dragleave','dragend','drop'].forEach(evt => drop.addEventListener(evt, _=> drop.classList.remove('dragover')));
+        drop.addEventListener('drop', e=>{ e.preventDefault(); const f=e.dataTransfer.files?.[0]; if(f) this.openImport(f); });
+        input.addEventListener('change', e=>{ const f=e.target.files?.[0]; if(f) this.openImport(f); });
+
+        $('#btnImport').addEventListener('click', ()=> this.openImport());
+        $('#btnHelp').addEventListener('click', ()=> this.showHelp());
+
+        $('#btnColsAll').addEventListener('click', ()=>{ this.visible=[...this.columns]; this.renderColumns(); this.renderMain(); });
+        $('#btnColsNone').addEventListener('click', ()=>{ this.visible=[]; this.renderColumns(); this.renderMain(); });
+        $('#btnColsReset').addEventListener('click', ()=>{ this.visible=this.columns.slice(0, Math.min(10,this.columns.length)); this.renderColumns(); this.renderMain(); });
+
+        $('#btnExportCsv').addEventListener('click', ()=> this.exportCSV());
+        $('#btnExportXlsx').addEventListener('click', ()=> this.exportXLSX());
+        $('#btnReset').addEventListener('click', ()=> this.reset());
+
+        $('#q').addEventListener('input', e=>{ this.q=e.target.value; this.page=1; this.applyFilters(); this.renderMain(); });
+        $('#btnClearQ').addEventListener('click', ()=>{ $('#q').value=''; this.q=''; this.applyFilters(); this.renderMain(); });
+
+        $('#perPage').addEventListener('change', e=>{ this.perPage=+e.target.value||50; this.page=1; this.renderTable(); this.renderPager(); });
+        $('#pPrev').addEventListener('click', ()=>{ if(this.page>1){ this.page--; this.renderTable(); this.renderPager(); }});
+        $('#pNext').addEventListener('click', ()=>{ const m=this.maxPage(); if(this.page<m){ this.page++; this.renderTable(); this.renderPager(); }});
+        $('#pageNum').addEventListener('change', e=>{ let p=+e.target.value; if(isNaN(p)) p=1; p=Math.min(Math.max(1,p), this.maxPage()); this.page=p; this.renderTable(); this.renderPager(); });
+
+        // raccourci /
+        document.addEventListener('keydown', (e)=>{
+          if (e.key==='/' && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName||'')){ e.preventDefault(); $('#q').focus(); }
+        });
+      }
+
+      /* ---------- Import ---------- */
+      openImport(file=null){
+        const body = `
+          <div class="mb-2">
+            <input type="file" id="wizFile" class="form-control" accept=".csv,.txt,.xls,.xlsx,.json" ${file?'':'autofocus'}>
+          </div>
+          <div class="row g-2">
+            <div class="col-md-4">
+              <label class="form-label small">Type</label>
+              <select id="wizType" class="form-select form-select-sm">
+                <option value="auto" selected>Auto</option>
+                <option value="csv">CSV/TXT</option>
+                <option value="xlsx">Excel</option>
+                <option value="json">JSON</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small">CSV: délimiteur</label>
+              <select id="wizDelim" class="form-select form-select-sm">
+                <option value="auto" selected>Auto</option>
+                <option value=",">,</option>
+                <option value=";">;</option>
+                <option value="\\t">\\t</option>
+                <option value="|">|</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small">CSV: encodage</label>
+              <select id="wizEnc" class="form-select form-select-sm">
+                <option value="utf8" selected>UTF-8</option>
+                <option value="latin1">ISO-8859-1 (Latin-1)</option>
+              </select>
+            </div>
+          </div>
+          <hr class="my-2"/>
+          <div id="wizPreview" class="small text-muted">Sélectionnez un fichier pour un aperçu (30 lignes)…</div>
+        `;
+        const {el, modal:m} = modal({
+          title:'Assistant d’import',
+          body,
+          buttons: [
+            {id:'cancel', text:'Annuler', class:'btn-outline-secondary'},
+            {id:'ok', text:'Charger', class:'btn-primary', onClick: async (_m, el)=>{
+              const f = $('#wizFile', el).files?.[0] || file;
+              if(!f){ toast('Choisissez un fichier', 'warning'); return; }
+              const type = $('#wizType', el).value;
+              const delimSel = $('#wizDelim', el).value;
+              const delimiter = (delimSel==='auto') ? undefined : (delimSel==='\\t' ? '\t' : delimSel);
+              const enc = $('#wizEnc', el).value;
+              try{
+                const {headers, rows} = await this.loadFile(f, {type, delimiter, enc});
+                this.afterLoad(headers, rows);
+                m.hide(); toast(`✅ ${rows.length} lignes chargées`, 'success');
+              }catch(e){ console.error(e); toast('Erreur de chargement', 'danger'); }
+            }}
+          ],
+          onOpen: (_m, el)=>{
+            if (file){ /* juste afficher un aperçu si fourni */ this.previewFile(file, el).catch(()=>{}); }
+            $('#wizFile', el).addEventListener('change', e=> this.previewFile(e.target.files?.[0], el));
+            ['wizType','wizDelim','wizEnc'].forEach(id=> $('#'+id, el).addEventListener('change', ()=> {
+              const f = $('#wizFile', el).files?.[0] || file;
+              if (f) this.previewFile(f, el).catch(()=>{});
+            }));
+          }
+        });
+      }
+
+      async previewFile(file, el){
+        if(!file){ $('#wizPreview',el).textContent='Sélectionnez un fichier…'; return; }
+        $('#wizPreview',el).textContent='Aperçu en cours…';
+        try{
+          const type=$('#wizType',el).value, delimSel=$('#wizDelim',el).value, enc=$('#wizEnc',el).value;
+          const delimiter=(delimSel==='auto')?undefined:(delimSel==='\\t'?'\t':delimSel);
+          const {headers, rows} = await this.loadFile(file, {type, delimiter, enc, limit:30});
+          const html = `
+            <div class="table-responsive border rounded">
+              <table class="table table-sm m-0">
+                <thead><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead>
+                <tbody>${rows.slice(0,30).map(r=>`<tr>${headers.map(h=>`<td>${esc(r[h]??'')}</td>`).join('')}</tr>`).join('')}</tbody>
+              </table>
+            </div>
+            <div class="mt-2 small">Colonnes: ${headers.length} — Aperçu: ${Math.min(30, rows.length)} / ${rows.length}</div>
+          `;
+          $('#wizPreview',el).innerHTML = html;
+        }catch(err){
+          $('#wizPreview',el).innerHTML = `<div class="text-danger">Aperçu impossible: ${esc(err.message)}</div>`;
+        }
+      }
+
+      async loadFile(file, {type='auto', delimiter, enc='utf8', limit=null}={}){
+        const name=file.name.toLowerCase();
+        if (type==='auto'){
+          if (name.endsWith('.json')) type='json';
+          else if (name.endsWith('.xls') || name.endsWith('.xlsx')) type='xlsx';
+          else type='csv';
+        }
+        if (type==='csv'){
+          // UTF-8 direct via Papa; Latin-1 → lire ArrayBuffer puis passer string à Papa
+          let input = file;
+          if (enc==='latin1'){
+            const ab = await file.arrayBuffer();
+            input = decodeLatin1(ab);
+          }
+          const papaCfg = { header:true, skipEmptyLines:'greedy', dynamicTyping:false };
+          if (delimiter) papaCfg.delimiter=delimiter;
+          const parsed = await new Promise((resolve,reject)=> Papa.parse(input, { ...papaCfg, complete: resolve, error: reject }) );
+          const rows = parsed.data || [];
+          const headers = parsed.meta?.fields || Object.keys(rows[0]||{});
+          return { headers, rows: limit ? rows.slice(0,limit) : rows };
+        }
+        if (type==='json'){
+          const text = await file.text();
+          const arr = JSON.parse(text);
+          if (!Array.isArray(arr) || !arr.length) throw new Error('JSON vide');
+          return { headers:Object.keys(arr[0]), rows: limit ? arr.slice(0,limit) : arr };
+        }
+        if (type==='xlsx'){
+          const ab = await file.arrayBuffer();
+          const wb = XLSX.read(new Uint8Array(ab), { type:'array' });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const json = XLSX.utils.sheet_to_json(ws, { defval:'' });
+          const headers = Object.keys(json[0]||{});
+          return { headers, rows: limit ? json.slice(0,limit) : json };
+        }
+        throw new Error('Type non supporté');
+      }
+
+      afterLoad(headers, rows){
+        this.columns = headers;
+        this.data = rows;
+        this.visible = headers.slice(0, Math.min(10, headers.length));
+        this.filters = {};
+        this.q = '';
+        this.sort = null;
+        this.page = 1;
+        $('#q').value = '';
+        this.applyFilters();
+        this.renderAll();
+        toast('Données prêtes', 'primary', 1500);
+      }
+
+      /* ---------- Logic ---------- */
+      applyFilters(){
+        const q = this.q.trim().toLowerCase();
+        const act = Object.entries(this.filters).filter(([,v])=> (v??'').trim()!=='');
+        let arr = this.data;
+        if (q){
+          arr = arr.filter(r => this.columns.some(c => String(r[c]??'').toLowerCase().includes(q)));
+        }
+        if (act.length){
+          arr = arr.filter(r => act.every(([c,v]) => String(r[c]??'').toLowerCase().includes(String(v).toLowerCase())));
+        }
+        if (this.sort?.col){
+          const {col, dir} = this.sort;
+          const sign = dir==='asc' ? 1 : -1;
+          arr = [...arr].sort((a,b)=>{
+            let va=a[col]??'', vb=b[col]??'';
+            if (isNumeric(va) && isNumeric(vb)){ va=parseFloat(va); vb=parseFloat(vb); }
+            if (va===vb) return 0;
+            return (va>vb?1:-1) * sign;
+          });
+        }
+        this.filtered = arr;
+      }
+
+      /* ---------- Rendering ---------- */
+      renderAll(){
+        this.renderColumns();
+        this.renderFiltersRow();
+        this.renderMain();
+      }
+      renderMain(){
+        const has = this.data.length>0;
+        $('#btnExportCsv').disabled = !has;
+        $('#btnExportXlsx').disabled = !has;
+        $('#btnReset').disabled = !has;
+        $('#empty').style.display = has ? 'none':'block';
+        this.renderTable();
+        this.renderPager();
+        $('#status').textContent = has ? `${this.filtered.length}/${this.data.length} visibles` : 'Prêt';
+      }
+
+      renderColumns(){
+        const box = $('#colBox');
+        if (!this.columns.length){ box.innerHTML='<div class="text-muted small text-center">Aucune colonne</div>'; return; }
+        box.innerHTML = this.columns.map(c=>{
+          const id = 'col_'+btoa(unescape(encodeURIComponent(c))).replace(/=/g,'');
+          const checked = this.visible.includes(c) ? 'checked' : '';
+          return `<div class="form-check form-check-sm">
+            <input class="form-check-input" type="checkbox" id="${id}" data-col="${esc(c)}" ${checked}>
+            <label class="form-check-label small" for="${id}">${esc(c)}</label>
+          </div>`;
+        }).join('');
+        box.querySelectorAll('input[type=checkbox]').forEach(ch=>{
+          ch.addEventListener('change', ()=>{
+            const col=ch.getAttribute('data-col');
+            const i=this.visible.indexOf(col);
+            if (ch.checked && i===-1) this.visible.push(col);
+            if (!ch.checked && i>-1) this.visible.splice(i,1);
+            this.renderFiltersRow();
+            this.renderMain();
+          });
+        });
+      }
+
+      renderFiltersRow(){
+        const row = $('#filtersRow');
+        row.innerHTML = '';
+        const cols = this.visible.length ? this.visible : this.columns;
+        cols.forEach(col=>{
+          const id='f_'+btoa(unescape(encodeURIComponent(col))).replace(/=/g,'');
+          const v=this.filters[col]??'';
+          const div=document.createElement('div'); div.className='col-12 col-md-4 col-lg-3';
+          div.innerHTML=`<label class="form-label small text-muted">${esc(col)}</label>
+                         <input id="${id}" class="form-control form-control-sm" placeholder="Contient…" value="${esc(v)}">`;
+          row.appendChild(div);
+          $('#'+id).addEventListener('input', e=>{ this.filters[col]=e.target.value; this.page=1; this.applyFilters(); this.renderMain(); });
+        });
+      }
+
+      renderTable(){
+        const thead=$('#theadRow'), tbody=$('#tbodyRows');
+        thead.innerHTML=''; tbody.innerHTML='';
+        if (!this.filtered.length || !(this.visible.length || this.columns.length)) return;
+
+        const cols = this.visible.length ? this.visible : this.columns;
+
+        // header
+        thead.innerHTML = cols.map(c=>{
+          let icon='bi-arrow-down-up';
+          if (this.sort?.col===c) icon = (this.sort.dir==='asc' ? 'bi-sort-down' : 'bi-sort-up');
+          return `<th class="sortable" data-col="${esc(c)}">${esc(c)} <i class="bi ${icon}"></i></th>`;
+        }).join('') + `<th class="text-center">Actions</th>`;
+
+        // sort binding
+        thead.querySelectorAll('th.sortable').forEach(th=>{
+          th.addEventListener('click', ()=>{
+            const col = th.getAttribute('data-col');
+            if (this.sort?.col===col){ this.sort.dir = (this.sort.dir==='asc'?'desc':'asc'); }
+            else this.sort = { col, dir:'asc' };
+            this.applyFilters(); this.renderTable();
+          });
+        });
+
+        // page slice
+        const s=(this.page-1)*this.perPage, e=Math.min(s+this.perPage, this.filtered.length);
+        const frag=document.createDocumentFragment();
+        for (let i=s;i<e;i++){
+          const r=this.filtered[i];
+          const tr=document.createElement('tr');
+          tr.innerHTML = cols.map(c=>{
+            const v=r[c]??''; return `<td class="editable" data-row="${i}" data-col="${esc(c)}" title="${esc(v)}">${esc(v)}</td>`;
+          }).join('') + `
+            <td class="text-nowrap text-center">
+              <button class="btn btn-sm btn-outline-secondary" data-act="view" data-idx="${i}" title="Détails"><i class="bi bi-eye"></i></button>
+              <button class="btn btn-sm btn-outline-warning" data-act="edit" data-idx="${i}" title="Modifier"><i class="bi bi-pencil"></i></button>
+            </td>`;
+          frag.appendChild(tr);
+        }
+        tbody.appendChild(frag);
+
+        // inline edit (dblclick)
+        tbody.querySelectorAll('td.editable').forEach(td=>{
+          td.addEventListener('dblclick', ()=> this.startEditCell(td));
+        });
+        // actions
+        tbody.querySelectorAll('button[data-act]').forEach(btn=>{
+          const i=+btn.getAttribute('data-idx'), act=btn.getAttribute('data-act');
+          if (act==='view') btn.addEventListener('click', ()=> this.viewDetails(i));
+          if (act==='edit') btn.addEventListener('click', ()=> this.editRow(i));
+        });
+      }
+
+      startEditCell(td){
+        const rowIdx=+td.getAttribute('data-row'), col=td.getAttribute('data-col'), old=this.filtered[rowIdx][col]??'';
+        td.innerHTML = `<input class="form-control form-control-sm" value="${esc(old)}">`;
+        const input=$('input', td); input.focus(); input.select();
+        const commit=()=>{ const v=input.value; this.filtered[rowIdx][col]=v; td.textContent=v; td.title=v; toast('Cellule mise à jour','success',1200); };
+        const cancel=()=>{ td.textContent=old; };
+        input.addEventListener('keydown', e=>{ if(e.key==='Enter') commit(); else if(e.key==='Escape') cancel(); });
+        input.addEventListener('blur', commit);
+      }
+
+      renderPager(){
+        const max=this.maxPage();
+        $('#pageNum').value=String(this.page);
+        $('#pageNum').max=String(max);
+        $('#pPrev').disabled = this.page<=1;
+        $('#pNext').disabled = this.page>=max || max===0;
+      }
+      maxPage(){ return Math.max(1, Math.ceil(this.filtered.length/this.perPage)); }
+
+      /* ---------- Actions ---------- */
+      viewDetails(i){
+        const r=this.filtered[i], cols=this.visible.length?this.visible:this.columns;
+        const rows=cols.map(c=>`<tr><th class="bg-body-tertiary w-25">${esc(c)}</th><td>${esc(r[c]??'')}</td></tr>`).join('');
+        modal({ title:`Détails — ligne ${i+1}/${this.filtered.length}`, body:`<div class="table-responsive"><table class="table table-sm">${rows}</table></div>` });
+      }
+      editRow(i){
+        const r=this.filtered[i], cols=this.visible.length?this.visible:this.columns;
+        const fid='frm_'+crypto.randomUUID();
+        const body=`<form id="${fid}" class="row g-2">${cols.map(c=>{
+          const id='ed_'+btoa(unescape(encodeURIComponent(c))).replace(/=/g,'');
+          return `<div class="col-12 col-md-6">
+            <label class="form-label small text-muted">${esc(c)}</label>
+            <input id="${id}" class="form-control form-control-sm" value="${esc(r[c]??'')}"/>
+          </div>`;
+        }).join('')}</form>`;
+        const {el, modal:m} = modal({
+          title:`Modifier — ligne ${i+1}`,
+          body,
+          buttons:[
+            {id:'cancel', text:'Annuler', class:'btn-outline-secondary'},
+            {id:'save', text:'Enregistrer', class:'btn-success', onClick:()=>{
+              cols.forEach(c=>{ const id='ed_'+btoa(unescape(encodeURIComponent(c))).replace(/=/g,''); r[c]=$('#'+id, el).value; });
+              this.renderTable(); m.hide(); toast('Ligne mise à jour','success');
+            }}
+          ]
+        });
+      }
+
+      exportCSV(){
+        if(!this.filtered.length){ toast('Rien à exporter','warning'); return; }
+        const cols=this.visible.length?this.visible:this.columns;
+        const rows=this.filtered.map(r=> Object.fromEntries(cols.map(c=>[c, r[c]])));
+        const ws=XLSX.utils.json_to_sheet(rows,{header:cols});
+        const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Export');
+        const stamp=new Date().toISOString().replace(/[:.]/g,'-');
+        XLSX.writeFile(wb, `materiel_${stamp}.csv`, {bookType:'csv'});
+        toast('CSV exporté','success');
+      }
+      exportXLSX(){
+        if(!this.filtered.length){ toast('Rien à exporter','warning'); return; }
+        const cols=this.visible.length?this.visible:this.columns;
+        const aoa=[cols, ...this.filtered.map(r=> cols.map(c=> r[c]??''))];
+        const ws=XLSX.utils.aoa_to_sheet(aoa);
+        ws['!ref']=XLSX.utils.encode_range({s:{r:0,c:0}, e:{r:aoa.length-1,c:cols.length-1}});
+        ws['!autofilter']={ref:ws['!ref']};
+        ws['!cols']=cols.map(c=>({wch: Math.min(40, Math.max(10, String(c).length+2))}));
+        const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Données');
+        const stamp=new Date().toISOString().replace(/[:.]/g,'-');
+        XLSX.writeFile(wb, `materiel_${stamp}.xlsx`);
+        toast('XLSX exporté','success');
+      }
+
+      reset(){
+        this.data=[]; this.filtered=[]; this.columns=[]; this.visible=[];
+        this.filters={}; this.q=''; this.sort=null; this.page=1;
+        this.renderAll(); toast('Réinitialisé','warning');
+      }
+
+      showHelp(){
+        modal({ title:'Aide rapide', size:'md', body: `
+          <ul class="mb-0">
+            <li><kbd>/</kbd> : focus recherche globale</li>
+            <li>Clic sur l’en-tête : trier asc/desc</li>
+            <li>Filtres par colonne sous la barre de recherche</li>
+            <li>Double-clic cellule : édition inline</li>
+            <li>Exports CSV/XLSX : colonnes visibles + filtres</li>
+            <li>CSV avec accents cassés → import ISO-8859-1</li>
+          </ul>`});
+      }
+    }
+
+    // Init
+    let app;
+    window.addEventListener('DOMContentLoaded', ()=>{ app=new SolidMat(); window.materialManager=app; });
+  </script>
+</body>
+</html>

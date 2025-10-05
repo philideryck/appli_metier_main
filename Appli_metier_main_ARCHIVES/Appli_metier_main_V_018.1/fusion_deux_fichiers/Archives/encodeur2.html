@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Encoder Pro — Ré-encodage de fichiers (100% navigateur)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      html,body{height:100%}
+      .dropzone.dragover{outline:2px dashed #60a5fa; background:#eff6ff}
+      .mono{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}
+      .badge{display:inline-flex;align-items:center;gap:.4rem;border-radius:.6rem;padding:.2rem .5rem;font-size:.75rem}
+    </style>
+  </head>
+  <body class="min-h-full bg-slate-50 text-slate-900">
+    <div class="mx-auto max-w-6xl p-6">
+      <header class="mb-6">
+        <h1 class="text-2xl font-bold tracking-tight">Encoder Pro — Convertisseur d'encodage (Vanilla JS)</h1>
+        <p class="text-slate-600">Zéro build, zéro serveur, tout dans le navigateur. Importez un fichier texte, détectez son encodage, réparez les caractères bizarres, et exportez dans l'encodage de votre choix.</p>
+        <div id="selfcheck" class="mt-3 text-sm text-slate-600"></div>
+      </header>
+
+      <section class="mb-8">
+        <div id="drop" class="dropzone rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center transition">
+          <p class="text-lg font-medium">Glissez-déposez un fichier ici</p>
+          <p class="text-sm text-slate-500">ou</p>
+          <label class="inline-block mt-4 cursor-pointer">
+            <span class="px-4 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700">Choisir un fichier</span>
+            <input id="picker" type="file" class="hidden" />
+          </label>
+        </div>
+      </section>
+
+      <section id="panel" class="hidden space-y-4">
+        <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <div class="font-medium">Fichier : <span id="fname" class="text-slate-700"></span></div>
+              <div class="text-sm text-slate-500">Taille : <span id="fsize"></span> · <span id="fbom"></span></div>
+            </div>
+            <div class="text-sm text-slate-600">
+              Détection : <code class="mono bg-slate-100 px-1 rounded" id="auto-enc">—</code>
+              <span id="auto-conf" class="ml-2"></span>
+            </div>
+          </div>
+          <p id="status" class="mt-3 text-sm text-slate-600 whitespace-pre-wrap"></p>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-4">
+          <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+            <h2 class="font-semibold mb-3">Source</h2>
+            <label class="block text-sm mb-1">Encodage d'origine</label>
+            <select id="sourceEnc" class="w-full rounded-lg border-slate-300"></select>
+            <p class="text-xs text-slate-500 mt-2">Laissez <b>Auto</b> si vous n'êtes pas sûr. Essayez <b>Windows-1252</b> ou <b>ISO-8859-1</b> si vous voyez des « Ã© », « â‚¬ », etc.</p>
+            <button id="btnPreview" class="mt-3 px-3 py-2 rounded-lg bg-slate-800 text-white hover:bg-slate-900">Aperçu du texte</button>
+            <button id="btnRepair" class="mt-2 px-3 py-2 rounded-lg border border-slate-300 hover:bg-slate-50">Réparer les caractères bizarres</button>
+          </div>
+
+          <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+            <h2 class="font-semibold mb-3">Cible</h2>
+            <label class="block text-sm mb-1">Encodage de sortie</label>
+            <select id="targetEnc" class="w-full rounded-lg border-slate-300"></select>
+            <label class="block text-sm mt-3">Sauts de ligne</label>
+            <select id="eol" class="w-full rounded-lg border-slate-300">
+              <option value="as-is">Conserver</option>
+              <option value="lf">Unix / macOS (LF)</option>
+              <option value="crlf">Windows (CRLF)</option>
+            </select>
+            <label class="block text-sm mt-3">BOM</label>
+            <select id="bom" class="w-full rounded-lg border-slate-300">
+              <option value="auto">Automatique</option>
+              <option value="with">Forcer avec BOM (UTF‑8 uniquement)</option>
+              <option value="without">Sans BOM</option>
+            </select>
+            <button id="btnConvert" class="mt-4 w-full px-3 py-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">Convertir & Télécharger</button>
+            <button id="btnReset" class="mt-2 w-full px-3 py-2 rounded-lg border border-slate-300 hover:bg-slate-50">Réinitialiser</button>
+          </div>
+
+          <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+            <h2 class="font-semibold mb-3">Aide</h2>
+            <ul class="text-sm list-disc pl-5 space-y-2 text-slate-600">
+              <li><b>UTF-8</b> est recommandé pour le web et la plupart des outils.</li>
+              <li>Le bouton <b>Réparer</b> tente de corriger l'effet « mojibake » (UTF‑8 lu en Latin‑1/Windows‑1252).</li>
+              <li>Un avertissement s'affiche si le fichier semble <b>binaire</b>.</li>
+              <li>Cette page ne charge <b>aucune donnée sur internet</b> : tout est local dans votre navigateur.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+          <h2 class="font-semibold mb-3">Aperçu (premiers 5000 caractères)</h2>
+          <textarea id="preview" class="w-full h-56 mono rounded-lg border-slate-300" placeholder="Cliquez sur \"Aperçu du texte\" pour afficher un extrait"></textarea>
+        </div>
+      </section>
+
+      <footer class="mt-10 text-xs text-slate-500">
+        <p>Librairies : <span class="badge bg-emerald-50 text-emerald-700">TextDecoder</span> <span class="badge bg-emerald-50 text-emerald-700">iconv-lite-umd</span> <span class="badge bg-emerald-50 text-emerald-700">jschardet</span></p>
+      </footer>
+    </div>
+
+    <!-- Détections & conversions -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jschardet/3.2.0/jschardet.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdn.jsdelivr.net/npm/iconv-lite-umd@0.6.10/lib/iconv-lite-umd.js"></script>
+
+    <script>
+      // -------- Utils --------
+      const $ = (s)=>document.querySelector(s);
+      const humanSize = (bytes)=>{const u=['o','Ko','Mo','Go'];let i=0,n=bytes;while(n>=1024&&i<u.length-1){n/=1024;i++}return `${n.toFixed(n<10&&i>0?1:0)} ${u[i]}`};
+      const hasBOM = (u8)=>u8.length>=3 && u8[0]===0xEF && u8[1]===0xBB && u8[2]===0xBF;
+      const looksBinary = (u8)=>{let zeros=0,ctrl=0;const len=Math.min(u8.length,4096);for(let i=0;i<len;i++){const b=u8[i];if(b===0)zeros++;if(b<7||(b>13&&b<32))ctrl++}return zeros>0||ctrl/len>0.3};
+
+      // Normalisation des labels vers les noms WHATWG/iconv
+      function norm(enc){ if(!enc) return null; enc=(enc+"").toLowerCase(); const m={
+        'utf8':'utf-8','utf-8':'utf-8','utf-8-sig':'utf-8-sig','utf16le':'utf-16le','utf-16le':'utf-16le','utf16be':'utf-16be','utf-16be':'utf-16be',
+        'latin1':'iso-8859-1','iso-8859-1':'iso-8859-1','iso-8859-15':'iso-8859-15','windows-1252':'windows-1252','cp1252':'windows-1252',
+        'windows-1250':'windows-1250','windows-1251':'windows-1251','koi8-r':'koi8-r','koi8-u':'koi8-u','macintosh':'macintosh',
+        'cp437':'cp437','ibm437':'cp437','cp850':'cp850','ibm850':'cp850',
+        'shift_jis':'shift_jis','shift-jis':'shift_jis','sjis':'shift_jis',
+        'euc-jp':'euc-jp','iso-2022-jp':'iso-2022-jp',
+        'gbk':'gbk','gb2312':'gb2312','gb18030':'gb18030','big5':'big5','euc-kr':'euc-kr',
+      }; return m[enc]||enc; }
+
+      // Listes d'encodages proposés
+      const ENCODINGS = [
+        {label:'Auto-détection', value:'auto', group:'Source'},
+        {label:'UTF-8', value:'utf-8'},
+        {label:'UTF-8 (avec BOM)', value:'utf-8-sig'},
+        {label:'UTF-16 LE', value:'utf-16le'},
+        {label:'UTF-16 BE', value:'utf-16be'},
+        {label:'ISO-8859-1 (Latin-1)', value:'iso-8859-1'},
+        {label:'ISO-8859-15 (Latin-9)', value:'iso-8859-15'},
+        {label:'Windows-1252', value:'windows-1252'},
+        {label:'CP437 (DOS US)', value:'cp437'},
+        {label:'CP850 (DOS WE)', value:'cp850'},
+        {label:'Macintosh', value:'macintosh'},
+        {label:'Windows-1250 (CE)', value:'windows-1250'},
+        {label:'Windows-1251 (Cyrillic)', value:'windows-1251'},
+        {label:'KOI8-R', value:'koi8-r'},
+        {label:'KOI8-U', value:'koi8-u'},
+        {label:'Shift_JIS', value:'shift_jis'},
+        {label:'EUC-JP', value:'euc-jp'},
+        {label:'ISO-2022-JP', value:'iso-2022-jp'},
+        {label:'GBK', value:'gbk'},
+        {label:'GB2312', value:'gb2312'},
+        {label:'GB18030', value:'gb18030'},
+        {label:'Big5', value:'big5'},
+        {label:'EUC-KR', value:'euc-kr'},
+      ];
+
+      // Remplit les selects
+      function fillSelect(sel, includeAuto){
+        sel.innerHTML='';
+        if(includeAuto){ const o=document.createElement('option'); o.value='auto'; o.textContent='Auto-détection'; sel.appendChild(o);}        
+        ENCODINGS.filter(e=>e.value!=='auto').forEach(e=>{const o=document.createElement('option');o.value=e.value;o.textContent=e.label;sel.appendChild(o)});
+      }
+
+      // Décode bytes -> string via TextDecoder ou iconv
+      function decodeBytes(u8, source){
+        const label = norm(source);
+        // Utilise TextDecoder si possible
+        try {
+          if(label){ const dec = new TextDecoder(label, {fatal:false}); return dec.decode(u8); }
+        } catch(e){}
+        // Sinon, iconv-lite-umd
+        if(window.iconv && window.iconv.decode){
+          try { return window.iconv.decode(u8, label||'utf-8'); } catch(e){}
+        }
+        // Dernier recours
+        return new TextDecoder('utf-8').decode(u8);
+      }
+
+      // Encode string -> bytes selon target
+      function encodeString(str, target, bomMode){
+        const label = norm(target);
+        if(label==='utf-8' || label==='utf8' || label==='utf-8-sig'){
+          const u8 = new TextEncoder().encode(str);
+          if(bomMode==='with' || label==='utf-8-sig'){
+            const bom = new Uint8Array([0xEF,0xBB,0xBF]);
+            const out = new Uint8Array(bom.length + u8.length); out.set(bom,0); out.set(u8,bom.length); return out;
+          }
+          return u8;
+        }
+        if(!(window.iconv && window.iconv.encode)) throw new Error('iconv-lite-umd non chargé — ne peut pas encoder vers '+label);
+        return window.iconv.encode(str, label);
+      }
+
+      function normalizeEOL(text, mode){
+        if(mode==='as-is') return text;
+        let t = text.replace(/
+/g,'
+').replace(/
+/g,'
+');
+        if(mode==='lf') return t; if(mode==='crlf') return t.replace(/
+/g,'
+'); return text;
+      }
+
+      // Réparation simple du mojibake UTF-8 lu en Latin-1/CP1252
+      function repairMojibake(str){
+        // Ré-encode en Windows-1252 puis re-déchiffre en UTF-8
+        try{
+          const bytes1252 = (window.iconv && window.iconv.encode) ? window.iconv.encode(str,'windows-1252') : new TextEncoder().encode(str);
+          const fixed = new TextDecoder('utf-8',{fatal:false}).decode(bytes1252);
+          // Heuristique : s'il contient beaucoup plus de lettres accentuées valides, on garde
+          const score = (s)=> (s.match(/[éèêëàâäîïôöùûüçÉÈÊËÀÂÄÎÏÔÖÙÛÜÇ]/g)||[]).length - (s.match(/[ÃÂâ€žâ€’]/g)||[]).length;
+          return score(fixed) > score(str) ? fixed : str;
+        }catch(e){ return str; }
+      }
+
+      // Auto-détection via jschardet + fallback UTF-8
+      function autoDetect(u8){
+        let enc=null, conf=null;
+        try{
+          if(window.jschardet && window.jschardet.detect){ const r = window.jschardet.detect(u8); enc = norm(r.encoding||null); conf = r.confidence||null; }
+        }catch(e){}
+        // Test UTF-8 valide
+        try{ new TextDecoder('utf-8',{fatal:true}).decode(u8); if(!enc) enc='utf-8'; }catch(e){}
+        return {encoding:enc, confidence:conf};
+      }
+
+      // -------- Main logic --------
+      const drop = $('#drop'); const picker = $('#picker');
+      const panel = $('#panel'); const preview = $('#preview');
+      const sourceSel = $('#sourceEnc'); const targetSel = $('#targetEnc');
+      const eolSel = $('#eol'); const bomSel = $('#bom');
+      const status = $('#status'); const fname = $('#fname'); const fsize = $('#fsize'); const fbom = $('#fbom');
+      const autoEncSpan = $('#auto-enc'); const autoConfSpan = $('#auto-conf');
+
+      fillSelect(sourceSel,true); fillSelect(targetSel,false); targetSel.value='utf-8';
+
+      // Self-check
+      (function selfcheck(){
+        const ok = (t)=>`<span class="badge ${t? 'bg-emerald-50 text-emerald-700':'bg-rose-50 text-rose-700'}">${t?'✓':'✗'} ${t?'ok':'manquant'}</span>`;
+        const rows = [
+          `iconv-lite-umd : ${ok(!!(window.iconv && window.iconv.encode && window.iconv.decode))}`,
+          `jschardet : ${ok(!!(window.jschardet && window.jschardet.detect))}`,
+          `TextDecoder/TextEncoder : ${ok(!!window.TextDecoder && !!window.TextEncoder)}`
+        ];
+        $('#selfcheck').innerHTML = rows.join(' · ');
+      })();
+
+      let currentFile=null, currentBytes=null, detected=null;
+
+      function onFiles(fileList){
+        const f = fileList && fileList[0]; if(!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const u8 = new Uint8Array(reader.result);
+          currentFile = f; currentBytes = u8; detected = autoDetect(u8);
+          fname.textContent = f.name; fsize.textContent = humanSize(f.size);
+          fbom.textContent = hasBOM(u8) ? 'BOM UTF‑8 détecté' : 'Pas de BOM';
+          autoEncSpan.textContent = detected.encoding || '—';
+          autoConfSpan.textContent = detected.confidence!=null ? `(confiance ${Math.round(detected.confidence*100)}%)` : '';
+          panel.classList.remove('hidden');
+          status.textContent = looksBinary(u8) ? '⚠️ Le fichier semble binaire : la conversion d\'encodage ne s\'applique qu\'aux fichiers texte.' : '';
+          preview.value = '';
+        };
+        reader.onerror = (e)=>{ status.textContent = 'Erreur de lecture : '+e.message; };
+        reader.readAsArrayBuffer(f);
+      }
+
+      drop.addEventListener('dragenter', e=>{e.preventDefault();drop.classList.add('dragover')});
+      drop.addEventListener('dragover', e=>{e.preventDefault();drop.classList.add('dragover')});
+      drop.addEventListener('dragleave', e=>{e.preventDefault();drop.classList.remove('dragover')});
+      drop.addEventListener('drop', e=>{e.preventDefault();drop.classList.remove('dragover');onFiles(e.dataTransfer.files)});
+      picker.addEventListener('change', e=>onFiles(e.target.files));
+
+      $('#btnPreview').addEventListener('click', ()=>{
+        if(!currentBytes) return;
+        const src = sourceSel.value==='auto' ? (detected && detected.encoding) || 'utf-8' : sourceSel.value;
+        try{
+          const text = decodeBytes(currentBytes, src);
+          preview.value = text.slice(0,5000);
+          status.textContent = 'Aperçu généré ('+src+').';
+        }catch(e){ status.textContent = 'Erreur d\'aperçu : '+e.message; }
+      });
+
+      $('#btnRepair').addEventListener('click', ()=>{
+        if(!currentBytes) return;
+        const src = sourceSel.value==='auto' ? (detected && detected.encoding) || 'utf-8' : sourceSel.value;
+        try{
+          let text = decodeBytes(currentBytes, src);
+          text = repairMojibake(text);
+          preview.value = text.slice(0,5000);
+          status.textContent = 'Tentative de réparation appliquée.';
+        }catch(e){ status.textContent = 'Erreur : '+e.message; }
+      });
+
+      $('#btnConvert').addEventListener('click', ()=>{
+        if(!currentBytes || !currentFile) return;
+        const src = sourceSel.value==='auto' ? (detected && detected.encoding) || 'utf-8' : sourceSel.value;
+        const target = targetSel.value; const eol = eolSel.value; const bom = bomSel.value;
+        try{
+          let text = decodeBytes(currentBytes, src);
+          text = normalizeEOL(text, eol);
+          const out = encodeString(text, target, bom);
+          const safeTarget = (target+'' ).replace(/[^a-z0-9_-]+/gi,'');
+          const outName = currentFile.name.includes('.')
+            ? currentFile.name.replace(/\.(?=[^.]+$)/, `_reencoded-${safeTarget}.`)
+            : `${currentFile.name}_reencoded-${safeTarget}`;
+          const blob = new Blob([out], {type:'application/octet-stream'});
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a'); a.href=url; a.download=outName; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+          status.textContent = '✅ Conversion terminée. Téléchargement lancé.';
+        }catch(e){ status.textContent = '❌ Erreur de conversion : '+e.message + '
+Vérifiez que iconv-lite-umd est bien chargé (voir auto‑test en haut).'; }
+      });
+
+      $('#btnReset').addEventListener('click', ()=>{ location.reload(); });
+    </script>
+  </body>
+</html>

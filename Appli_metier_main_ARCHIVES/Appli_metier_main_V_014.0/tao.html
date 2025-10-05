@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+
+  <title>Horaires TAO Orléans</title>
+  <meta content="" name="description">
+  <meta content="" name="keywords">
+
+  <!-- Favicons -->
+  <link href="./assets/img/favicon.png" rel="icon">
+  <link href="./assets/img/apple-touch-icon.png" rel="apple-touch-icon">
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,400,600,700|Nunito:300,400,600,700|Poppins:300,400,500,600,700" rel="stylesheet">
+
+  <!-- Vendor CSS Files -->
+  <link href="./assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="./assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="./assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="./assets/vendor/quill/quill.snow.css" rel="stylesheet">
+  <link href="./assets/vendor/quill/quill.bubble.css" rel="stylesheet">
+  <link href="./assets/vendor/remixicon/remixicon.css" rel="stylesheet">
+  <link href="./assets/vendor/simple-datatables/style.css" rel="stylesheet">
+
+  <!-- Template Main CSS File -->
+  <link href="./assets/css/style.css" rel="stylesheet">
+  <link href="assets/css/style2.css" rel="stylesheet">
+  <link href="assets/css/style3.css" rel="stylesheet">
+  <link href="assets/css/style4.css" rel="stylesheet">
+  <link href="assets/css/style5.css" rel="stylesheet">
+</head>
+
+<body>
+
+  <!-- ======= Header ======= -->
+  <header id="header" class="header fixed-top d-flex align-items-center">
+    <div class="d-flex align-items-center justify-content-between">
+      <a href="./index.html" class="logo d-flex align-items-center">
+        <img src="./assets/img/logo.png" alt="">
+        <span class="d-none d-lg-block">NiceAdmin</span>
+      </a>
+      <i class="bi bi-list toggle-sidebar-btn"></i>
+    </div>
+
+    <nav class="header-nav ms-auto">
+      <ul class="d-flex align-items-center">
+        <li class="nav-item d-block d-lg-none">
+          <a class="nav-link nav-icon search-bar-toggle " href="#"><i class="bi bi-search"></i></a>
+        </li>
+        <!-- (Icônes de notifications/messages/profil conservés pour cohérence visuelle) -->
+        <li class="nav-item dropdown pe-3">
+          <a class="nav-link nav-profile d-flex align-items-center pe-0" href="#" data-bs-toggle="dropdown">
+            <img src="assets/img/coluche-qui-rit.jpg" alt="Profile" class="rounded-circle">
+            <span class="d-none d-md-block dropdown-toggle ps-2">Utilisateur</span>
+          </a>
+          <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow profile">
+            <li class="dropdown-header">
+              <h6>Utilisateur</h6>
+              <span>Profil</span>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <a class="dropdown-item d-flex align-items-center" href="#"><i class="bi bi-box-arrow-right"></i><span>Sign Out</span></a>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </nav>
+  </header>
+  <!-- End Header -->
+
+  <!-- ======= Sidebar ======= -->
+  <aside id="sidebar" class="sidebar">
+    <ul class="sidebar-nav" id="sidebar-nav">
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="index.html"><i class="bi bi-grid"></i><span>Accueil</span></a>
+      </li>
+
+      <li class="nav-heading">Gestion des documents</li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="gest_doc.html"><i class="bi bi-file-earmark-text"></i><span>Gestionnaire Documents</span></a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="document_manager.html"><i class="bi bi-folder2-open"></i><span>Document Manager</span></a>
+      </li>
+
+      <li class="nav-heading">Gestion du matériel</li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="gest_mat.html"><i class="bi bi-tools"></i><span>Gestionnaire Matériel</span></a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="fiabilisation9.html"><i class="bi bi-gear-fill"></i><span>Fiabilisation</span></a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="ana_mat_import.html"><i class="bi bi-box-seam-fill"></i><span>Analyse import matériels</span></a>
+      </li>
+
+      <li class="nav-heading">Informations & Activités</li>
+      <li class="nav-item">
+        <a class="nav-link active" href="information_manager.html"><i class="bi bi-info-circle"></i><span>Information Manager</span></a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="timeline_action.html"><i class="bi bi-clock-history"></i><span>Timeline Action</span></a>
+      </li>
+	    <li class="nav-item">
+        <a class="nav-link collapsed" href="liste_domaine.html"><i class="bi bi-list-task"></i><span>Liste domaine</span></a>
+      </li>
+    </ul>
+  </aside>
+  <!-- End Sidebar -->
+
+  <main id="main" class="main">
+    <div class="pagetitle">
+      <h1>Horaires & Arrêts — TAO Orléans</h1>
+      <nav>
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="index.html">Accueil</a></li>
+          <li class="breadcrumb-item active">TAO Orléans</li>
+        </ol>
+      </nav>
+    </div>
+
+    <section class="section">
+      <!-- Carte Recherche -->
+      <div class="row">
+        <div class="col-12 col-xl-8">
+          <div class="card">
+            <div class="card-header bg-white d-flex align-items-center justify-content-between">
+              <h5 class="card-title mb-0"><i class="bi bi-search me-2"></i>Rechercher un arrêt</h5>
+              <span class="text-muted small">Source: Open Data Orléans Métropole</span>
+            </div>
+            <div class="card-body">
+              <div class="row g-2">
+                <div class="col-sm-9">
+                  <input id="q" type="text" class="form-control" placeholder="Ex.: Gare d’Orléans, Hôpital, Zénith…">
+                </div>
+                <div class="col-sm-3 d-grid d-sm-block">
+                  <button id="near" class="btn btn-outline-primary w-100"><i class="bi bi-geo-alt me-1"></i> Autour de moi</button>
+                </div>
+              </div>
+
+              <div id="suggestions" class="mt-3">
+                <!-- suggestions -->
+              </div>
+
+              <div class="form-text">
+                Dataset <code>om-mobilite-tao-arrets-2022</code> via <code>/api/records/1.0/search/</code>.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Carte Itinéraire -->
+        <div class="col-12 col-xl-4">
+          <div class="card">
+            <div class="card-header bg-white">
+              <h5 class="card-title mb-0"><i class="bi bi-signpost-2 me-2"></i>Calculer un itinéraire</h5>
+            </div>
+            <div class="card-body">
+              <p class="text-muted mb-3">Outil officiel TAO pour préparer ton trajet :</p>
+              <a href="https://www.tao-mobilites.fr/fr/BY-Itineraire.html" target="_blank" class="btn btn-primary w-100">
+                ➡️ Ouvrir l’Itinéraire TAO
+              </a>
+              <hr>
+              <a href="https://www.tao-mobilites.fr/fr/yP-Plans-et-fiches-horaires.html" target="_blank" class="btn btn-outline-secondary w-100">
+                📄 Plans & Fiches horaires (PDF)
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Détails arrêt -->
+      <div id="stopCard" class="card d-none">
+        <div class="card-header bg-white d-flex align-items-center justify-content-between">
+          <div>
+            <h5 id="stopName" class="card-title mb-0"></h5>
+            <div id="stopMeta" class="text-muted small"></div>
+          </div>
+          <div id="stopCoords" class="text-muted small"></div>
+        </div>
+        <div class="card-body">
+          <h6 class="fw-semibold mb-2"><i class="bi bi-bus-front me-2"></i>Lignes desservies</h6>
+          <div id="lines" class="row g-3">
+            <!-- cartes lignes -->
+          </div>
+
+          <details class="mt-3">
+            <summary class="text-muted">Aide / Debug (champs API)</summary>
+            <pre id="debug" class="bg-light p-3 border rounded" style="white-space:pre-wrap;max-height:260px;overflow:auto;"></pre>
+          </details>
+        </div>
+      </div>
+
+      <!-- Aide temps réel -->
+      <div class="alert alert-info mt-3" role="alert">
+        <i class="bi bi-info-circle me-2"></i>
+        Le temps réel TAO est diffusé via <strong>GTFS-RT</strong> (Protobuf). Un petit service serveur est requis pour convertir en JSON consommable par le navigateur. Je peux te fournir l’exemple Node/Python si tu veux.
+      </div>
+    </section>
+  </main>
+
+  <!-- ======= Footer ======= -->
+  <footer id="footer" class="footer">
+    <div class="copyright">
+      &copy; Copyright <strong><span>NiceAdmin</span></strong>. All Rights Reserved
+    </div>
+    <div class="credits">
+      Designed by <a href="https://bootstrapmade.com/">BootstrapMade</a>
+    </div>
+  </footer>
+
+  <a href="#" class="back-to-top d-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-short"></i></a>
+
+  <!-- Vendor JS Files -->
+  <script src="./assets/vendor/apexcharts/apexcharts.min.js"></script>
+  <script src="./assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="./assets/vendor/chart.js/chart.umd.js"></script>
+  <script src="./assets/vendor/echarts/echarts.min.js"></script>
+  <script src="./assets/vendor/quill/quill.min.js"></script>
+  <script src="./assets/vendor/simple-datatables/simple-datatables.js"></script>
+  <script src="./assets/vendor/tinymce/tinymce.min.js"></script>
+  <script src="./assets/vendor/php-email-form/validate.js"></script>
+
+  <!-- Template Main JS File -->
+  <script src="./assets/js/main.js"></script>
+
+  <!-- === App TAO === -->
+  <script>
+    // Endpoints Open Data Orléans Métropole (datasets TAO)
+    const API = "https://data.orleans-metropole.fr/api/records/1.0/search/";
+    const DS_STOPS = "om-mobilite-tao-arrets-2022";      // arrêts + coordonnées
+    const DS_LINESTOP = "om-mobilite-tao-lignes-arrets"; // correspondance lignes <-> arrêts
+
+    // Helpers
+    const $ = (s) => document.querySelector(s);
+    const el = (tag, attrs = {}, ...kids) => {
+      const n = document.createElement(tag);
+      Object.entries(attrs).forEach(([k, v]) => (n[k] = v));
+      kids.forEach(k => n.append(k));
+      return n;
+    };
+    const debounce = (fn, ms = 300) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+
+    async function odsSearch(dataset, params = {}) {
+      const u = new URL(API);
+      u.searchParams.set("dataset", dataset);
+      for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
+      const r = await fetch(u, { headers: { "Accept": "application/json" } });
+      if (!r.ok) throw new Error(`API ${dataset}: ${r.status}`);
+      return r.json();
+    }
+
+    // UI refs
+    const q = $("#q"), near = $("#near"), suggestions = $("#suggestions");
+    const stopCard = $("#stopCard"), stopName = $("#stopName"), stopMeta = $("#stopMeta"),
+          stopCoords = $("#stopCoords"), lines = $("#lines"), debug = $("#debug");
+
+    // Recherche d'arrêts
+    async function searchStops(query) {
+      const data = await odsSearch(DS_STOPS, { q: query, rows: 20, facet: "lignes" });
+      return data.records || [];
+    }
+
+    function renderSuggestions(records) {
+      suggestions.innerHTML = "";
+      if (!records.length) {
+        suggestions.append(el("div", { className: "text-muted" }, "Aucun résultat."));
+        return;
+      }
+      const list = el("div", { className: "list-group" });
+      for (const rec of records) {
+        const f = rec.fields || {};
+        const name = f.nom || f.stop_name || "Arrêt sans nom";
+        const linesStr = Array.isArray(f.lignes) ? f.lignes.join(", ") :
+                         (typeof f.lignes === "string" ? f.lignes : "n/c");
+        const it = el("button", { className: "list-group-item list-group-item-action text-start" },
+          el("div", { className: "fw-semibold" }, name),
+          el("div", { className: "small text-muted" }, `Lignes : ${linesStr}`)
+        );
+        it.onclick = () => showStop(rec);
+        list.append(it);
+      }
+      suggestions.append(list);
+    }
+
+    // Arrêts à proximité
+    async function nearbyStops(lat, lon, radiusM = 700) {
+      const data = await odsSearch(DS_STOPS, {
+        rows: 20,
+        "geofilter.distance": `${lat},${lon},${radiusM}`,
+      });
+      return data.records || [];
+    }
+
+    // Lignes pour un arrêt
+    function pick(obj, keys) { for (const k of keys) if (obj?.[k] != null) return obj[k]; }
+    async function linesForStop(stopNameGuess, stopIdGuess) {
+      if (stopIdGuess) {
+        try {
+          const a = await odsSearch(DS_LINESTOP, { rows: 200, "refine.identifiant_arret": stopIdGuess });
+          if ((a.records || []).length) return a.records;
+        } catch (_) {}
+      }
+      try {
+        const b = await odsSearch(DS_LINESTOP, { rows: 200, "refine.nom": stopNameGuess });
+        if ((b.records || []).length) return b.records;
+      } catch (_) {}
+      const c = await odsSearch(DS_LINESTOP, { rows: 200, q: stopNameGuess });
+      return c.records || [];
+    }
+
+    async function showStop(rec) {
+      const f = rec.fields || {};
+      const name = pick(f, ["nom", "stop_name"]) || "Arrêt";
+      const stopId = pick(f, ["identifiant_arret", "stop_id", "code", "id_arret"]);
+      const geo = f.geo_point_2d || f.geo;
+
+      stopName.textContent = name;
+      stopMeta.textContent = `Code arrêt : ${stopId ?? "n/c"}`;
+      stopCoords.textContent = Array.isArray(geo) ? `📍 ${geo[0].toFixed(5)}, ${geo[1].toFixed(5)}` : "";
+
+      lines.innerHTML = "";
+      const spinner = el("div", { className: "text-center w-100" },
+        el("div", { className: "spinner-border text-primary", role: "status" },
+          el("span", { className: "visually-hidden" }, "Chargement...")
+        )
+      );
+      lines.append(spinner);
+
+      let lineRecs = [];
+      try {
+        lineRecs = await linesForStop(name, stopId);
+      } catch (e) {
+        lines.innerHTML = `<div class="text-danger">Erreur API lignes : ${e.message}</div>`;
+        stopCard.classList.remove("d-none");
+        window.scrollTo({ top: stopCard.offsetTop - 8, behavior: "smooth" });
+        return;
+      }
+
+      lines.innerHTML = "";
+      if (!lineRecs.length) {
+        lines.append(el("div", { className: "text-muted" }, "Aucune ligne trouvée via le dataset de correspondance."));
+      } else {
+        for (const lr of lineRecs) {
+          const g = lr.fields || {};
+          const lCode = pick(g, ["code_ligne", "code", "ligne", "route_short_name"]) || "—";
+          const lName = pick(g, ["nom_ligne", "route_long_name"]) || "";
+          const dir = pick(g, ["sens", "direction", "terminus"]) || "";
+
+          const col = el("div", { className: "col-12 col-md-6 col-xl-4" });
+          const c = el("div", { className: "card h-100 border" });
+          const cb = el("div", { className: "card-body" });
+
+          cb.append(
+            el("div", { className: "d-flex align-items-center justify-content-between mb-1" },
+              el("div", { className: "fw-semibold" }, `Ligne ${lCode}`),
+              el("span", { className: "badge bg-light text-dark border" }, lName || "—")
+            ),
+            el("div", { className: "small text-muted mb-2" }, dir ? `Direction : ${dir}` : " "),
+            el("a", {
+              href: "https://www.tao-mobilites.fr/fr/yP-Plans-et-fiches-horaires.html",
+              target: "_blank",
+              className: "btn btn-outline-secondary btn-sm"
+            }, "Fiche horaire (PDF)")
+          );
+
+          c.append(cb); col.append(c); lines.append(col);
+        }
+      }
+
+      // Debug
+      $("#debug").textContent = JSON.stringify(rec, null, 2);
+
+      stopCard.classList.remove("d-none");
+      window.scrollTo({ top: stopCard.offsetTop - 8, behavior: "smooth" });
+    }
+
+    // Events
+    q.addEventListener("input", debounce(async (e) => {
+      const s = e.target.value.trim();
+      if (!s) { suggestions.innerHTML = ""; return; }
+      try {
+        const recs = await searchStops(s);
+        renderSuggestions(recs);
+      } catch (err) {
+        suggestions.innerHTML = `<div class="text-danger">Erreur de recherche : ${err.message}</div>`;
+      }
+    }, 300));
+
+    near.addEventListener("click", () => {
+      if (!navigator.geolocation) { alert("Géolocalisation non disponible."); return; }
+      navigator.geolocation.getCurrentPosition(async pos => {
+        try {
+          const recs = await nearbyStops(pos.coords.latitude, pos.coords.longitude, 700);
+          renderSuggestions(recs);
+          q.value = "";
+        } catch (err) {
+          suggestions.innerHTML = `<div class="text-danger">Erreur proximité : ${err.message}</div>`;
+        }
+      }, err => {
+        alert("Géolocalisation refusée.");
+        console.error(err);
+      }, { enableHighAccuracy: true, timeout: 8000 });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+
+  <title>Liste des domaines</title>
+  <meta name="description" content="Tableau des domaines pour SILICIUM" />
+  <meta name="keywords" content="domaines, SILICIUM, classification" />
+
+  <!-- Favicons -->
+  <link href="./assets/img/favicon.png" rel="icon" />
+  <link href="./assets/img/apple-touch-icon.png" rel="apple-touch-icon" />
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.gstatic.com" rel="preconnect" />
+  <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,400,600,700|Nunito:300,400,600,700|Poppins:300,400,500,600,700" rel="stylesheet" />
+
+  <!-- Vendor CSS -->
+  <link href="./assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="./assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet" />
+  <link href="./assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet" />
+  <link href="./assets/vendor/simple-datatables/style.css" rel="stylesheet" />
+
+  <!-- Template Main CSS -->
+  <link href="./assets/css/style.css" rel="stylesheet" />
+
+  <style>
+    /* Ajustements visuels locaux */
+    body { background:#f6f9ff; }
+    .pagetitle h1 { color:#012970; }
+    .breadcrumb { font-family:"Nunito",sans-serif; }
+    .table thead th { white-space: nowrap; }
+
+    /* ========= Filet CSS "comme mel.html" pour le repli du volet =========
+       NiceAdmin (desktop ≥1200px) : sidebar 300px, main décalé de 300px.
+       On renforce avec !important pour éviter des overrides.
+    */
+    #sidebar { transition: left .3s ease; }
+    #main, #footer, .main, .footer { transition: margin-left .3s ease; }
+
+    @media (min-width: 1200px) {
+      /* OUVERT (par défaut, pas de classe toggle-sidebar sur <body>) */
+      body:not(.toggle-sidebar) #sidebar { left: 0 !important; }
+      body:not(.toggle-sidebar) #main,
+      body:not(.toggle-sidebar) #footer { margin-left: 300px !important; }
+
+      /* REPLIÉ (classe toggle-sidebar sur <body>) */
+      body.toggle-sidebar #sidebar { left: -300px !important; }
+      body.toggle-sidebar #main,
+      body.toggle-sidebar #footer { margin-left: 0 !important; }
+    }
+
+    @media (max-width: 1199.98px) {
+      /* Sur mobile/tablette, la sidebar est en overlay ; main à 0 */
+      #main, #footer { margin-left: 0 !important; }
+      /* On laisse main.js gérer l’ouverture/fermeture (left) via classes */
+    }
+
+    /* Accessibilité focus sur le bouton/icone */
+    .toggle-sidebar-btn:focus { outline: 2px solid #0d6efd; outline-offset: 2px; border-radius: .25rem; }
+  </style>
+</head>
+<body>
+  <!-- ======= Header ======= -->
+  <header id="header" class="header fixed-top d-flex align-items-center">
+    <div class="d-flex align-items-center justify-content-between">
+      <a href="./index.html" class="logo d-flex align-items-center">
+        <img src="./assets/img/logo.png" alt="Logo" />
+        <span class="d-none d-lg-block">NiceAdmin</span>
+      </a>
+
+      <!-- Icône identique à mel.html (pas de <button>, pas de JS custom) -->
+      <i class="bi bi-list toggle-sidebar-btn" aria-label="Basculer la barre latérale" role="button" tabindex="0"></i>
+    </div>
+
+    <div class="search-bar">
+      <form class="search-form d-flex align-items-center" method="GET" action="#" role="search" aria-label="Recherche">
+        <input type="text" name="query" placeholder="Recherche" title="Saisissez un mot-clé" aria-label="Champ de recherche" />
+        <button type="submit" title="Rechercher" aria-label="Lancer la recherche"><i class="bi bi-search"></i></button>
+      </form>
+    </div>
+
+    <nav class="header-nav ms-auto">
+      <ul class="d-flex align-items-center">
+        <li class="nav-item d-block d-lg-none">
+          <a class="nav-link nav-icon search-bar-toggle" href="#" aria-label="Afficher la recherche">
+            <i class="bi bi-search"></i>
+          </a>
+        </li>
+
+        <!-- Notifications (exemple) -->
+        <li class="nav-item dropdown">
+          <a class="nav-link nav-icon" href="#" data-bs-toggle="dropdown" aria-label="Notifications">
+            <i class="bi bi-bell"></i><span class="badge bg-primary badge-number">4</span>
+          </a>
+          <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow notifications">
+            <li class="dropdown-header">Vous avez 4 nouvelles notifications</li>
+            <li><hr class="dropdown-divider" /></li>
+            <li class="notification-item"><i class="bi bi-exclamation-circle text-warning"></i><div><h4>Lorem Ipsum</h4><p>Quae dolorem earum veritatis oditseno</p><p>il y a 30 min</p></div></li>
+            <li><hr class="dropdown-divider" /></li>
+            <li class="notification-item"><i class="bi bi-x-circle text-danger"></i><div><h4>Atque rerum nesciunt</h4><p>Quae dolorem earum veritatis oditseno</p><p>il y a 1 h</p></div></li>
+            <li><hr class="dropdown-divider" /></li>
+            <li class="notification-item"><i class="bi bi-check-circle text-success"></i><div><h4>Sit rerum fuga</h4><p>Quae dolorem earum veritatis oditseno</p><p>il y a 2 h</p></div></li>
+            <li><hr class="dropdown-divider" /></li>
+            <li class="notification-item"><i class="bi bi-info-circle text-primary"></i><div><h4>Dicta reprehenderit</h4><p>Quae dolorem earum veritatis oditseno</p><p>il y a 4 h</p></div></li>
+          </ul>
+        </li>
+
+        <!-- Messages (exemple) -->
+        <li class="nav-item dropdown">
+          <a class="nav-link nav-icon" href="#" data-bs-toggle="dropdown" aria-label="Messages">
+            <i class="bi bi-chat-left-text"></i><span class="badge bg-success badge-number">3</span>
+          </a>
+          <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow messages">
+            <li class="dropdown-header">Vous avez 3 nouveaux messages</li>
+            <li><hr class="dropdown-divider" /></li>
+            <li class="message-item">
+              <a href="#">
+                <img src="./assets/img/messages-1.jpg" alt="" class="rounded-circle" />
+                <div><h4>Maria Hudson</h4><p>Velit asperiores et ducimus...</p><p>il y a 4 h</p></div>
+              </a>
+            </li>
+            <li><hr class="dropdown-divider" /></li>
+            <li class="message-item">
+              <a href="#">
+                <img src="./assets/img/messages-2.jpg" alt="" class="rounded-circle" />
+                <div><h4>Anna Nelson</h4><p>Velit asperiores et ducimus...</p><p>il y a 6 h</p></div>
+              </a>
+            </li>
+            <li><hr class="dropdown-divider" /></li>
+            <li class="message-item">
+              <a href="#">
+                <img src="./assets/img/messages-3.jpg" alt="" class="rounded-circle" />
+                <div><h4>David Muldon</h4><p>Velit asperiores et ducimus...</p><p>il y a 8 h</p></div>
+              </a>
+            </li>
+          </ul>
+        </li>
+
+        <!-- Profil -->
+        <li class="nav-item dropdown pe-3">
+          <a class="nav-link nav-profile d-flex align-items-center pe-0" href="#" data-bs-toggle="dropdown" aria-label="Profil">
+            <img src="./assets/img/louisdefunes_01.jpg" alt="Profil" class="rounded-circle" />
+            <span class="d-none d-md-block dropdown-toggle ps-2">F. Mitterrand</span>
+          </a>
+          <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow profile">
+            <li class="dropdown-header"><h6>Kevin Anderson</h6><span>Web Designer</span></li>
+            <li><hr class="dropdown-divider" /></li>
+            <li><a class="dropdown-item d-flex align-items-center" href="users-profile.html"><i class="bi bi-person"></i><span>Mon profil</span></a></li>
+            <li><hr class="dropdown-divider" /></li>
+            <li><a class="dropdown-item d-flex align-items-center" href="users-profile.html"><i class="bi bi-gear"></i><span>Paramètres</span></a></li>
+            <li><hr class="dropdown-divider" /></li>
+            <li><a class="dropdown-item d-flex align-items-center" href="pages-faq.html"><i class="bi bi-question-circle"></i><span>Aide</span></a></li>
+            <li><hr class="dropdown-divider" /></li>
+            <li><a class="dropdown-item d-flex align-items-center" href="#"><i class="bi bi-box-arrow-right"></i><span>Déconnexion</span></a></li>
+          </ul>
+        </li>
+      </ul>
+    </nav>
+  </header>
+  <!-- End Header -->
+
+  <!-- ======= Sidebar ======= -->
+  <aside id="sidebar" class="sidebar">
+    <ul class="sidebar-nav" id="sidebar-nav">
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="./index.html"><i class="bi bi-grid"></i><span>Accueil</span></a>
+      </li>
+
+      <li class="nav-heading">Gestion des documents</li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="gest_doc.html"><i class="bi bi-file-earmark-text"></i><span>Gestionnaire Documents</span></a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="document_manager.html"><i class="bi bi-folder2-open"></i><span>Document Manager</span></a>
+      </li>
+
+      <li class="nav-heading">Gestion du matériel</li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="gest_mat.html"><i class="bi bi-tools"></i><span>Gestionnaire Matériel</span></a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="fiabilisation9.html"><i class="bi bi-gear-fill"></i><span>Fiabilisation</span></a>
+      </li>
+
+      <li class="nav-heading">Informations & Activités</li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="information_manager.html"><i class="bi bi-info-circle"></i><span>Information Manager</span></a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="timeline_action.html"><i class="bi bi-clock-history"></i><span>Timeline Action</span></a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link active" href="liste_domaine.html"><i class="bi bi-clock-history"></i><span>Liste domaine</span></a>
+      </li>
+    </ul>
+  </aside>
+  <!-- End Sidebar -->
+
+  <main id="main" class="main">
+    <div class="pagetitle">
+      <h1>Liste Domaines pour SILICIUM</h1>
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="../../../../index.html">Accueil</a></li>
+          <li class="breadcrumb-item"><a href="../../metier_index.html">Métier</a></li>
+          <li class="breadcrumb-item"><a href="#">Documentation</a></li>
+          <li class="breadcrumb-item active" aria-current="page">Règlementation</li>
+        </ol>
+      </nav>
+    </div>
+
+    <section class="section">
+      <div class="row">
+        <div class="col-12">
+          <div class="card">
+            <div class="card-body">
+              <h5 class="card-title">Tableau des domaines</h5>
+              <p class="small text-muted mb-3">
+                Cette table utilise <a href="https://github.com/fiduswriter/Simple-DataTables" target="_blank" rel="noopener noreferrer">Simple-DataTables</a> pour la recherche, le tri et la pagination.
+              </p>
+
+              <!-- Table -->
+              <table class="table datatable">
+                <thead>
+                  <tr>
+                    <th><b>Nom de domaine</b></th>
+                    <th>Lettre de regroupement</th>
+                    <th>N° de groupe</th>
+                    <th>Désignation de groupe</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>Équipement audiovisuel</td><td>Domaine A</td><td>67</td><td>Équipements photographiques et cinématographiques</td></tr>
+                  <tr><td>Équipement audiovisuel</td><td>Domaine A</td><td>77</td><td>Instruments de musique, phonographes et postes de radio grand public</td></tr>
+
+                  <tr><td>Bureautique</td><td>Domaine B</td><td>71</td><td>Mobilier</td></tr>
+                  <tr><td>Bureautique</td><td>Domaine B</td><td>74</td><td>Machines de bureau, systèmes de traitement de texte et équipement à classement visible</td></tr>
+
+                  <tr><td>Climatisation</td><td>Domaine C</td><td>41</td><td>Équipements de réfrigération, de conditionnement et de circulation d'air</td></tr>
+                  <tr><td>Climatisation</td><td>Domaine C</td><td>44</td><td>Équipements de four, d'installation à vapeur et de séchage, et réacteurs nucléaires</td></tr>
+                  <tr><td>Climatisation</td><td>Domaine C</td><td>45</td><td>Équipements sanitaires, de chauffage et de traitement des déchets</td></tr>
+
+                  <tr><td>Transmissions de données</td><td>Domaine D</td><td>63</td><td>Systèmes d'alarme, de signalisation et de détection de sécurité</td></tr>
+
+                  <tr><td>Énergie</td><td>Domaine E</td><td>43</td><td>Pompes et compresseurs</td></tr>
+                  <tr><td>Énergie</td><td>Domaine E</td><td>61</td><td>Fils électriques et équipements de génération et de distribution d'énergie</td></tr>
+
+                  <tr><td>Fils et câbles métalliques</td><td>Domaine F</td><td>40</td><td>Cordes, câbles, chaînes et accessoires</td></tr>
+
+                  <tr><td>Instruction</td><td>Domaine I</td><td>69</td><td>Accessoires et appareils d'instruction et d'entraînement</td></tr>
+
+                  <tr><td>Informatique</td><td>Domaine J</td><td>70</td><td>Équipement informatique (microprogramme inclus), logiciels, fournitures et équipement de support</td></tr>
+                  <tr><td>Informatique</td><td>Domaine J</td><td>90</td><td>Équipement informatique (microprogramme inclus), logiciels, fournitures et équipement de support</td></tr>
+
+                  <tr><td>Composant usage général</td><td>Domaine K</td><td>42</td><td>Lutte contre l'incendie, sécurité et sauvetage, et protection de l'environnement</td></tr>
+                  <tr><td>Composant usage général</td><td>Domaine K</td><td>72</td><td>Fournitures et accessoires domestiques et commerciaux</td></tr>
+
+                  <tr><td>Système de câblage</td><td>Domaine N</td><td>60</td><td>Matériel, composants, ensembles et accessoires de fibre optique</td></tr>
+
+                  <tr><td>Téléphonie, télégraphie</td><td>Domaine P</td><td>58</td><td>Équipement de télécommunication, de détection et à rayonnement cohérent</td></tr>
+
+                  <tr><td>Quincaillerie usage général</td><td>Domaine Q</td><td>47</td><td>Conduites, tubes, tuyaux et accessoires</td></tr>
+                  <tr><td>Quincaillerie usage général</td><td>Domaine Q</td><td>48</td><td>Vannes, soupapes, clapets, robinets et valves</td></tr>
+                  <tr><td>Quincaillerie usage général</td><td>Domaine Q</td><td>53</td><td>Quincaillerie et abrasifs</td></tr>
+                  <tr><td>Quincaillerie usage général</td><td>Domaine Q</td><td>56</td><td>Matériaux de construction</td></tr>
+                  <tr><td>Quincaillerie usage général</td><td>Domaine Q</td><td>95</td><td>Barres, feuilles, profilés et autres formes métalliques</td></tr>
+
+                  <tr><td>Sup radio et antenne</td><td>Domaine R</td><td>59</td><td>Équipements électriques et électroniques, et composants</td></tr>
+
+                  <tr><td>Outillage et rangement</td><td>Domaine U</td><td>32</td><td>Machines et équipements pour le travail du bois</td></tr>
+                  <tr><td>Outillage et rangement</td><td>Domaine U</td><td>34</td><td>Machines et équipements pour le travail des métaux</td></tr>
+                  <tr><td>Outillage et rangement</td><td>Domaine U</td><td>35</td><td>Équipements commerciaux et de service</td></tr>
+                  <tr><td>Outillage et rangement</td><td>Domaine U</td><td>36</td><td>Machines et équipements pour industries spéciales</td></tr>
+                  <tr><td>Outillage et rangement</td><td>Domaine U</td><td>39</td><td>Équipements de levage et de manutention</td></tr>
+                  <tr><td>Outillage et rangement</td><td>Domaine U</td><td>49</td><td>Équipements d'atelier d'entretien et de réparation</td></tr>
+                  <tr><td>Outillage et rangement</td><td>Domaine U</td><td>51</td><td>Outils à main</td></tr>
+                  <tr><td>Outillage et rangement</td><td>Domaine U</td><td>52</td><td>Instruments de mesure et de vérification</td></tr>
+                  <tr><td>Outillage et rangement</td><td>Domaine U</td><td>54</td><td>Constructions préfabriquées et échafaudages</td></tr>
+                  <tr><td>Outillage et rangement</td><td>Domaine U</td><td>81</td><td>Conteneurs et fournitures de conditionnement et d'emballage</td></tr>
+                  <tr><td>Outillage et rangement</td><td>Domaine U</td><td>66</td><td>Instruments et équipements de laboratoire</td></tr>
+                </tbody>
+              </table>
+              <!-- End Table -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======= Footer ======= -->
+  <footer id="footer" class="footer">
+    <div class="copyright">
+      &copy; Copyright <strong><span>NiceAdmin</span></strong>. Tous droits réservés
+    </div>
+    <div class="credits">
+      Design par <a href="https://bootstrapmade.com/" target="_blank" rel="noopener">BootstrapMade</a>
+    </div>
+  </footer>
+
+  <a href="#" class="back-to-top d-flex align-items-center justify-content-center" aria-label="Revenir en haut">
+    <i class="bi bi-arrow-up-short"></i>
+  </a>
+
+  <!-- Vendor JS -->
+  <script src="./assets/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+  <script src="./assets/vendor/simple-datatables/simple-datatables.js" defer></script>
+
+  <!-- Template Main JS (gère le toggle .toggle-sidebar-btn) -->
+  <script src="./assets/js/main.js" defer></script>
+
+  <script>
+  // Scripts spécifiques à cette page (AUCUN toggle sidebar ici)
+  document.addEventListener('DOMContentLoaded', function () {
+    // DataTable FR
+    const tableEl = document.querySelector('.datatable');
+    if (tableEl && window.simpleDatatables) {
+      const dt = new simpleDatatables.DataTable(tableEl, {
+        searchable: true,
+        fixedHeight: true,
+        perPageSelect: [10, 25, 50, 100],
+        labels: {
+          placeholder: 'Rechercher...',
+          perPage: '{select} éléments par page',
+          noRows: 'Aucune donnée à afficher',
+          info: 'Affichage {start}–{end} sur {rows} éléments'
+        }
+      });
+      try { dt.columns().sort(0, 'asc'); } catch(e) {}
+    }
+
+    // Back to top
+    const backToTop = document.querySelector('.back-to-top');
+    if (backToTop) {
+      window.addEventListener('scroll', () => {
+        if (window.scrollY > 100) backToTop.classList.add('active');
+        else backToTop.classList.remove('active');
+      });
+      backToTop.addEventListener('click', (e) => {
+        e.preventDefault();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
+  });
+  </script>
+</body>
+</html>

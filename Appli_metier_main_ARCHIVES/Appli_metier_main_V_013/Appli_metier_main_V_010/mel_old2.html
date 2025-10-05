@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <title>Contact & Messages Automatiques</title>
+  <meta content="Formulaire de contact sécurisé + planification de messages" name="description" />
+
+  <!-- FONTS + ICONS + BOOTSTRAP -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+
+  <style>
+    :root { --brand:#012970; --brand2:#4154f1; --ok:#198754; --warn:#ffc107; --err:#dc3545; }
+    * { font-family: Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; }
+    body { background:#f5f7fb; }
+    .header { position:sticky; top:0; z-index:1020; background:#fff; border-bottom:1px solid #e8ecf5; }
+    .brand-grad { background:linear-gradient(135deg,var(--brand) 0%, var(--brand2) 100%); color:#fff; }
+    .card { border:1px solid #e8ecf5; box-shadow:0 6px 24px rgba(1,41,112,.06); }
+    .contact-header { border-radius:.75rem .75rem 0 0; }
+    .form-floating .form-control { padding-left:2.4rem; }
+    .input-group-icon { position:relative; }
+    .input-group-icon i { position:absolute; left:.75rem; top:50%; transform:translateY(-50%); color:#94a3b8; }
+    .btn-submit { background:linear-gradient(135deg,var(--brand),var(--brand2)); border:none; }
+    .status-message { display:none; border-radius:.5rem; padding:.75rem 1rem; margin-top:.75rem; font-weight:500; }
+    .status-message.loading { display:flex; gap:.5rem; align-items:center; background:#cff4fc; color:#055160; border:1px solid #9eeaf9; }
+    .status-message.success { display:block; background:#d1e7dd; color:#0f5132; border:1px solid #a3cfbb; }
+    .status-message.error { display:block; background:#f8d7da; color:#842029; border:1px solid #f1aeb5; }
+    .loading-spinner { width:16px; height:16px; border:2px solid transparent; border-top:2px solid currentColor; border-radius:50%; animation:spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .section-title { font-weight:700; color:#0f172a; font-size:.95rem; display:flex; align-items:center; gap:.5rem; border-bottom:2px solid #eef2ff; padding-bottom:.25rem; margin-bottom:.75rem; }
+    .frequency-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:.5rem; }
+    .freq-btn { border:2px solid #e8ecf5; background:#f8fafc; padding:.65rem; border-radius:.5rem; font-weight:600; font-size:.85rem; }
+    .freq-btn.selected { background:var(--ok); border-color:var(--ok); color:#fff; }
+
+    .quick-message-item { background:#f8fafc; border:2px solid #e8ecf5; border-radius:.5rem; padding:.6rem .65rem; display:flex; gap:.5rem; align-items:center; cursor:pointer; }
+    .quick-message-item.selected { background:linear-gradient(135deg,#dc3545,#e63946); border-color:#dc3545; color:#fff; }
+    .quick-send-btn { background:linear-gradient(135deg,#dc3545,#e63946); border:none; }
+
+    .template-card { background:#f8fafc; border:2px solid #e8ecf5; border-radius:.5rem; padding:.65rem; cursor:pointer; }
+    .template-card.selected { background:var(--brand); color:#fff; border-color:var(--brand); }
+
+    .btn-schedule { background:linear-gradient(135deg,var(--ok),#20c997); border:none; }
+    .schedule-item { background:#fff; border:1px solid #e8ecf5; border-radius:.5rem; padding:.6rem; display:flex; justify-content:space-between; align-items:start; gap:.5rem; }
+    .btn-mini { border:none; border-radius:.35rem; padding:.3rem .45rem; font-size:.8rem; }
+    .btn-edit{background:#0dcaf0;color:#000;} .btn-delete{background:#dc3545;color:#fff;} .btn-pause{background:#ffc107;color:#000;}
+    .notification-badge { position:fixed; top:90px; left:20px; background:var(--ok); color:#fff; padding:.6rem .8rem; border-radius:.5rem; box-shadow:0 10px 24px rgba(0,0,0,.18); transform:translateX(-130%); transition:transform .3s ease; z-index:1050; max-width:320px; }
+    .notification-badge.show { transform:translateX(0); }
+    .notification-badge.error { background:#dc3545; }
+    .persistence-status { text-align:center; font-size:.8rem; color:#64748b; background:#f8fafc; border-radius:.35rem; padding:.35rem; }
+    .persistence-status.saved { color:#0f5132; background:#d1e7dd; }
+    .persistence-status.error { color:#842029; background:#f8d7da; }
+    .sidebar { position:sticky; top:74px; }
+    @media (max-width: 991px){ .frequency-grid{grid-template-columns:repeat(2,1fr);} }
+  </style>
+</head>
+
+<body>
+  <!-- Header -->
+  <div class="header">
+    <div class="container py-3 d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center gap-3">
+        <i class="bi bi-envelope-fill fs-4 text-primary"></i>
+        <strong class="fs-5">Contact & Messages Automatiques</strong>
+      </div>
+      <a class="btn btn-outline-primary btn-sm" href="index.html"><i class="bi bi-grid me-1"></i> Accueil</a>
+    </div>
+  </div>
+
+  <div class="container my-4">
+    <div class="row g-4">
+      <!-- Formulaire de contact -->
+      <div class="col-lg-8">
+        <div class="card">
+          <div class="contact-header brand-grad p-4 contact-header">
+            <h5 class="mb-1"><i class="bi bi-envelope-paper-heart me-2"></i> Formulaire de Contact</h5>
+            <p class="mb-0">Envoyez-nous votre message en toute sécurité</p>
+          </div>
+
+          <div class="card-body p-4">
+            <form id="contactForm">
+              <div class="form-floating input-group-icon mb-3">
+                <input type="text" class="form-control" id="name" name="name" placeholder="Votre nom complet" required />
+                <label for="name">Votre nom complet</label>
+                <i class="bi bi-person-fill"></i>
+              </div>
+
+              <div class="form-floating input-group-icon mb-3">
+                <input type="email" class="form-control" id="email" name="email" placeholder="votre.email@example.com" required />
+                <label for="email">Votre adresse email</label>
+                <i class="bi bi-envelope-fill"></i>
+              </div>
+
+              <div class="form-floating input-group-icon">
+                <textarea class="form-control" id="message" name="message" placeholder="Écrivez votre message ici..." style="min-height:110px" required></textarea>
+                <label for="message">Votre message</label>
+                <i class="bi bi-chat-text-fill"></i>
+              </div>
+
+              <!-- Web3Forms access key -->
+              <input type="hidden" name="access_key" value="36317c74-3ed3-4346-a519-06e46af10e0b" />
+
+              <div class="text-center mt-3">
+                <button type="submit" class="btn btn-submit px-4">
+                  <i class="bi bi-send-fill me-2"></i><span id="submitText">Envoyer le message</span>
+                </button>
+              </div>
+            </form>
+
+            <div id="status" class="status-message mt-3"></div>
+
+            <div class="mt-4 p-3 rounded border" style="background:#f8fafc">
+              <div class="fw-semibold mb-2"><i class="bi bi-shield-check me-2 text-success"></i>Sécurité & Confidentialité</div>
+              <ul class="mb-0 ps-3">
+                <li>Transmission sécurisée via Web3Forms</li>
+                <li>Aucune donnée stockée côté serveur par cette page</li>
+                <li>Protection anti-spam intégrée</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Messages automatiques -->
+      <div class="col-lg-4">
+        <div class="card auto-messages-card">
+          <div class="p-3 brand-grad contact-header">
+            <h6 class="mb-0"><i class="bi bi-clock-history me-2"></i> Messages Automatiques</h6>
+            <small>Planifiez vos envois récurrents (simulation locale)</small>
+          </div>
+
+          <div class="card-body p-3">
+            <!-- Fréquence -->
+            <div class="section-title"><i class="bi bi-calendar3"></i> Fréquence</div>
+            <div class="frequency-grid mb-3">
+              <button type="button" class="freq-btn" onclick="selectFrequency(this,'daily')"><i class="bi bi-sun me-1"></i>Quotidien</button>
+              <button type="button" class="freq-btn" onclick="selectFrequency(this,'weekly')"><i class="bi bi-calendar-week me-1"></i>Hebdo</button>
+              <button type="button" class="freq-btn" onclick="selectFrequency(this,'monthly')"><i class="bi bi-calendar-month me-1"></i>Mensuel</button>
+            </div>
+
+            <!-- Messages rapides pour conjointe -->
+            <div class="section-title"><i class="bi bi-heart-fill"></i> Messages pour ma femme</div>
+            <div class="mb-2">
+              <button class="btn quick-send-btn w-100 mb-2" onclick="useContextualMessage()" style="background:linear-gradient(135deg,#6f42c1,#8e44ad)">
+                <i class="bi bi-magic me-1"></i> Message contextuel intelligent
+              </button>
+              <div class="d-grid gap-2" id="departureList"></div>
+            </div>
+
+            <div class="p-2 rounded" style="background:#fff0f0; border:1px solid #ffb3b3;">
+              <label class="form-label mb-1">Email de ma femme</label>
+              <input type="email" class="form-control form-control-sm" id="wifeEmail" placeholder="email@example.com" />
+              <button class="btn quick-send-btn w-100 mt-2" id="quickSendBtn" onclick="sendQuickMessage()" disabled>
+                <i class="bi bi-heart-fill me-1"></i><span id="quickSendText">Sélectionnez un message</span>
+              </button>
+              <div class="text-center small text-muted mt-1">Astuce: touches 1–8 pour sélectionner, Entrée pour envoyer</div>
+            </div>
+
+            <!-- Templates pro -->
+            <div class="section-title mt-3">
+              <i class="bi bi-file-text"></i> Templates Professionnels
+              <button class="btn btn-sm btn-secondary ms-auto" onclick="openTemplateEditor()"><i class="bi bi-pencil me-1"></i>Éditer</button>
+            </div>
+            <div class="row g-2" id="templateGrid"></div>
+
+            <!-- Éditeur de templates -->
+            <div id="templateEditor" class="mt-2" style="display:none; background:#f8f9fc; border:2px solid #0dcaf0; border-radius:.5rem; padding:.75rem;">
+              <div class="d-flex align-items-center mb-2">
+                <h6 class="m-0 text-info"><i class="bi bi-tools me-1"></i> Éditeur de Templates</h6>
+                <button class="btn btn-sm btn-danger ms-auto" onclick="closeTemplateEditor()"><i class="bi bi-x"></i></button>
+              </div>
+
+              <div class="row g-2">
+                <div class="col-6">
+                  <label class="form-label small">Template</label>
+                  <select class="form-select form-select-sm" id="templateSelect" onchange="loadTemplateForEdit()">
+                    <option value="status">📊 Rapport d'activité</option>
+                    <option value="reminder">🔔 Rappel</option>
+                    <option value="meeting">👥 Réunion</option>
+                    <option value="custom">✏️ Libre</option>
+                  </select>
+                </div>
+                <div class="col-6">
+                  <label class="form-label small">Fréquence</label>
+                  <select class="form-select form-select-sm" id="templateFrequency" onchange="loadTemplateForEdit()">
+                    <option value="daily">Quotidien</option>
+                    <option value="weekly">Hebdo</option>
+                    <option value="monthly">Mensuel</option>
+                  </select>
+                </div>
+                <div class="col-12">
+                  <label class="form-label small">Contenu</label>
+                  <textarea id="templateContent" class="form-control" rows="3" placeholder="Contenu du template..."></textarea>
+                </div>
+                <div class="col-12 d-flex gap-2">
+                  <button class="btn btn-success btn-sm flex-fill" onclick="saveTemplate()"><i class="bi bi-check2"></i> Sauvegarder</button>
+                  <button class="btn btn-warning btn-sm flex-fill" onclick="resetTemplate()"><i class="bi bi-arrow-clockwise"></i> Défaut</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Messages contextuels -->
+            <div class="section-title mt-3">
+              <i class="bi bi-magic"></i> Messages contextuels
+              <button class="btn btn-sm text-white ms-auto" style="background:#6f42c1" onclick="openContextualEditor()"><i class="bi bi-gear me-1"></i>Config</button>
+            </div>
+
+            <div id="contextualEditor" style="display:none; background:#f8f0ff; border:2px solid #6f42c1; border-radius:.5rem; padding:.75rem;">
+              <div class="d-flex align-items-center mb-2">
+                <h6 class="m-0" style="color:#6f42c1"><i class="bi bi-magic me-1"></i> Éditeur Messages Contextuels</h6>
+                <button class="btn btn-sm btn-danger ms-auto" onclick="closeContextualEditor()"><i class="bi bi-x"></i></button>
+              </div>
+
+              <div class="row g-2">
+                <div class="col-6">
+                  <label class="form-label small">Contexte</label>
+                  <select class="form-select form-select-sm" id="contextSelect" onchange="loadContextualForEdit()">
+                    <option value="morning">🌅 Matin (&lt;12h)</option>
+                    <option value="lunch">🍽️ Déjeuner (12–14h)</option>
+                    <option value="afternoon">☀️ Après-midi (14–17h)</option>
+                    <option value="evening">🌆 Soirée (17–19h)</option>
+                    <option value="late">🌙 Tard (&gt;19h)</option>
+                    <option value="friday">🎉 Vendredi soir</option>
+                  </select>
+                </div>
+                <div class="col-12">
+                  <label class="form-label small">Message</label>
+                  <textarea id="contextualContent" class="form-control" rows="3" placeholder="Message selon le contexte..."></textarea>
+                  <div class="small text-muted mt-1">Variables: <code>{time}</code>, <code>{date}</code>, <code>{day}</code>, <code>{eta}</code></div>
+                </div>
+                <div class="col-12 d-flex gap-2">
+                  <button class="btn btn-sm flex-fill text-white" style="background:#6f42c1" onclick="saveContextual()"><i class="bi bi-check2"></i> Sauvegarder</button>
+                  <button class="btn btn-sm btn-info flex-fill" onclick="testContextual()"><i class="bi bi-play"></i> Tester</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Config planification -->
+            <div class="section-title mt-3"><i class="bi bi-gear"></i> Configuration</div>
+            <div class="p-2 rounded border">
+              <div class="row g-2">
+                <div class="col-6">
+                  <label class="form-label small">Heure d'envoi</label>
+                  <input type="time" class="form-control form-control-sm" id="scheduleTime" value="09:00" />
+                </div>
+                <div class="col-6" id="weeklyDay" style="display:none;">
+                  <label class="form-label small">Jour (0=Dim)</label>
+                  <select id="dayOfWeek" class="form-select form-select-sm">
+                    <option value="1">Lun</option><option value="2">Mar</option><option value="3">Mer</option>
+                    <option value="4">Jeu</option><option value="5">Ven</option><option value="6">Sam</option><option value="0">Dim</option>
+                  </select>
+                </div>
+                <div class="col-6" id="monthlyDay" style="display:none;">
+                  <label class="form-label small">Jour du mois</label>
+                  <input type="number" class="form-control form-control-sm" id="dayOfMonth" min="1" max="31" value="1" />
+                </div>
+                <div class="col-12">
+                  <label class="form-label small">Destinataire</label>
+                  <input type="email" id="autoRecipient" class="form-control form-control-sm" placeholder="email@example.com" />
+                </div>
+                <div class="col-12">
+                  <label class="form-label small">Message</label>
+                  <textarea id="autoMessage" class="form-control" rows="3" placeholder="Votre message..."></textarea>
+                </div>
+                <div class="col-12 d-grid">
+                  <button class="btn btn-schedule" onclick="scheduleMessage()"><i class="bi bi-plus-circle me-1"></i> Programmer</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Listes / actions -->
+            <div class="mt-3 p-2 rounded" style="background:#fff3cd; border:1px solid #ffe69c;">
+              <div class="d-flex align-items-center">
+                <h6 class="m-0"><i class="bi bi-list-check me-2"></i> Messages programmés <span id="scheduleCount" class="badge text-bg-dark ms-1">0</span></h6>
+                <button class="btn btn-sm btn-success ms-auto" onclick="openScheduleManager()"><i class="bi bi-gear"></i> Gérer</button>
+              </div>
+
+              <div class="d-flex gap-2 mt-2">
+                <button class="btn btn-sm btn-secondary flex-fill" onclick="exportSchedules()"><i class="bi bi-download"></i> Exporter</button>
+                <button class="btn btn-sm btn-info flex-fill" onclick="importSchedules()"><i class="bi bi-upload"></i> Importer</button>
+                <input type="file" id="importFile" accept=".json" style="display:none" onchange="handleImportFile(this)" />
+              </div>
+
+              <!-- Gestionnaire (modal léger) -->
+              <div id="scheduleManager" class="mt-2" style="display:none; background:#e8f5e8; border:2px solid var(--ok); border-radius:.5rem; padding:.6rem;">
+                <div class="d-flex align-items-center mb-2">
+                  <h6 class="m-0 text-success"><i class="bi bi-tools me-1"></i> Gestionnaire de Messages</h6>
+                  <button class="btn btn-sm btn-danger ms-auto" onclick="closeScheduleManager()"><i class="bi bi-x"></i></button>
+                </div>
+
+                <div class="mb-2">
+                  <label class="form-label small">Sélection</label>
+                  <select id="scheduleManagerSelect" class="form-select form-select-sm" onchange="loadScheduleForManagement()">
+                    <option value="">Sélectionnez un message...</option>
+                  </select>
+                </div>
+
+                <div id="scheduleManagerContent" style="display:none;">
+                  <label class="form-label small">Destinataire</label>
+                  <input id="managerRecipient" type="email" class="form-control form-control-sm mb-2" />
+                  <label class="form-label small">Heure</label>
+                  <input id="managerTime" type="time" class="form-control form-control-sm mb-2" />
+                  <label class="form-label small">Message</label>
+                  <textarea id="managerMessage" rows="3" class="form-control mb-2"></textarea>
+                  <div class="d-flex gap-2">
+                    <button class="btn btn-sm btn-success flex-fill" onclick="saveScheduleManagement()"><i class="bi bi-check2"></i> Sauvegarder</button>
+                    <button class="btn btn-sm btn-info flex-fill" onclick="duplicateScheduleManagement()"><i class="bi bi-files"></i> Dupliquer</button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="scheduleList" class="mt-2">
+                <p class="text-center text-muted small mb-0">Aucun message programmé</p>
+              </div>
+
+              <div id="persistenceStatus" class="persistence-status mt-2">💾 Sauvegarde automatique activée</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- /Messages automatiques -->
+    </div>
+  </div>
+
+  <!-- Notification -->
+  <div id="autoNotification" class="notification-badge">Message programmé ! 📅</div>
+
+  <!-- JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    // =========================
+    // FORMULAIRE CONTACT (Web3Forms)
+    // =========================
+    const form = document.getElementById('contactForm');
+    const status = document.getElementById('status');
+    const submitBtn = form.querySelector('.btn-submit');
+    const submitText = document.getElementById('submitText');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      submitBtn.disabled = true;
+      submitText.innerHTML = '<span class="loading-spinner"></span> Envoi...';
+      status.className = 'status-message loading';
+      status.style.display = 'flex';
+      status.innerHTML = '<span class="loading-spinner"></span> Envoi en cours...';
+
+      try {
+        const formData = new FormData(form);
+        const response = await fetch('https://api.web3forms.com/submit', { method: 'POST', body: formData });
+        const result = await response.json();
+
+        if (result.success) {
+          status.className = 'status-message success';
+          status.innerHTML = '<i class="bi bi-check-circle-fill me-2"></i>Message envoyé avec succès !';
+          form.reset();
+          submitText.innerHTML = '<i class="bi bi-check-lg me-2"></i>Envoyé !';
+          setTimeout(() => {
+            submitText.innerHTML = '<i class="bi bi-send-fill me-2"></i>Envoyer le message';
+            submitBtn.disabled = false;
+          }, 2200);
+        } else {
+          throw new Error(result.message || 'Erreur inconnue');
+        }
+      } catch (err) {
+        status.className = 'status-message error';
+        status.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-2"></i>Échec: ' + err.message;
+        submitText.innerHTML = '<i class="bi bi-arrow-clockwise me-2"></i>Réessayer';
+        submitBtn.disabled = false;
+      }
+    });
+
+    // =========================
+    // DONNÉES / PERSISTENCE
+    // =========================
+    const STORAGE_KEY = 'autoSchedules_v2';
+    const SETTINGS_KEY = 'scheduleSettings_v2';
+    const TEMPLATES_KEY = 'templates_v1';
+    const CONTEXT_KEY = 'contextual_v1';
+
+    let selectedFrequency = '';
+    let selectedTemplate = '';
+    let selectedDepartureMessage = '';
+    let activeSchedules = [];
+    let scheduleCounter = 0;
+    let editingScheduleId = null; // index dans activeSchedules
+
+    // Messages rapides (1–8)
+    const departureMessages = [
+      "Je finis le travail, j'arrive bientôt ! 😘",
+      "Je pars du bureau dans 5 minutes ⏰",
+      "Fini pour aujourd'hui ! Je rentre à la maison ❤️",
+      "En route ! Tu veux que je passe quelque part ? 🛒",
+      "Je prends la route, à tout de suite mon amour 💕",
+      "Longue journée terminée, hâte de te retrouver 🥰",
+      "Je rentre ! Tu as prévu quoi pour le dîner ? 😋",
+      "Bureau fermé, direction la maison ! Bisous 💋"
+    ];
+
+    // Templates par défaut
+    const defaultTemplates = {
+      daily: {
+        status: "Bonjour,\n\nVoici le rapport quotidien des activités.\n- Indicateur A: OK\n- Indicateur B: OK\n\nCordialement.",
+        reminder: "Rappel quotidien : pensez à mettre à jour le tableau de suivi avant 18h.",
+        meeting: "Convocation quotidienne : point rapide d'équipe à 9h30.",
+        custom: "Message quotidien personnalisé."
+      },
+      weekly: {
+        status: "Bonjour,\n\nVoici le rapport hebdomadaire des activités.\n- Réalisations\n- Points de vigilance\n\nCordialement.",
+        reminder: "Rappel hebdomadaire : revue des tâches chaque vendredi 16h.",
+        meeting: "Réunion hebdomadaire lundi 10h, salle 2.",
+        custom: "Message hebdomadaire personnalisé."
+      },
+      monthly: {
+        status: "Bonjour,\n\nRapport mensuel prêt. Merci de valider d'ici le 3 du mois.\n\nCordialement.",
+        reminder: "Rappel mensuel : clôture le dernier jour ouvré.",
+        meeting: "Réunion mensuelle le 1er à 14h.",
+        custom: "Message mensuel personnalisé."
+      }
+    };
+
+    // Contextuels par défaut
+    const defaultContextual = {
+      morning: "Bonne matinée ! On déjeune ensemble vers {time} ?",
+      lunch: "Pause déjeuner à {time}. Je pense arriver vers {eta}.",
+      afternoon: "Après-midi bien chargée. J'arrive vers {eta}.",
+      evening: "Journée finie ! Je pars. ETA: {eta}.",
+      late: "Désolé pour l'heure tardive ({time}). J'arrive !",
+      friday: "Vendredi soir 🎉 ! On lance le weekend dès {time} ?"
+    };
+
+    // =========================
+    // UTILS
+    // =========================
+    function nowFmt() {
+      return new Date().toLocaleString('fr-FR', { dateStyle:'medium', timeStyle:'short' });
+    }
+
+    function showBadge(text, type='info') {
+      const el = document.getElementById('autoNotification');
+      el.textContent = text;
+      el.classList.toggle('error', type==='error');
+      el.classList.add('show');
+      setTimeout(()=>el.classList.remove('show'), 2200);
+    }
+
+    function updatePersistenceStatus(message, type='') {
+      const el = document.getElementById('persistenceStatus');
+      el.textContent = '💾 ' + message;
+      el.className = 'persistence-status ' + (type||'');
+      setTimeout(()=>{
+        el.textContent = '💾 Sauvegarde automatique activée';
+        el.className = 'persistence-status';
+      }, 2500);
+    }
+
+    function saveToStorage() {
+      try {
+        const data = { schedules: activeSchedules, counter: scheduleCounter, ts: Date.now() };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        updatePersistenceStatus('Sauvegardé', 'saved');
+      } catch(e) {
+        console.error(e);
+        updatePersistenceStatus('Erreur de sauvegarde', 'error');
+      }
+    }
+
+    function loadFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const data = JSON.parse(raw);
+          activeSchedules = Array.isArray(data.schedules) ? data.schedules : [];
+          scheduleCounter = data.counter || activeSchedules.length;
+          // relancer les timers actifs
+          activeSchedules.forEach(sch => {
+            if (sch.active) startSchedule(sch);
+          });
+        }
+      } catch(e) {
+        console.error(e);
+        updatePersistenceStatus('Erreur de chargement', 'error');
+      }
+      renderScheduleList();
+    }
+
+    function saveSettings() {
+      try {
+        const payload = {
+          wifeEmail: document.getElementById('wifeEmail').value,
+          defaultTime: document.getElementById('scheduleTime').value
+        };
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(payload));
+      } catch(e){ console.error(e); }
+    }
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem(SETTINGS_KEY);
+        if (raw) {
+          const s = JSON.parse(raw);
+          if (s.wifeEmail) document.getElementById('wifeEmail').value = s.wifeEmail;
+          if (s.defaultTime) document.getElementById('scheduleTime').value = s.defaultTime;
+        }
+      } catch(e){ console.error(e); }
+    }
+
+    function getTemplates() {
+      const raw = localStorage.getItem(TEMPLATES_KEY);
+      if (!raw) {
+        localStorage.setItem(TEMPLATES_KEY, JSON.stringify(defaultTemplates));
+        return JSON.parse(JSON.stringify(defaultTemplates));
+      }
+      return JSON.parse(raw);
+    }
+
+    function setTemplates(tpl) {
+      localStorage.setItem(TEMPLATES_KEY, JSON.stringify(tpl));
+    }
+
+    function getContextual() {
+      const raw = localStorage.getItem(CONTEXT_KEY);
+      if (!raw) {
+        localStorage.setItem(CONTEXT_KEY, JSON.stringify(defaultContextual));
+        return {...defaultContextual};
+      }
+      return JSON.parse(raw);
+    }
+
+    function setContextual(obj) {
+      localStorage.setItem(CONTEXT_KEY, JSON.stringify(obj));
+    }
+
+    // =========================
+    // UI INIT
+    // =========================
+    function buildDepartureList() {
+      const cont = document.getElementById('departureList');
+      cont.innerHTML = '';
+      departureMessages.forEach((txt, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'quick-message-item text-start';
+        btn.innerHTML = `<span class="me-2">${['🏃‍♂️','⏰','🏠','🛒','🚗','😴','🍽️','💼'][idx]}</span><span class="flex-grow-1">${txt}</span><small class="ms-2 opacity-75">${idx+1}</small>`;
+        btn.onclick = () => selectDepartureMessage(btn, idx);
+        cont.appendChild(btn);
+      });
+    }
+
+    function buildTemplateGrid() {
+      const grid = document.getElementById('templateGrid');
+      grid.innerHTML = '';
+      const items = [
+        {key:'status', icon:'bi-graph-up', label:'Rapport', sub:'Bilan d’activité'},
+        {key:'reminder', icon:'bi-bell', label:'Rappel', sub:'Notifications'},
+        {key:'meeting', icon:'bi-people', label:'Réunion', sub:'Convocations'},
+        {key:'custom', icon:'bi-pencil', label:'Libre', sub:'Perso'}
+      ];
+      items.forEach(it=>{
+        const col = document.createElement('div');
+        col.className = 'col-6';
+        col.innerHTML = `
+          <div class="template-card" onclick="selectTemplate(this,'${it.key}')">
+            <div class="fw-semibold small"><i class="bi ${it.icon} me-1"></i>${it.label}</div>
+            <div class="text-muted small">${it.sub}</div>
+          </div>`;
+        grid.appendChild(col);
+      });
+    }
+
+    // =========================
+    // FRÉQUENCE / TEMPLATE
+    // =========================
+    function selectFrequency(el, freq) {
+      document.querySelectorAll('.freq-btn').forEach(b=>b.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedFrequency = freq;
+
+      document.getElementById('weeklyDay').style.display = (freq==='weekly')?'block':'none';
+      document.getElementById('monthlyDay').style.display = (freq==='monthly')?'block':'none';
+      saveSettings();
+    }
+
+    function selectTemplate(el, key) {
+      document.querySelectorAll('.template-card').forEach(c=>c.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedTemplate = key;
+
+      const templates = getTemplates();
+      const freq = selectedFrequency || 'daily';
+      document.getElementById('autoMessage').value = templates[freq][key] || '';
+    }
+
+    // =========================
+    // QUICK MESSAGES
+    // =========================
+    function selectDepartureMessage(el, idx) {
+      document.querySelectorAll('.quick-message-item').forEach(i=>i.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedDepartureMessage = departureMessages[idx];
+
+      const email = document.getElementById('wifeEmail').value;
+      const btn = document.getElementById('quickSendBtn');
+      const t = document.getElementById('quickSendText');
+      if (email) { btn.disabled = false; t.textContent = 'Envoyer le message sélectionné'; }
+      else { btn.disabled = true; t.textContent = "Entrez l'email d'abord"; }
+    }
+
+    function getETA(minutes=25) {
+      return new Date(Date.now()+minutes*60000).toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'});
+    }
+
+    function getContextualDepartureMessage() {
+      const now = new Date();
+      const hour = now.getHours();
+      const day = now.getDay();
+      const timeStr = now.toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'});
+
+      if (hour < 12) return `Pause déjeuner ! Je rentre manger à ${timeStr} 🍽️`;
+      if (hour < 14) return `Pause midi terminée, je repars au bureau ! Bisous 😘`;
+      if (hour < 17) return `Je quitte le bureau plus tôt aujourd'hui ! J'arrive vers ${getETA(30)} 🏃‍♂️`;
+      if (hour < 19) {
+        if (day === 5) return `Weekend ! 🎉 Je rentre pour commencer notre soirée ❤️`;
+        return `Journée finie ! Je rentre à la maison ❤️ ETA: ${getETA(25)}`;
+      }
+      return `Désolé pour le retard ! Je finis maintenant et j'arrive 😴`;
+    }
+
+    function useContextualMessage() {
+      selectedDepartureMessage = getContextualDepartureMessage();
+      document.querySelectorAll('.quick-message-item').forEach(i=>i.classList.remove('selected'));
+      const email = document.getElementById('wifeEmail').value;
+      const btn = document.getElementById('quickSendBtn');
+      const t = document.getElementById('quickSendText');
+      if (email) { btn.disabled = false; t.innerHTML = 'Envoyer le message contextuel'; }
+      else { btn.disabled = true; t.innerHTML = "Entrez l'email d'abord"; }
+      showBadge('Message contextuel prêt ✅');
+    }
+
+    function sendQuickMessage() {
+      const email = document.getElementById('wifeEmail').value;
+      if (!email) { showBadge('Renseigne un email destinataire', 'error'); return; }
+      if (!selectedDepartureMessage) { showBadge('Sélectionne un message', 'error'); return; }
+
+      // Simu d'envoi: mailto + console
+      const subject = encodeURIComponent('Petit message 💌');
+      const body = encodeURIComponent(selectedDepartureMessage);
+      window.open(`mailto:${email}?subject=${subject}&body=${body}`, '_blank');
+      console.log('[QUICK SEND]', nowFmt(), { to: email, message: selectedDepartureMessage });
+
+      showBadge('Message prêt dans ton client mail ✉️');
+      saveSettings();
+    }
+
+    // Raccourcis clavier 1–8 + Entrée
+    document.addEventListener('keydown', (e)=>{
+      if (e.key >= '1' && e.key <= '8') {
+        const idx = Number(e.key)-1;
+        const list = document.querySelectorAll('#departureList .quick-message-item');
+        if (list[idx]) list[idx].click();
+      }
+      if (e.key === 'Enter' && document.activeElement.tagName !== 'TEXTAREA') {
+        const btn = document.getElementById('quickSendBtn');
+        if (!btn.disabled) sendQuickMessage();
+      }
+    });
+
+    // =========================
+    // ÉDITEUR DE TEMPLATES
+    // =========================
+    function openTemplateEditor(){ document.getElementById('templateEditor').style.display = 'block'; loadTemplateForEdit(); }
+    function closeTemplateEditor(){ document.getElementById('templateEditor').style.display = 'none'; }
+    function loadTemplateForEdit(){
+      const freq = document.getElementById('templateFrequency').value;
+      const key = document.getElementById('templateSelect').value;
+      const templates = getTemplates();
+      document.getElementById('templateContent').value = templates[freq][key] || '';
+    }
+    function saveTemplate(){
+      const freq = document.getElementById('templateFrequency').value;
+      const key = document.getElementById('templateSelect').value;
+      const content = document.getElementById('templateContent').value;
+      const templates = getTemplates();
+      templates[freq][key] = content;
+      setTemplates(templates);
+      showBadge('Template sauvegardé ✅');
+    }
+    function resetTemplate(){
+      const freq = document.getElementById('templateFrequency').value;
+      const key = document.getElementById('templateSelect').value;
+      const templates = getTemplates();
+      templates[freq][key] = defaultTemplates[freq][key];
+      setTemplates(templates);
+      loadTemplateForEdit();
+      showBadge('Template réinitialisé ↩️');
+    }
+
+    // =========================
+    // ÉDITEUR CONTEXTUEL
+    // =========================
+    function openContextualEditor(){ document.getElementById('contextualEditor').style.display = 'block'; loadContextualForEdit(); }
+    function closeContextualEditor(){ document.getElementById('contextualEditor').style.display = 'none'; }
+    function loadContextualForEdit(){
+      const ctx = document.getElementById('contextSelect').value;
+      const obj = getContextual();
+      document.getElementById('contextualContent').value = obj[ctx] || '';
+    }
+    function saveContextual(){
+      const ctx = document.getElementById('contextSelect').value;
+      const val = document.getElementById('contextualContent').value;
+      const obj = getContextual();
+      obj[ctx] = val;
+      setContextual(obj);
+      showBadge('Message contextuel sauvegardé ✅');
+    }
+    function testContextual(){
+      const ctx = document.getElementById('contextSelect').value;
+      const obj = getContextual();
+      const t = new Date();
+      const payload = (obj[ctx] || '')
+        .replaceAll('{time}', t.toLocaleTimeString('fr-FR',{hour:'2-digit', minute:'2-digit'}))
+        .replaceAll('{date}', t.toLocaleDateString('fr-FR'))
+        .replaceAll('{day}', t.toLocaleDateString('fr-FR',{weekday:'long'}))
+        .replaceAll('{eta}', getETA(20));
+      alert('Aperçu:\n\n' + payload);
+    }
+
+    // =========================
+    // PLANIFICATION
+    // =========================
+    function scheduleMessage() {
+      const freq = selectedFrequency || 'daily';
+      const recipient = document.getElementById('autoRecipient').value.trim();
+      const time = document.getElementById('scheduleTime').value;
+      const message = document.getElementById('autoMessage').value.trim();
+      const dayOfWeek = document.getElementById('dayOfWeek').value;
+      const dayOfMonth = Number(document.getElementById('dayOfMonth').value);
+
+      if (!recipient || !time || !message) {
+        showBadge('Remplis destinataire, heure et message', 'error');
+        return;
+      }
+
+      const id = ++scheduleCounter;
+      const sch = {
+        id, recipient, time, message, freq,
+        active: true,
+        created: new Date().toISOString(),
+        lastSent: null,
+        nextSend: computeNextSend(freq, time, dayOfWeek, dayOfMonth),
+        meta: { dayOfWeek, dayOfMonth },
+        _timer: null
+      };
+      activeSchedules.push(sch);
+      startSchedule(sch);
+      saveToStorage();
+      renderScheduleList();
+      showBadge('Message programmé 📅');
+    }
+
+    function computeNextSend(freq, time, dow, dom) {
+      const [hh, mm] = time.split(':').map(Number);
+      const d = new Date();
+      d.setSeconds(0,0);
+      d.setHours(hh, mm, 0, 0);
+
+      if (freq === 'daily') {
+        if (d <= new Date()) d.setDate(d.getDate()+1);
+        return d.toISOString();
+      }
+      if (freq === 'weekly') {
+        let target = Number(dow ?? 1);
+        while (d.getDay() !== target || d <= new Date()) d.setDate(d.getDate()+1);
+        return d.toISOString();
+      }
+      if (freq === 'monthly') {
+        const base = new Date();
+        const year = base.getFullYear();
+        let month = base.getMonth();
+        let day = Math.min(Math.max(1, dom || 1), 28); // simple robuste
+        const cand = new Date(year, month, day, hh, mm, 0, 0);
+        if (cand <= new Date()) month += 1;
+        return new Date(year, month, day, hh, mm, 0, 0).toISOString();
+      }
+      return d.toISOString();
+    }
+
+    function startSchedule(sch) {
+      stopSchedule(sch);
+      // Vérification toutes les 30 secondes (simulation locale)
+      sch._timer = setInterval(() => {
+        const now = new Date();
+        const next = new Date(sch.nextSend);
+        if (sch.active && now >= next) {
+          // "Envoi" (simulation)
+          console.log('[SCHEDULE SEND]', nowFmt(), {to: sch.recipient, message: sch.message});
+          showBadge(`Message envoyé à ${sch.recipient} ✅`);
+
+          sch.lastSent = now.toISOString();
+          // recalc next
+          const freq = sch.freq;
+          if (freq === 'daily') next.setDate(next.getDate()+1);
+          else if (freq === 'weekly') next.setDate(next.getDate()+7);
+          else if (freq === 'monthly') next.setMonth(next.getMonth()+1);
+          sch.nextSend = next.toISOString();
+
+          saveToStorage();
+          renderScheduleList();
+        }
+      }, 30000);
+    }
+
+    function stopSchedule(sch) {
+      if (sch._timer) { clearInterval(sch._timer); sch._timer = null; }
+    }
+
+    // =========================
+    // RENDU LISTE / GESTION
+    // =========================
+    function renderScheduleList() {
+      const cont = document.getElementById('scheduleList');
+      cont.innerHTML = '';
+      if (activeSchedules.length === 0) {
+        cont.innerHTML = '<p class="text-center text-muted small mb-0">Aucun message programmé</p>';
+        document.getElementById('scheduleCount').textContent = '0';
+        refreshManagerSelect();
+        return;
+      }
+
+      activeSchedules.forEach((s, i) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'schedule-item';
+        const next = new Date(s.nextSend).toLocaleString('fr-FR', { dateStyle:'short', timeStyle:'short' });
+        wrap.innerHTML = `
+          <div class="schedule-info">
+            <div class="fw-semibold small">${s.recipient}</div>
+            <div class="text-muted small">${s.freq.toUpperCase()} • ${s.time} • Prochain: ${next}</div>
+            <div class="small mt-1">${s.message.replaceAll('<','&lt;').slice(0,120)}${s.message.length>120?'…':''}</div>
+          </div>
+          <div class="schedule-actions d-flex gap-1">
+            <button class="btn-mini btn-edit" onclick="editSchedule(${i})">Éditer</button>
+            <button class="btn-mini btn-pause" onclick="toggleActive(${i})">${s.active?'Pause':'Reprendre'}</button>
+            <button class="btn-mini btn-delete" onclick="deleteSchedule(${i})">Supprimer</button>
+          </div>`;
+        cont.appendChild(wrap);
+      });
+      document.getElementById('scheduleCount').textContent = String(activeSchedules.length);
+      refreshManagerSelect();
+    }
+
+    function toggleActive(index) {
+      const s = activeSchedules[index];
+      s.active = !s.active;
+      if (s.active) startSchedule(s); else stopSchedule(s);
+      saveToStorage();
+      renderScheduleList();
+    }
+
+    function editSchedule(index) {
+      editingScheduleId = index;
+      const s = activeSchedules[index];
+      document.getElementById('scheduleManager').style.display = 'block';
+      document.getElementById('scheduleManagerContent').style.display = 'block';
+      document.getElementById('scheduleManagerSelect').value = String(s.id);
+      document.getElementById('managerRecipient').value = s.recipient || '';
+      document.getElementById('managerTime').value = s.time || '';
+      document.getElementById('managerMessage').value = s.message || '';
+      showBadge('Mode édition activé ✏️');
+    }
+
+    function deleteSchedule(index) {
+      const s = activeSchedules[index];
+      if (!confirm('Supprimer ce message programmé ?')) return;
+      stopSchedule(s);
+      activeSchedules.splice(index,1);
+      saveToStorage();
+      renderScheduleList();
+      showBadge('Message supprimé 🗑️');
+    }
+
+    function openScheduleManager() {
+      document.getElementById('scheduleManager').style.display = 'block';
+      refreshManagerSelect();
+    }
+    function closeScheduleManager() {
+      document.getElementById('scheduleManager').style.display = 'none';
+      document.getElementById('scheduleManagerContent').style.display = 'none';
+      editingScheduleId = null;
+    }
+
+    function refreshManagerSelect() {
+      const sel = document.getElementById('scheduleManagerSelect');
+      const prev = sel.value;
+      sel.innerHTML = '<option value="">Sélectionnez un message...</option>';
+      activeSchedules.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = String(s.id);
+        opt.textContent = `#${s.id} • ${s.recipient} • ${s.freq} • ${s.time}`;
+        sel.appendChild(opt);
+      });
+      if (prev) sel.value = prev;
+    }
+
+    function loadScheduleForManagement() {
+      const id = Number(document.getElementById('scheduleManagerSelect').value);
+      if (!id) { document.getElementById('scheduleManagerContent').style.display = 'none'; return; }
+      const idx = activeSchedules.findIndex(s=>s.id===id);
+      if (idx === -1) return;
+      editingScheduleId = idx;
+      const s = activeSchedules[idx];
+      document.getElementById('scheduleManagerContent').style.display = 'block';
+      document.getElementById('managerRecipient').value = s.recipient || '';
+      document.getElementById('managerTime').value = s.time || '';
+      document.getElementById('managerMessage').value = s.message || '';
+    }
+
+    function saveScheduleManagement() {
+      if (editingScheduleId===null) return;
+      const s = activeSchedules[editingScheduleId];
+      s.recipient = document.getElementById('managerRecipient').value.trim();
+      s.time = document.getElementById('managerTime').value;
+      s.message = document.getElementById('managerMessage').value.trim();
+      s.nextSend = computeNextSend(s.freq, s.time, s.meta?.dayOfWeek, s.meta?.dayOfMonth);
+      startSchedule(s); // redémarre timer
+      saveToStorage();
+      renderScheduleList();
+      showBadge('Message modifié 💾');
+    }
+
+    function duplicateScheduleManagement() {
+      if (editingScheduleId===null) return;
+      const src = activeSchedules[editingScheduleId];
+      const id = ++scheduleCounter;
+      const copy = JSON.parse(JSON.stringify(src));
+      copy.id = id;
+      copy.created = new Date().toISOString();
+      copy.nextSend = computeNextSend(copy.freq, copy.time, copy.meta?.dayOfWeek, copy.meta?.dayOfMonth);
+      copy.active = true;
+      activeSchedules.push(copy);
+      startSchedule(copy);
+      saveToStorage();
+      renderScheduleList();
+      showBadge('Message dupliqué 📄');
+    }
+
+    // =========================
+    // IMPORT / EXPORT
+    // =========================
+    function exportSchedules() {
+      const payload = JSON.stringify(activeSchedules, null, 2);
+      const blob = new Blob([payload], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'schedules.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function importSchedules() {
+      document.getElementById('importFile').click();
+    }
+
+    function handleImportFile(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (!Array.isArray(data)) throw new Error('Format invalide');
+          // stop anciens timers
+          activeSchedules.forEach(stopSchedule);
+          // recalc IDs & timers
+          activeSchedules = data.map((s, i) => ({
+            id: s.id || (i+1),
+            recipient: s.recipient || '',
+            time: s.time || '09:00',
+            message: s.message || '',
+            freq: s.freq || 'daily',
+            active: s.active !== false,
+            created: s.created || new Date().toISOString(),
+            lastSent: s.lastSent || null,
+            nextSend: s.nextSend || computeNextSend(s.freq || 'daily', s.time || '09:00', s.meta?.dayOfWeek, s.meta?.dayOfMonth),
+            meta: s.meta || {},
+            _timer: null
+          }));
+          scheduleCounter = activeSchedules.reduce((m,s)=>Math.max(m,s.id), 0);
+          activeSchedules.forEach(s=>{ if (s.active) startSchedule(s); });
+          saveToStorage();
+          renderScheduleList();
+          showBadge('Import réussi ✅');
+        } catch(err) {
+          console.error(err);
+          showBadge('Erreur import : ' + err.message, 'error');
+        } finally {
+          input.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================
+    // INIT
+    // =========================
+    window.addEventListener('DOMContentLoaded', () => {
+      buildDepartureList();
+      buildTemplateGrid();
+      loadSettings();
+      loadFromStorage();
+
+      // champs qui déclenchent une sauvegarde de préférences
+      document.getElementById('wifeEmail').addEventListener('input', saveSettings);
+      document.getElementById('scheduleTime').addEventListener('input', saveSettings);
+    });
+  </script>
+</body>
+</html>

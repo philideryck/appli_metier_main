@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Accueil — Portail</title>
+
+  <!-- Favicons -->
+  <link href="./assets/img/favicon.png" rel="icon" />
+  <link href="./assets/img/apple-touch-icon.png" rel="apple-touch-icon" />
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.gstatic.com" rel="preconnect" />
+  <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,600,600i,700,700i|Nunito:300,300i,400,400i,600,600i,700,700i|Poppins:300,300i,400,400i,500,500i,600,600i,700,700i" rel="stylesheet" />
+
+  <!-- Vendor CSS Files -->
+  <link href="./assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="./assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet" />
+  <link href="./assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet" />
+  <link href="./assets/vendor/quill/quill.snow.css" rel="stylesheet" />
+  <link href="./assets/vendor/quill/quill.bubble.css" rel="stylesheet" />
+  <link href="./assets/vendor/remixicon/remixicon.css" rel="stylesheet" />
+  <link href="./assets/vendor/simple-datatables/style.css" rel="stylesheet" />
+
+  <!-- Template Main CSS File (et variantes existantes si nécessaire) -->
+  <link href="assets/css/style.css" rel="stylesheet" />
+  <link href="assets/css/style2.css" rel="stylesheet" />
+  <link href="assets/css/style3.css" rel="stylesheet" />
+  <link href="assets/css/style4.css" rel="stylesheet" />
+  <link href="assets/css/style5.css" rel="stylesheet" />
+
+  <!-- Améliorations d’ergonomie locales -->
+  <style>
+    html { scroll-behavior: smooth; }
+    body { overflow-y: auto !important; min-height: 100vh; }
+    .main { min-height: 100vh; padding-bottom: 2rem; }
+    .card { margin-bottom: 1.5rem; }
+    .card-body { padding: 1.5rem; }
+    .section { padding-bottom: 2rem; }
+    .list-group a.list-group-item { display: flex; align-items: flex-start; gap: .75rem; }
+    .list-group .icon { font-size: 1.15rem; line-height: 1; margin-top: .2rem; }
+    .list-group .meta small { display: block; color: var(--bs-secondary); }
+    .pagetitle h1 { font-weight: 600; }
+  </style>
+</head>
+
+<body>
+  <!-- ======= Header ======= -->
+  <header id="header" class="header fixed-top d-flex align-items-center">
+    <div class="d-flex align-items-center justify-content-between">
+      <a href="./index.html" class="logo d-flex align-items-center text-decoration-none">
+        <img src="./assets/img/logo.png" alt="Logo" />
+        <span class="d-none d-lg-block ms-2">NiceAdmin</span>
+      </a>
+      <button class="btn btn-link p-0 ms-2 toggle-sidebar-btn" aria-label="Basculer le menu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+
+    <nav class="header-nav ms-auto" aria-label="Raccourcis">
+      <ul class="d-flex align-items-center mb-0">
+        <li class="nav-item d-block d-lg-none">
+          <button class="nav-link nav-icon search-bar-toggle btn btn-link" type="button" aria-label="Recherche">
+            <i class="bi bi-search"></i>
+          </button>
+        </li>
+
+        <!-- Notifications -->
+        <li class="nav-item dropdown">
+          <a class="nav-link nav-icon" href="#" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications">
+            <i class="bi bi-bell"></i>
+            <span class="badge bg-primary badge-number">4</span>
+          </a>
+          <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow notifications">
+            <li class="dropdown-header">Vous avez 4 notifications</li>
+            <li><hr class="dropdown-divider" /></li>
+            <li class="notification-item"><i class="bi bi-exclamation-circle text-warning"></i>
+              <div><h4>Lorem Ipsum</h4><p>Quae dolorem earum veritatis oditseno</p><p>il y a 30 min</p></div>
+            </li>
+            <li><hr class="dropdown-divider" /></li>
+            <li class="notification-item"><i class="bi bi-x-circle text-danger"></i>
+              <div><h4>Atque rerum nesciunt</h4><p>Quae dolorem earum veritatis oditseno</p><p>il y a 1 h</p></div>
+            </li>
+            <li><hr class="dropdown-divider" /></li>
+            <li class="notification-item"><i class="bi bi-check-circle text-success"></i>
+              <div><h4>Sit rerum fuga</h4><p>Quae dolorem earum veritatis oditseno</p><p>il y a 2 h</p></div>
+            </li>
+            <li><hr class="dropdown-divider" /></li>
+            <li class="notification-item"><i class="bi bi-info-circle text-primary"></i>
+              <div><h4>Dicta reprehenderit</h4><p>Quae dolorem earum veritatis oditseno</p><p>il y a 4 h</p></div>
+            </li>
+            <li><hr class="dropdown-divider" /></li>
+            <li class="dropdown-footer"><a href="#">Voir tout</a></li>
+          </ul>
+        </li>
+
+        <!-- Messages -->
+        <li class="nav-item dropdown">
+          <a class="nav-link nav-icon" href="#" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Messages">
+            <i class="bi bi-chat-left-text"></i>
+            <span class="badge bg-success badge-number">3</span>
+          </a>
+          <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow messages">
+            <li class="dropdown-header">Vous avez 3 messages</li>
+            <li><hr class="dropdown-divider" /></li>
+            <li class="message-item"><a href="#" class="d-flex gap-3 text-decoration-none">
+              <img src="assets/img/messages-1.jpg" alt="Avatar Maria Hudson" class="rounded-circle" width="40" height="40" />
+              <div><h4>Maria Hudson</h4><p>Velit asperiores et ducimus soluta repudiandae labore officia est ut...</p><p>il y a 4 h</p></div>
+            </a></li>
+            <li><hr class="dropdown-divider" /></li>
+            <li class="message-item"><a href="#" class="d-flex gap-3 text-decoration-none">
+              <img src="assets/img/messages-2.jpg" alt="Avatar Anna Nelson" class="rounded-circle" width="40" height="40" />
+              <div><h4>Anna Nelson</h4><p>Velit asperiores et ducimus soluta repudiandae labore officia est ut...</p><p>il y a 6 h</p></div>
+            </a></li>
+            <li><hr class="dropdown-divider" /></li>
+            <li class="message-item"><a href="#" class="d-flex gap-3 text-decoration-none">
+              <img src="assets/img/messages-3.jpg" alt="Avatar David Muldon" class="rounded-circle" width="40" height="40" />
+              <div><h4>David Muldon</h4><p>Velit asperiores et ducimus soluta repudiandae labore officia est ut...</p><p>il y a 8 h</p></div>
+            </a></li>
+            <li><hr class="dropdown-divider" /></li>
+            <li class="dropdown-footer"><a href="#">Voir tout</a></li>
+          </ul>
+        </li>
+
+        <!-- Profil -->
+        <li class="nav-item dropdown pe-3">
+          <a class="nav-link nav-profile d-flex align-items-center pe-0" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+            <img src="assets/img/coluche-qui-rit.jpg" alt="Profil" class="rounded-circle" width="36" height="36" />
+            <span class="d-none d-md-block dropdown-toggle ps-2">K. Anderson</span>
+          </a>
+          <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow profile">
+            <li class="dropdown-header"><h6>Kevin Anderson</h6><span>Web Designer</span></li>
+            <li><hr class="dropdown-divider" /></li>
+            <li><a class="dropdown-item d-flex align-items-center" href="users-profile.html"><i class="bi bi-person"></i><span class="ms-2">Mon profil</span></a></li>
+            <li><hr class="dropdown-divider" /></li>
+            <li><a class="dropdown-item d-flex align-items-center" href="users-profile.html"><i class="bi bi-gear"></i><span class="ms-2">Paramètres</span></a></li>
+            <li><hr class="dropdown-divider" /></li>
+            <li><a class="dropdown-item d-flex align-items-center" href="pages-faq.html"><i class="bi bi-question-circle"></i><span class="ms-2">Aide</span></a></li>
+            <li><hr class="dropdown-divider" /></li>
+            <li><a class="dropdown-item d-flex align-items-center" href="#"><i class="bi bi-box-arrow-right"></i><span class="ms-2">Déconnexion</span></a></li>
+          </ul>
+        </li>
+      </ul>
+    </nav>
+  </header>
+  <!-- End Header -->
+
+  <!-- ======= Sidebar ======= -->
+  <aside id="sidebar" class="sidebar" aria-label="Navigation latérale">
+    <ul class="sidebar-nav" id="sidebar-nav">
+      <li class="nav-item">
+        <a class="nav-link active" href="index.html"><i class="bi bi-grid"></i><span>Accueil</span></a>
+      </li>
+
+      <li class="nav-heading">Gestion des documents</li>
+      <li class="nav-item"><a class="nav-link collapsed" href="gest_doc.html"><i class="bi bi-file-earmark-text"></i><span>Gestionnaire Documents</span></a></li>
+      <li class="nav-item"><a class="nav-link collapsed" href="document_manager.html"><i class="bi bi-folder2-open"></i><span>Document Manager</span></a></li>
+
+      <li class="nav-heading">Gestion du matériel</li>
+      <li class="nav-item"><a class="nav-link collapsed" href="#"><i class="bi bi-tools"></i><span>À compléter</span></a></li>
+      <li class="nav-item"><a class="nav-link collapsed" href="fiabilisation9.html"><i class="bi bi-gear-fill"></i><span>Fiabilisation</span></a></li>
+      <li class="nav-item"><a class="nav-link collapsed" href="ana_mat_import.html"><i class="bi bi-box-seam-fill"></i><span>Analyse import matériels</span></a></li>
+
+      <li class="nav-heading">Informations &amp; activités</li>
+      <li class="nav-item"><a class="nav-link collapsed" href="information_manager.html"><i class="bi bi-info-circle"></i><span>Information Manager</span></a></li>
+      <li class="nav-item"><a class="nav-link collapsed" href="timeline_action.html"><i class="bi bi-clock-history"></i><span>Timeline Action</span></a></li>
+      <li class="nav-item"><a class="nav-link collapsed" href="liste_domaine.html"><i class="bi bi-list-task"></i><span>Liste domaine</span></a></li>
+      <li class="nav-item"><a class="nav-link collapsed" href="tao.html"><i class="bi bi-bus-front-fill"></i><span>TAO</span></a></li>
+      <li class="nav-item"><a class="nav-link collapsed" href="mel.html"><i class="bi bi-envelope-at"></i><span>Mail</span></a></li>
+    </ul>
+  </aside>
+  <!-- End Sidebar -->
+
+  <main id="main" class="main">
+    <div class="pagetitle">
+      <h1>Accueil</h1>
+      <nav aria-label="fil d'Ariane">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item active" aria-current="page">Accueil</li>
+        </ol>
+      </nav>
+    </div>
+
+    <section class="section">
+      <div class="row">
+        <div class="col-12">
+          <div class="card">
+            <div class="card-body">
+              <!-- Onglets -->
+              <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link active" id="applications_internes-tab" data-bs-toggle="pill" data-bs-target="#pills-applications_internes" type="button" role="tab" aria-controls="pills-applications_internes" aria-selected="true">
+                    <i class="bi bi-star-fill me-2 text-warning" aria-hidden="true"></i>Applications internes
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link" id="applications-externes-tab" data-bs-toggle="pill" data-bs-target="#pills-applications-externes" type="button" role="tab" aria-controls="pills-applications-externes" aria-selected="false">
+                    <i class="bi bi-star-fill me-2 text-warning" aria-hidden="true"></i>Applications externes
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link" id="maintenance_et_fiabilisation-tab" data-bs-toggle="pill" data-bs-target="#pills-maintenance_et_fiabilisation" type="button" role="tab" aria-controls="pills-maintenance_et_fiabilisation" aria-selected="false">Maintenance &amp; fiabilisation</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link" id="communication-tab" data-bs-toggle="pill" data-bs-target="#pills-communication" type="button" role="tab" aria-controls="pills-communication" aria-selected="false">Communication</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link" id="outils-tab" data-bs-toggle="pill" data-bs-target="#pills-outils" type="button" role="tab" aria-controls="pills-outils" aria-selected="false">Outils</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link" id="metier-tab" data-bs-toggle="pill" data-bs-target="#pills-metier" type="button" role="tab" aria-controls="pills-metier" aria-selected="false">Métier</button>
+                </li>
+              </ul>
+
+              <div class="tab-content" id="pills-tabContent">
+                <!-- Applications internes -->
+                <div class="tab-pane fade show active" id="pills-applications_internes" role="tabpanel" aria-labelledby="applications_internes-tab" tabindex="0">
+                  <div class="list-group">
+                    <a class="list-group-item list-group-item-action" href="http://applications-metiers-cnso.intradef.gouv.fr/Prive/badgeuse/connexion.php" target="_blank" rel="noopener">
+                      <i class="bi bi-clock icon text-warning" aria-hidden="true"></i>
+                      <div class="meta"><div>Badgeuse</div><small>Gestion des temps de présence</small></div>
+                    </a>
+                    <a class="list-group-item list-group-item-action" href="http://applications-metiers-cnso.intradef.gouv.fr/Public/effectifsrationnaires/index.php" target="_blank" rel="noopener">
+                      <i class="bi bi-people icon text-danger" aria-hidden="true"></i>
+                      <div class="meta"><div>État des rationnaires</div><small>Suivi des effectifs alimentaires</small></div>
+                    </a>
+                    <a class="list-group-item list-group-item-action" href="http://applications-metiers-cnso.intradef.gouv.fr/web_planning/index.php" target="_blank" rel="noopener">
+                      <i class="bi bi-calendar3 icon text-warning" aria-hidden="true"></i>
+                      <div class="meta"><div>SPA — Système de planning</div><small>Planification des activités</small></div>
+                    </a>
+                    <a class="list-group-item list-group-item-action" href="https://gat-cnso.intradef.gouv.fr/" target="_blank" rel="noopener">
+                      <i class="bi bi-calendar4-week icon text-success" aria-hidden="true"></i>
+                      <div class="meta"><div>GAT — Gestion des activités</div><small>Suivi temps et activités</small></div>
+                    </a>
+                    <a class="list-group-item list-group-item-action" href="http://annuaire.intradef.gouv.fr/annudef/" target="_blank" rel="noopener">
+                      <i class="bi bi-telephone icon text-info" aria-hidden="true"></i>
+                      <div class="meta"><div>Annuaire</div><small>Répertoire Intradef</small></div>
+                    </a>
+                  </div>
+                </div>
+
+                <!-- Applications externes -->
+                <div class="tab-pane fade" id="pills-applications-externes" role="tabpanel" aria-labelledby="applications-externes-tab" tabindex="0">
+                  <div class="list-group">
+                    <a class="list-group-item list-group-item-action" href="https://portail-dirisi.intradef.gouv.fr/2-non-categorise/141-en-travaux" target="_blank" rel="noopener">
+                      <i class="bi bi-display icon text-danger" aria-hidden="true"></i>
+                      <div class="meta"><div>Portail DIRISI</div></div>
+                    </a>
+                    <a class="list-group-item list-group-item-action" href="http://portail.intradef.gouv.fr/" target="_blank" rel="noopener">
+                      <i class="bi bi-display icon text-primary" aria-hidden="true"></i>
+                      <div class="meta"><div>Intradef</div></div>
+                    </a>
+                    <a class="list-group-item list-group-item-action" href="https://syriarm.intradef.gouv.fr/home" target="_blank" rel="noopener">
+                      <i class="bi bi-display icon text-info" aria-hidden="true"></i>
+                      <div class="meta"><div>SYRIAM — Recherches</div></div>
+                    </a>
+                    <a class="list-group-item list-group-item-action" href="http://applications-metiers-cnso.intradef.gouv.fr/Site_DGNO/page_accueil.php" target="_blank" rel="noopener">
+                      <i class="bi bi-display icon text-primary" aria-hidden="true"></i>
+                      <div class="meta"><div>Site SICL</div></div>
+                    </a>
+                    <a class="list-group-item list-group-item-action" href="https://portail.cisirh.rie.gouv.fr/" target="_blank" rel="noopener">
+                      <i class="bi bi-display icon" aria-hidden="true"></i>
+                      <div class="meta"><div>Portail des applications du ministère</div></div>
+                    </a>
+                    <a class="list-group-item list-group-item-action" href="https://mobilia.intradef.gouv.fr/recherche-postes/" target="_blank" rel="noopener">
+                      <i class="bi bi-display icon text-info" aria-hidden="true"></i>
+                      <div class="meta"><div>Mobilia</div></div>
+                    </a>
+                    <a class="list-group-item list-group-item-action" href="https://eureka.intradef.gouv.fr/#/dashboard" target="_blank" rel="noopener">
+                      <i class="bi bi-display icon text-success" aria-hidden="true"></i>
+                      <div class="meta"><div>EUREKA</div></div>
+                    </a>
+                  </div>
+                </div>
+
+                <!-- Maintenance & fiabilisation -->
+                <div class="tab-pane fade" id="pills-maintenance_et_fiabilisation" role="tabpanel" aria-labelledby="maintenance_et_fiabilisation-tab" tabindex="0">
+                  <div class="list-group">
+                    <a class="list-group-item list-group-item-action" href="fiabilisation9.html">
+                      <i class="bi bi-search icon text-danger" aria-hidden="true"></i>
+                      <div class="meta"><div>Fiabilisation</div><small>Procédures de fiabilisation système</small></div>
+                    </a>
+                    <a class="list-group-item list-group-item-action" href="serialisation.html" target="_blank" rel="noopener">
+                      <i class="bi bi-binoculars-fill icon text-success" aria-hidden="true"></i>
+                      <div class="meta"><div>Analyse NNO</div><small>Analyse des NNO : sérialisation ou désérialisation</small></div>
+                    </a>
+                  </div>
+                </div>
+
+                <!-- Communication -->
+                <div class="tab-pane fade" id="pills-communication" role="tabpanel" aria-labelledby="communication-tab" tabindex="0">
+                  <div class="list-group">
+                    <a class="list-group-item list-group-item-action" href="tao.html">
+                      <i class="bi bi-bus-front-fill icon" aria-hidden="true"></i>
+                      <div class="meta"><div>TAO — Transport</div><small>Gestion des transports</small></div>
+                    </a>
+                    <a class="list-group-item list-group-item-action" href="mel.html">
+                      <i class="bi bi-envelope-at icon text-warning" aria-hidden="true"></i>
+                      <div class="meta"><div>Messagerie (mèl)</div><small>Système de messagerie interne</small></div>
+                    </a>
+                  </div>
+                </div>
+
+                <!-- Outils -->
+                <div class="tab-pane fade" id="pills-outils" role="tabpanel" aria-labelledby="outils-tab" tabindex="0">
+                  <div class="list-group">
+                    <a class="list-group-item list-group-item-action" href="./fusion_deux_fichiers/index.html" target="_blank" rel="noopener">
+                      <i class="bi bi-search icon text-danger" aria-hidden="true"></i>
+                      <div class="meta"><div>Lecture &amp; fusion de fichiers</div><small>Lire et fusionner des fichiers de votre choix</small></div>
+                    </a>
+                    <a class="list-group-item list-group-item-action" href="gest_doc.html">
+                      <i class="bi bi-inboxes icon text-info" aria-hidden="true"></i>
+                      <div class="meta"><div>Gestionnaire Documents</div><small>Archivage et recherche documentaire</small></div>
+                    </a>
+                    <a class="list-group-item list-group-item-action" href="timeline_action.html">
+                      <i class="bi bi-clock-history icon text-success" aria-hidden="true"></i>
+                      <div class="meta"><div>Timeline Actions</div><small>Historique des interventions</small></div>
+                    </a>
+                    <a class="list-group-item list-group-item-action" href="information_manager.html">
+                      <i class="bi bi-info-circle icon" aria-hidden="true"></i>
+                      <div class="meta"><div>Information Manager</div><small>Centralisation des informations</small></div>
+                    </a>
+                    <a class="list-group-item list-group-item-action" href="collec_fiche_infos.html">
+                      <i class="bi bi-brush icon text-success" aria-hidden="true"></i>
+                      <div class="meta"><div>Prise de notes</div><small>Application de prise de notes</small></div>
+                    </a>
+                  </div>
+                </div>
+
+                <!-- Métier -->
+                <div class="tab-pane fade" id="pills-metier" role="tabpanel" aria-labelledby="metier-tab" tabindex="0">
+                  <div class="list-group">
+                    <a class="list-group-item list-group-item-action" href="liste_domaine.html">
+                      <i class="bi bi-list-task icon text-primary" aria-hidden="true"></i>
+                      <div class="meta"><div>Liste domaines</div><small>Gestion des domaines d'activité</small></div>
+                    </a>
+                    <a class="list-group-item list-group-item-action" href="https://silicium.intradef.gouv.fr/gmaoSILICIUM/public/login.jsp" target="_blank" rel="noopener">
+                      <i class="bi bi-rocket-takeoff icon text-info" aria-hidden="true"></i>
+                      <div class="meta"><div>SILICIUM</div><small>Portail administratif principal</small></div>
+                    </a>
+                    <a class="list-group-item list-group-item-action" href="http://portail-silicium.intradef.gouv.fr/" target="_blank" rel="noopener">
+                      <i class="bi bi-rocket-takeoff icon" aria-hidden="true"></i>
+                      <div class="meta"><div>SILICIUM — DIADEME</div><small>Ticket Diadème</small></div>
+                    </a>
+                    <a class="list-group-item list-group-item-action" href="gest_mat.html">
+                      <i class="bi bi-stack-overflow icon text-warning" aria-hidden="true"></i>
+                      <div class="meta"><div>Gestionnaire Matériel</div><small>Gestion du parc matériel</small></div>
+                    </a>
+                    <a class="list-group-item list-group-item-action" href="http://portail-cnso.intradef.gouv.fr/Site_organisme/PAGE_ACCUEIL.php" target="_blank" rel="noopener">
+                      <i class="bi bi-magnet-fill icon text-success" aria-hidden="true"></i>
+                      <div class="meta"><div>Extraction SILICIUM</div></div>
+                    </a>
+                  </div>
+                </div>
+              </div>
+              <!-- /tab-content -->
+
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======= Footer ======= -->
+  <footer id="footer" class="footer">
+    <div class="copyright">
+      &copy; <span id="year"></span> <strong><span>NiceAdmin</span></strong>. Tous droits réservés
+    </div>
+    <div class="credits">
+      Design par <a href="https://bootstrapmade.com/" target="_blank" rel="noopener">BootstrapMade</a>
+    </div>
+  </footer>
+
+  <a href="#" class="back-to-top d-flex align-items-center justify-content-center" aria-label="Retour en haut">
+    <i class="bi bi-arrow-up-short"></i>
+  </a>
+
+  <!-- Vendor JS Files -->
+  <script src="./assets/vendor/apexcharts/apexcharts.min.js"></script>
+  <script src="./assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="./assets/vendor/chart.js/chart.umd.js"></script>
+  <script src="./assets/vendor/echarts/echarts.min.js"></script>
+  <script src="./assets/vendor/quill/quill.min.js"></script>
+  <script src="./assets/vendor/simple-datatables/simple-datatables.js"></script>
+  <script src="./assets/vendor/tinymce/tinymce.min.js"></script>
+  <script src="./assets/vendor/php-email-form/validate.js"></script>
+
+  <!-- Template Main JS File -->
+  <script src="./assets/js/main.js"></script>
+  <script>
+    // Mise à jour automatique de l’année dans le pied de page
+    (function () {
+      const y = new Date().getFullYear();
+      const el = document.getElementById('year');
+      if (el) el.textContent = y;
+    })();
+  </script>
+</body>
+</html>

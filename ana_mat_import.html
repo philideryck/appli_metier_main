@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>Analyse import matériels — Thème NiceAdmin</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- ========= NiceAdmin / Bootstrap theme (copied from index.html) ========= -->
+  <!-- Google Fonts -->
+  <link href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,600,600i,700,700i|Nunito:300,300i,400,400i,600,600i,700,700i|Poppins:300,300i,400,400i,500,500i,600,600i,700,700i" rel="stylesheet">
+
+  <!-- Vendor CSS Files (from NiceAdmin) -->
+  <link href="./assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="./assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="./assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="./assets/vendor/quill/quill.snow.css" rel="stylesheet">
+  <link href="./assets/vendor/quill/quill.bubble.css" rel="stylesheet">
+  <link href="./assets/vendor/remixicon/remixicon.css" rel="stylesheet">
+  <link href="./assets/vendor/simple-datatables/style.css" rel="stylesheet">
+
+  <!-- Template Main CSS File -->
+  <link href="assets/css/style.css" rel="stylesheet">
+  <link href="assets/css/style2.css" rel="stylesheet">
+  <link href="assets/css/style3.css" rel="stylesheet">
+  <link href="assets/css/style4.css" rel="stylesheet">
+  <link href="assets/css/style5.css" rel="stylesheet">
+
+  <!-- Our minor tweaks to better fit React/Chart.js inside cards -->
+  <style>
+    body { overflow-y: auto !important; height: auto !important; }
+    html { overflow-y: auto !important; scroll-behavior: smooth; }
+    .main { min-height: 100vh; padding-bottom: 2rem; }
+    .sticky-th thead th { position: sticky; top: 0; background: var(--bs-light); z-index: 2; }
+    .table-wrap { max-height: 60vh; overflow: auto; }
+    .small-muted { font-size: .9rem; color: #6c757d; }
+    .chip { display:inline-block; padding:.2rem .5rem; border-radius: 999px; background:#eef2ff; font-size:.75rem; }
+    .drag-handle { cursor: grab; opacity: .8; }
+    .row-clickable tbody tr { cursor: pointer; }
+    .flash-anim { animation: flash 1s ease; }
+    @keyframes flash { 0%{ box-shadow:0 0 0 0 rgba(255,193,7,.7);} 100%{ box-shadow:0 0 0 0 rgba(255,193,7,0);} }
+  </style>
+
+  <!-- ========= App dependencies (same as your original ana_mat_import) ========= -->
+  <!-- React & ReactDOM -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- SheetJS & PapaParse -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- ======= Header (from NiceAdmin) ======= -->
+  <header id="header" class="header fixed-top d-flex align-items-center">
+    <div class="d-flex align-items-center justify-content-between">
+      <a href="./index.html" class="logo d-flex align-items-center">
+        <img src="./assets/img/logo.png" alt="">
+        <span class="d-none d-lg-block">NiceAdmin</span>
+      </a>
+      <i class="bi bi-list toggle-sidebar-btn"></i>
+    </div>
+
+    <nav class="header-nav ms-auto">
+      <ul class="d-flex align-items-center">
+        <li class="nav-item d-block d-lg-none">
+          <a class="nav-link nav-icon search-bar-toggle " href="#"><i class="bi bi-search"></i></a>
+        </li>
+        <!-- Keep the rest of your header icons/profile if needed -->
+      </ul>
+    </nav>
+  </header>
+  <!-- End Header -->
+
+  <!-- ======= Sidebar (inserted from index.html) ======= -->
+  <aside id="sidebar" class="sidebar">
+    <ul class="sidebar-nav" id="sidebar-nav">
+      <li class="nav-item"><a class="nav-link" href="index.html"><i class="bi bi-grid"></i><span>Accueil</span></a></li>
+
+      <li class="nav-heading">Gestion des documents</li>
+      <li class="nav-item"><a class="nav-link collapsed" href="gest_doc.html"><i class="bi bi-file-earmark-text"></i><span>Gestionnaire Documents</span></a></li>
+      <li class="nav-item"><a class="nav-link collapsed" href="document_manager.html"><i class="bi bi-folder2-open"></i><span>Document Manager</span></a></li>
+
+      <li class="nav-heading">Gestion du matériel</li>
+      <li class="nav-item"><a class="nav-link collapsed" href="gest_mat.html"><i class="bi bi-tools"></i><span>Gestionnaire Matériel</span></a></li>
+      <li class="nav-item"><a class="nav-link collapsed" href="fiabilisation9.html"><i class="bi bi-gear-fill"></i><span>Fiabilisation</span></a></li>
+      <li class="nav-item"><a class="nav-link active" href="ana_mat_import.html"><i class="bi bi-box-seam-fill"></i><span>Analyse import matériels</span></a></li>
+
+      <li class="nav-heading">Informations & Activités</li>
+      <li class="nav-item"><a class="nav-link collapsed" href="information_manager.html"><i class="bi bi-info-circle"></i><span>Information Manager</span></a></li>
+      <li class="nav-item"><a class="nav-link collapsed" href="timeline_action.html"><i class="bi bi-clock-history"></i><span>Timeline Action</span></a></li>
+      <li class="nav-item"><a class="nav-link collapsed" href="liste_domaine.html"><i class="bi bi-list-task"></i><span>Liste domaine</span></a></li>
+      <li class="nav-item"><a class="nav-link collapsed" href="tao.html"><i class="bi bi-bus-front-fill"></i><span>TAO</span></a></li>
+      <li class="nav-item"><a class="nav-link collapsed" href="mel.html"><i class="bi bi-envelope-at"></i><span>mèl</span></a></li>
+    </ul>
+  </aside>
+  <!-- End Sidebar -->
+
+  <!-- ======= Main ======= -->
+  <main id="main" class="main">
+
+    <div class="pagetitle">
+      <h1>Analyse import matériels</h1>
+      <nav>
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="index.html">Home</a></li>
+          <li class="breadcrumb-item active">Analyse import matériels</li>
+        </ol>
+      </nav>
+    </div>
+
+    <section class="section">
+      <div class="row">
+        <div class="col-12">
+          <div class="card">
+            <div class="card-body">
+              <h5 class="card-title mb-2">🧮 Comptage par Magasin & Préfixe NNO (4)</h5>
+              <p class="small-muted mb-3">
+                Réorganisation par <strong>glisser-déposer</strong> (colonnes) • Tri-état d'affichage • Mémo auto •
+                <span class="chip">Clic Comptage → détail spécifique</span> •
+                <span class="chip" style="background:#e0f2fe;">Clic Pivot → tous articles magasin</span> •
+                <span class="chip" style="background:#dcfce7;">Clic Graphique → tous articles magasin</span> • Exports.
+              </p>
+
+              <!-- React root -->
+              <div id="root"></div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+  <!-- End Main -->
+
+  <!-- ======= Footer ======= -->
+  <footer id="footer" class="footer">
+    <div class="copyright">&copy; Copyright <strong><span>NiceAdmin</span></strong>. All Rights Reserved</div>
+    <div class="credits">Design by BootstrapMade</div>
+  </footer>
+
+  <a href="#" class="back-to-top d-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-short"></i></a>
+
+  <!-- ======= React App (re-skinned with Bootstrap classes) ======= -->
+  <script type="text/babel">
+  const {useState, useMemo, useEffect, useRef} = React;
+
+  /* ================== I/O UTF-8 ================== */
+  function readAsArrayBuffer(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsArrayBuffer(file);});}
+  async function readAsTextUTF8(file){ const buf=await readAsArrayBuffer(file); return new TextDecoder('utf-8',{fatal:false}).decode(buf); }
+  function parseCSV(text){ return Papa.parse(text,{header:true,dynamicTyping:true,skipEmptyLines:'greedy'}).data; }
+  function parseJSON(text){
+    try { const obj=JSON.parse(text); return Array.isArray(obj)?obj:[obj]; } catch {}
+    const rows=[]; for(const line of text.split(/\r?\n/)){ const l=line.trim(); if(!l) continue; try{rows.push(JSON.parse(l));}catch{} }
+    if(rows.length) return rows; throw new Error("JSON invalide.");
+  }
+  async function parseWorkbook(file){
+    const buf=await readAsArrayBuffer(file), wb=XLSX.read(buf,{type:'array'});
+    return wb.SheetNames.map(n=>({fileName:file.name,sheetName:n,rows:XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:null})}));
+  }
+  async function loadFile(file){
+    const ext=(file.name.split('.').pop()||'').toLowerCase();
+    if(['csv','tsv','txt'].includes(ext)){ const t=await readAsTextUTF8(file); return [{fileName:file.name,sheetName:'Sheet1',rows:parseCSV(t)}]; }
+    if(['json','ndjson'].includes(ext)){ const t=await readAsTextUTF8(file); return [{fileName:file.name,sheetName:'Sheet1',rows:parseJSON(t)}]; }
+    if(['xlsx','xls','ods'].includes(ext)) return parseWorkbook(file);
+    const t=await readAsTextUTF8(file); return [{fileName:file.name,sheetName:'Sheet1',rows:parseCSV(t)}];
+  }
+
+  /* ================== Utils ================== */
+  function normalizeColumns(rows){
+    if(!rows.length) return rows;
+    const map={}; for(const c of Object.keys(rows[0])) map[c]=String(c??'colonne_sans_nom').trim().replace(/\s+/g,' ');
+    return rows.map(r=>{ const out={}; for(const [k,v] of Object.entries(r)) out[map[k]]=v; return out; });
+  }
+  function coerceNumeric(rows){
+    if(!rows.length) return rows;
+    const cols=Object.keys(rows[0]);
+    return rows.map(r=>{
+      const n={...r};
+      for(const c of cols){ const v=n[c]; if(typeof v==='string'){ const sv=v.replace(/\s+/g,'').replace(',','.'); if(/^[\-+]?\d+(\.\d+)?$/.test(sv)) n[c]=Number(sv); } }
+      return n;
+    });
+  }
+  function unique(a){ return Array.from(new Set(a)); }
+  function downloadBlob(data, filename, mime){ const blob=new Blob([data],{type:mime}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=filename; a.click(); setTimeout(()=>URL.revokeObjectURL(url),3000); }
+  function exportRows(rows, kind='csv', filename='export'){
+    if(!rows?.length){ alert('Aucune donnée à exporter'); return; }
+    if(kind==='csv'){ const ws=XLSX.utils.json_to_sheet(rows); const csv=XLSX.utils.sheet_to_csv(ws); downloadBlob(csv, filename+'.csv','text/csv;charset=utf-8'); return; }
+    if(kind==='xlsx'){ const wb=XLSX.utils.book_new(); const ws=XLSX.utils.json_to_sheet(rows); XLSX.utils.book_append_sheet(wb, ws, 'export'); const out=XLSX.write(wb,{type:'array',bookType:'xlsx'}); downloadBlob(out, filename+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); return; }
+    if(kind==='json'){ downloadBlob(JSON.stringify(rows,null,2), filename+'.json','application/json;charset=utf-8'); }
+  }
+  function djb2hash(s){ let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h)+s.charCodeAt(i); return (h>>>0).toString(36); }
+
+  /* ================== UI: Bootstrap components ================== */
+  function Badge({children, variant='secondary'}){ return <span className={`badge text-bg-${variant}`}>{children}</span>; }
+
+  function DataTable({rows, pageSize=25, compact=false, onRowClick=null, rowClassName=null, visibleCols=null, columnOrder=null}){
+    const [page,setPage]=useState(0);
+    useEffect(()=>setPage(0),[
+      rows,
+      visibleCols===null? 'auto' : (visibleCols? Array.from(visibleCols).join('|') : 'none'),
+      columnOrder? columnOrder.join('|') : 'no-order'
+    ]);
+    if(!rows?.length) return <div className="text-muted">Aucune donnée</div>;
+
+    const allCols=Object.keys(rows[0]);
+
+    // Tri-état de visibilité
+    let cols;
+    if (visibleCols === null || visibleCols === undefined) cols = allCols;
+    else if (visibleCols.size === 0) cols = [];
+    else cols = allCols.filter(c => visibleCols.has(c));
+
+    if (!cols.length) return <div className="text-muted">Aucune colonne sélectionnée</div>;
+
+    // Réorganisation
+    if (Array.isArray(columnOrder) && columnOrder.length){
+      const inOrder = columnOrder.filter(c => cols.includes(c));
+      const rest = cols.filter(c => !inOrder.includes(c));
+      cols = [...inOrder, ...rest];
+    }
+
+    const totalPages=Math.max(1,Math.ceil(rows.length/pageSize));
+    const start=page*pageSize, end=start+pageSize, slice=rows.slice(start,end);
+
+    return (
+      <div className="w-100">
+        <div className={`table-wrap border rounded-3 ${compact? 'small':''}`}>
+          <table className="table table-hover table-striped sticky-th row-clickable align-middle mb-0">
+            <thead>
+              <tr>{cols.map(c=> <th key={c} className="text-capitalize">{c}</th>)}</tr>
+            </thead>
+            <tbody>
+              {slice.map((r,i)=>{
+                const cls=rowClassName?rowClassName(r):'';
+                return (
+                  <tr key={i} className={cls} onClick={()=>onRowClick&&onRowClick(r)}>
+                    {cols.map(c=> <td key={c}>{String(r[c]??'')}</td>)}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <div className="d-flex align-items-center justify-content-between mt-2">
+          <div className="text-muted small">Affiche {start+1}–{Math.min(end, rows.length)} / {rows.length}</div>
+          <div className="d-flex align-items-center gap-2">
+            <button className="btn btn-sm btn-outline-secondary" onClick={()=>setPage(p=>Math.max(0,p-1))} disabled={page===0}>Préc.</button>
+            <Badge variant="light">Page {page+1}/{totalPages}</Badge>
+            <button className="btn btn-sm btn-outline-secondary" onClick={()=>setPage(p=>Math.min(totalPages-1,p+1))} disabled={page>=totalPages-1}>Suiv.</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  function SimpleBar({labels, data, label, onBarClick, selectedMagasin}){
+    const canvasRef=useRef(null), chartRef=useRef(null);
+    useEffect(()=>{
+      if(chartRef.current){ chartRef.current.destroy(); chartRef.current=null; }
+      if(!labels.length) return;
+      const backgroundColors = labels.map(magasin => magasin === selectedMagasin ? 'rgba(25, 135, 84, 0.7)' : 'rgba(13, 110, 253, 0.5)');
+      const borderColors = labels.map(magasin => magasin === selectedMagasin ? 'rgba(25, 135, 84, 1)' : 'rgba(13, 110, 253, 1)');
+      chartRef.current=new Chart(canvasRef.current.getContext('2d'),{
+        type:'bar',
+        data:{ labels, datasets:[{ label, data, backgroundColor: backgroundColors, borderColor: borderColors, borderWidth: labels.map(m=> m===selectedMagasin?3:1)}] },
+        options:{ responsive:true, maintainAspectRatio:false, scales:{ y:{beginAtZero:true} }, plugins:{ tooltip:{ callbacks:{ afterLabel:()=> 'Cliquez pour voir le détail' } } }, onClick: (evt, elements)=>{ if(elements?.length && onBarClick){ const idx=elements[0].index; onBarClick(labels[idx]); } }, onHover:(evt,elements)=>{ evt.native.target.style.cursor = elements.length>0 ? 'pointer' : 'default'; } }
+      });
+      return ()=>{ if(chartRef.current) chartRef.current.destroy(); };
+    },[labels.join('|'), data.join('|'), label, onBarClick, selectedMagasin]);
+    return <div style={{height:'340px'}}><canvas ref={canvasRef}></canvas></div>;
+  }
+
+  function StackedBar({labels, datasets, onBarClick, selectedMagasin}){
+    const canvasRef=useRef(null), chartRef=useRef(null);
+    useEffect(()=>{
+      if(chartRef.current){ chartRef.current.destroy(); chartRef.current=null; }
+      if(!labels.length||!datasets.length) return;
+      const baseColors=[
+        'rgba(13,110,253,.7)', 'rgba(25,135,84,.7)', 'rgba(220,53,69,.7)', 'rgba(255,193,7,.7)',
+        'rgba(111,66,193,.7)', 'rgba(214,51,132,.7)', 'rgba(23,162,184,.7)', 'rgba(32,201,151,.7)'
+      ];
+      const colored = datasets.map((ds,i)=>{
+        const bg = ds.data.map((_,k)=>{ const magasin=labels[k]; const base=baseColors[i%baseColors.length]; return magasin===selectedMagasin ? base.replace('.7','.9') : base; });
+        const border = ds.data.map((_,k)=>{ const magasin=labels[k]; const base=baseColors[i%baseColors.length]; return base.replace('.7','1'); });
+        const bw = ds.data.map((_,k)=> labels[k]===selectedMagasin?3:1 );
+        return { ...ds, backgroundColor:bg, borderColor:border, borderWidth:bw };
+      });
+      chartRef.current=new Chart(canvasRef.current.getContext('2d'),{
+        type:'bar', data:{ labels, datasets: colored }, options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:true}, tooltip:{ callbacks:{ afterLabel:()=> 'Cliquez pour voir le détail' } } }, scales:{x:{stacked:true}, y:{stacked:true, beginAtZero:true}}, onClick:(evt,elements)=>{ if(elements?.length && onBarClick){ const idx=elements[0].index; onBarClick(labels[idx]); } }, onHover:(evt,elements)=>{ evt.native.target.style.cursor = elements.length>0 ? 'pointer' : 'default'; } }
+      });
+      return ()=>{ if(chartRef.current) chartRef.current.destroy(); };
+    },[labels.join('|'), JSON.stringify(datasets), onBarClick, selectedMagasin]);
+    return <div style={{height:'360px'}}><canvas ref={canvasRef}></canvas></div>;
+  }
+
+  /* ================== App ================== */
+  function App(){
+    const [tables,setTables]=useState([]);
+    const [active,setActive]=useState(0);
+    const [normalize,setNormalize]=useState(true);
+    const [autoNumeric,setAutoNumeric]=useState(true);
+    const [compact,setCompact]=useState(false);
+
+    // Colonnes
+    const [storeCol,setStoreCol]=useState('');
+    const [nnoCol,setNnoCol]=useState('');
+    const [digitsOnly,setDigitsOnly]=useState(false);
+    const [upperCase,setUpperCase]=useState(true);
+
+    // Filtres rapides
+    const [globalQuery,setGlobalQuery]=useState('');
+    const [filterStore,setFilterStore]=useState('');
+    const [filterPrefix,setFilterPrefix]=useState('');
+
+    // Graph
+    const [chartMode, setChartMode] = useState('total'); // 'total' | 'stacked'
+    const [topNPrefixes,setTopNPrefixes]=useState(12);
+
+    // Sélection détail
+    const [selection,setSelection]=useState(null);
+    const [flashDetail,setFlashDetail]=useState(false);
+
+    // VISIBILITÉ (tri-état)
+    const [visibleCountCols, setVisibleCountCols] = useState(null);
+    const [visiblePivotCols, setVisiblePivotCols] = useState(null);
+    const [visibleDetailCols, setVisibleDetailCols] = useState(null);
+
+    // ORDRE
+    const [orderCount, setOrderCount]   = useState(['magasin','nno_prefix4','count']);
+    const [orderPivot, setOrderPivot]   = useState([]);
+    const [orderDetail, setOrderDetail] = useState([]);
+
+    const current=tables[active];
+
+    async function onFilesSelected(e){
+      const files=Array.from(e.target.files||[]);
+      if(!files.length) return;
+      const loaded=[];
+      for(const f of files){ try{ loaded.push(...await loadFile(f)); }catch(err){ alert(`Erreur ${f.name}: ${err?.message||err}`); } }
+      setTables(p=>[...p,...loaded]); if(!tables.length&&loaded.length) setActive(0); e.target.value='';
+    }
+
+    const baseRows=useMemo(()=>{
+      if(!current) return [];
+      let r=current.rows;
+      if(normalize) r=normalizeColumns(r);
+      if(autoNumeric) r=coerceNumeric(r);
+      return r;
+    },[current,normalize,autoNumeric]);
+
+    const cols=useMemo(()=> baseRows.length?Object.keys(baseRows[0]):[],[baseRows]);
+
+    useEffect(()=>{
+      if(!cols.length) return;
+      const lower=Object.fromEntries(cols.map(c=>[c.toLowerCase(),c]));
+      const storeGuess=lower['magasin']||lower['store']||lower['entrepot']||lower['entrepôt']||lower['site']||lower['ville']||storeCol;
+      const nnoGuess=lower['nno']||lower['nsn']||lower['référence']||lower['reference']||lower['ref']||nnoCol;
+      if(!storeCol&&storeGuess) setStoreCol(storeGuess);
+      if(!nnoCol&&nnoGuess) setNnoCol(nnoGuess);
+    },[cols.join('|')]);
+
+    function toPrefix4(v){
+      if(v==null) return '';
+      let s=String(v).trim();
+      if(upperCase) s=s.toUpperCase();
+      if(digitsOnly) s=s.replace(/\D/g,'');
+      s=s.replace(/\s+/g,'');
+      return s.slice(0,4)||'';
+    }
+
+    // Comptage (liste magasin x prefix4)
+    const countRows=useMemo(()=>{
+      if(!baseRows.length||!storeCol||!nnoCol) return [];
+      const out=new Map();
+      for(const r of baseRows){
+        const store=String(r?.[storeCol]??'').trim();
+        const prefix=toPrefix4(r?.[nnoCol]);
+        if(!store||!prefix) continue;
+
+        if(globalQuery){
+          const allText=Object.values(r).map(x=>String(x??'').toLowerCase()).join(' ');
+          if(!allText.includes(globalQuery.toLowerCase())) continue;
+        }
+        if(filterStore && !store.toLowerCase().includes(filterStore.toLowerCase())) continue;
+        if(filterPrefix && !prefix.toLowerCase().includes(filterPrefix.toLowerCase())) continue;
+
+        const key=store+'|'+prefix;
+        out.set(key,(out.get(key)||0)+1);
+      }
+      const rows=[];
+      for(const [k,v] of out.entries()){
+        const [store,prefix]=k.split('|');
+        rows.push({magasin:store, nno_prefix4:prefix, count:v});
+      }
+      rows.sort((a,b)=> (a.magasin.localeCompare(b.magasin) || a.nno_prefix4.localeCompare(b.nno_prefix4)));
+      return rows;
+    },[baseRows,storeCol,nnoCol,digitsOnly,upperCase,globalQuery,filterStore,filterPrefix]);
+
+    // Pivot + totaux par magasin
+    const pivot=useMemo(()=>{
+      if(!countRows.length) return {rows:[], prefixes:[], stores:[], totalsByStore:[]};
+      const stores=unique(countRows.map(r=>r.magasin));
+      const prefixes=unique(countRows.map(r=>r.nno_prefix4)).sort();
+      const byKey=new Map(countRows.map(r=>[r.magasin+'|'+r.nno_prefix4, r.count]));
+      const rows=stores.map(s=>{
+        const rec={magasin:s}; let total=0;
+        for(const p of prefixes){ const v=byKey.get(s+'|'+p)||0; rec[p]=v; total+=v; }
+        rec.Total=total; return rec;
+      });
+      rows.sort((a,b)=> (b.Total - a.Total) || a.magasin.localeCompare(b.magasin));
+      const totalsByStore = rows.map(r=>({ magasin:r.magasin, total:r.Total }));
+      return {rows, prefixes, stores, totalsByStore};
+    },[countRows]);
+
+    // Maintenir ordre Pivot quand les colonnes changent
+    useEffect(()=>{
+      const colsPivot = pivot.rows.length ? Object.keys(pivot.rows[0]) : [];
+      setOrderPivot(prev=>{
+        const prevArr = Array.isArray(prev) ? prev : [];
+        const keep = prevArr.filter(c=>colsPivot.includes(c));
+        const add  = colsPivot.filter(c=>!prevArr.includes(c));
+        return [...keep, ...add];
+      });
+    }, [pivot.rows.length ? Object.keys(pivot.rows[0]).join('|') : 'no-pivot']);
+
+    // Données graphique
+    const chartTotal = useMemo(()=>{
+      const labels = pivot.totalsByStore.map(x=>x.magasin);
+      const data   = pivot.totalsByStore.map(x=>x.total);
+      return { labels, data };
+    }, [pivot]);
+
+    const chartStacked = useMemo(()=>{
+      if(!pivot.rows.length) return {labels:[], datasets:[]};
+      const labels=pivot.rows.map(r=>r.magasin);
+      const totals=pivot.prefixes.map(p=>({p, total:pivot.rows.reduce((s,r)=>s+(r[p]||0),0)}));
+      totals.sort((a,b)=>b.total-a.total);
+      const keep=(topNPrefixes>0?totals.slice(0,topNPrefixes):totals).map(x=>x.p);
+      const datasets=keep.map(p=>({label:p, data:pivot.rows.map(r=>r[p]||0)}));
+      return {labels, datasets};
+    },[pivot, topNPrefixes]);
+
+    // Détail
+    const detailRows=useMemo(()=>{
+      if(!selection||!baseRows.length||!storeCol||!nnoCol) return [];
+      return baseRows.filter(r=>{
+        const store=String(r?.[storeCol]??'').trim();
+        const prefix=toPrefix4(r?.[nnoCol]);
+        if (selection.prefix4 === null) { return store === selection.magasin; }
+        return store === selection.magasin && prefix === selection.prefix4;
+      });
+    },[selection, baseRows, storeCol, nnoCol, digitsOnly, upperCase]);
+
+    // Maintenir ordre Détail quand les colonnes changent
+    useEffect(()=>{
+      const colsDetail = detailRows.length ? Object.keys(detailRows[0]) : (cols || []);
+      setOrderDetail(prev=>{
+        const prevArr = Array.isArray(prev) ? prev : [];
+        const keep = prevArr.filter(c=>colsDetail.includes(c));
+        const add  = colsDetail.filter(c=>!prevArr.includes(c));
+        return [...keep, ...add];
+      });
+    }, [detailRows.length ? Object.keys(detailRows[0]).join('|') : cols.join('|')]);
+
+    useEffect(()=>{ if(selection){ setFlashDetail(true); const t=setTimeout(()=>setFlashDetail(false), 800); return ()=>clearTimeout(t);} }, [selection]);
+
+    function handleRowClick(row){
+      setSelection({magasin: row.magasin, prefix4: row.nno_prefix4});
+      setTimeout(()=> document.getElementById('detail-section')?.scrollIntoView({behavior:'smooth', block:'start'}), 100);
+    }
+    function handlePivotRowClick(row){
+      if(row.magasin){ setSelection({magasin: row.magasin, prefix4: null}); setTimeout(()=> document.getElementById('detail-section')?.scrollIntoView({behavior:'smooth', block:'start'}), 100); }
+    }
+    function handleChartClick(magasin){ if(magasin){ setSelection({magasin, prefix4:null}); setTimeout(()=> document.getElementById('detail-section')?.scrollIntoView({behavior:'smooth', block:'start'}), 100);} }
+
+    function exportDetail(kind){ 
+      const filename = selection?.prefix4 ? `detail_${selection?.magasin||''}_${selection?.prefix4||''}` : `detail_${selection?.magasin||''}_tous_prefixes`;
+      exportRows(detailRows, kind, filename); 
+    }
+    function exportCount(kind){ exportRows(countRows, kind, 'comptage_magasin_prefix4'); }
+    function exportPivot(kind){ exportRows(pivot.rows, kind, 'pivot_magasin_par_prefix4'); }
+
+    /* ======== PERSISTENCE (localStorage) ======== */
+    function useColPersistence(panel, columns, stateSet, order){
+      const key = useMemo(()=> `colprefs_bs_${panel}_${djb2hash(columns.join('|'))}`, [panel, columns.join('|')]);
+      useEffect(()=>{
+        const raw = localStorage.getItem(key);
+        if(!raw) return; try{
+          const p = JSON.parse(raw);
+          // visibilité
+          if(p.visibleMode==='auto') {
+            if(panel==='count') setVisibleCountCols(null);
+            if(panel==='pivot') setVisiblePivotCols(null);
+            if(panel==='detail') setVisibleDetailCols(null);
+          } else if(p.visibleMode==='none') {
+            const s=new Set();
+            if(panel==='count') setVisibleCountCols(s);
+            if(panel==='pivot') setVisiblePivotCols(s);
+            if(panel==='detail') setVisibleDetailCols(s);
+          } else if(Array.isArray(p.visibleList)){
+            const s=new Set(p.visibleList.filter(c=>columns.includes(c)));
+            if(panel==='count') setVisibleCountCols(s);
+            if(panel==='pivot') setVisiblePivotCols(s);
+            if(panel==='detail') setVisibleDetailCols(s);
+          }
+          // ordre
+          if(Array.isArray(p.order)){
+            const keep = p.order.filter(c=>columns.includes(c));
+            const add  = columns.filter(c=>!keep.includes(c));
+            const o = [...keep, ...add];
+            if(panel==='count') setOrderCount(o);
+            if(panel==='pivot') setOrderPivot(o);
+            if(panel==='detail') setOrderDetail(o);
+          }
+        }catch{}
+      }, [key]);
+      useEffect(()=>{
+        const visibleMode = (stateSet===null) ? 'auto' : (stateSet?.size===0? 'none' : 'custom');
+        const visibleList = (stateSet && stateSet.size>0)? Array.from(stateSet) : [];
+        const payload = { order, visibleMode, visibleList };
+        try{ localStorage.setItem(key, JSON.stringify(payload)); }catch{}
+      }, [key, order?order.join('|'):'', stateSet===null?'auto':(stateSet? Array.from(stateSet).join('|') : 'none')]);
+    }
+    useColPersistence('count', ['magasin','nno_prefix4','count'], visibleCountCols, orderCount);
+    useColPersistence('pivot', pivot.rows.length ? Object.keys(pivot.rows[0]) : [], visiblePivotCols, orderPivot);
+    useColPersistence('detail', detailRows.length ? Object.keys(detailRows[0]) : (cols || []), visibleDetailCols, orderDetail);
+
+    function ColumnManager({title, columns, stateSet, setStateSet, order, setOrder, defaultOrder=null}){
+      const [filter,setFilter]=useState('');
+      const [dragCol,setDragCol]=useState(null);
+      const [overCol,setOverCol]=useState(null);
+      const ordered = useMemo(()=>{ const base = Array.isArray(order) ? order : []; const keep = base.filter(c=>columns.includes(c)); const add  = columns.filter(c=>!base.includes(c)); return [...keep, ...add]; }, [order?order.join('|'):'', columns.join('|')]);
+      const list = useMemo(()=>{ const f = filter.trim().toLowerCase(); return !f ? ordered : ordered.filter(c=>c.toLowerCase().includes(f)); }, [ordered, filter]);
+      function toggle(c){ setStateSet(prev=>{ const base = (prev === null) ? new Set(columns) : new Set(prev); if (base.has(c)) base.delete(c); else base.add(c); return base; }); }
+      function selectAll(){ setStateSet(new Set(columns)); }
+      function selectNone(){ setStateSet(new Set()); }
+      function selectAuto(){ setStateSet(null); }
+      function solo(c){ setStateSet(new Set([c])); }
+      function resetOrder(){ if(Array.isArray(defaultOrder) && defaultOrder.length){ setOrder(defaultOrder.filter(c=>columns.includes(c)).concat(columns.filter(c=>!defaultOrder.includes(c)))); } else { setOrder(columns.slice()); } }
+      function sortAZ(){ setOrder(columns.slice().sort((a,b)=>a.localeCompare(b))); }
+      function sortZA(){ setOrder(columns.slice().sort((a,b)=>b.localeCompare(a))); }
+      function onDragStart(e, col){ setDragCol(col); e.dataTransfer.effectAllowed='move'; }
+      function onDragOver(e, col){ e.preventDefault(); setOverCol(col); }
+      function onDrop(e, col){ e.preventDefault(); const from = dragCol, to = col; setOverCol(null); setDragCol(null); if(!from || !to || from===to) return; setOrder(prev=>{ const arr = Array.isArray(prev)? prev.slice() : ordered.slice(); const iFrom = arr.indexOf(from); const iTo   = arr.indexOf(to); if(iFrom<0 || iTo<0) return arr; arr.splice(iFrom,1); arr.splice(iTo,0,from); return arr; }); }
+      function onDragEnd(){ setOverCol(null); setDragCol(null); }
+
+      return (
+        <div className="card mb-3">
+          <div className="card-body">
+            <div className="d-flex align-items-center justify-content-between mb-2">
+              <h6 className="mb-0">{title}</h6>
+              <input className="form-control form-control-sm" style={{maxWidth:'220px'}} placeholder="Rechercher une colonne…" value={filter} onChange={e=>setFilter(e.target.value)} />
+            </div>
+            {columns.length===0 ? <p className="text-muted small mb-0">—</p> : (
+              <>
+                <div className="d-flex flex-wrap gap-2 mb-2">
+                  <button className="btn btn-sm btn-outline-secondary" onClick={selectAll}>Tout</button>
+                  <button className="btn btn-sm btn-outline-secondary" onClick={selectNone}>Rien</button>
+                  <button className="btn btn-sm btn-outline-secondary" onClick={selectAuto}>Auto</button>
+                  <button className="btn btn-sm btn-outline-secondary" onClick={resetOrder}>Réinit.</button>
+                  <button className="btn btn-sm btn-outline-secondary" onClick={sortAZ}>A→Z</button>
+                  <button className="btn btn-sm btn-outline-secondary" onClick={sortZA}>Z→A</button>
+                </div>
+                <div className="border rounded-3 p-2" style={{maxHeight:'16rem', overflow:'auto'}}>
+                  {list.map(c=> (
+                    <div key={c} className={`d-flex align-items-center gap-2 py-1 px-1 rounded ${overCol===c ? 'bg-warning-subtle border border-warning' : 'hover-bg-light'}`}
+                         draggable onDragStart={(e)=>onDragStart(e,c)} onDragOver={(e)=>onDragOver(e,c)} onDrop={(e)=>onDrop(e,c)} onDragEnd={onDragEnd} onDoubleClick={()=>solo(c)}>
+                      <span className="drag-handle">≡</span>
+                      <input className="form-check-input" type="checkbox" checked={ stateSet===null ? true : stateSet.has(c) } onChange={()=>toggle(c)} />
+                      <span className="flex-grow-1 text-truncate" title={c}>{c}</span>
+                    </div>
+                  ))}
+                  {list.length===0 && <div className="text-muted small">Aucun résultat pour « {filter} »</div>}
+                </div>
+                <p className="text-muted small mt-2 mb-0">Visibilité : {stateSet===null ? 'Auto (toutes)' : (stateSet.size===0 ? 'Aucune' : 'Personnalisé')} • Ordre : {ordered.length} colonnes • Astuce : <i>double-clic</i> pour isoler une colonne.</p>
+              </>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="container-fluid px-0">
+        {/* Barre outils */}
+        <div className="row g-3">
+          <div className="col-12 col-lg-3">
+            <div className="card mb-3">
+              <div className="card-body">
+                <h6 className="card-title">Importer</h6>
+                <input type="file" multiple onChange={onFilesSelected} className="form-control form-control-sm" accept=".csv,.tsv,.txt,.xlsx,.xls,.ods,.json,.ndjson" />
+                <div className="text-muted small mt-2">CSV/JSON en <b>UTF-8</b>; XLSX/ODS via SheetJS.</div>
+              </div>
+            </div>
+
+            <div className="card mb-3">
+              <div className="card-body">
+                <h6 className="card-title">Options</h6>
+                <div className="form-check form-switch small"><input className="form-check-input" type="checkbox" checked={normalize} onChange={e=>setNormalize(e.target.checked)} id="optNormalize" /><label className="form-check-label" htmlFor="optNormalize">Normaliser colonnes</label></div>
+                <div className="form-check form-switch small"><input className="form-check-input" type="checkbox" checked={autoNumeric} onChange={e=>setAutoNumeric(e.target.checked)} id="optNum" /><label className="form-check-label" htmlFor="optNum">Conversion numérique auto</label></div>
+                <div className="form-check form-switch small"><input className="form-check-input" type="checkbox" checked={compact} onChange={e=>setCompact(e.target.checked)} id="optCompact" /><label className="form-check-label" htmlFor="optCompact">Mode compact</label></div>
+              </div>
+            </div>
+
+            <div className="card mb-3">
+              <div className="card-body">
+                <h6 className="card-title">Colonnes</h6>
+                <label className="form-label small">Colonne Magasin</label>
+                <select className="form-select form-select-sm" value={storeCol} onChange={e=>setStoreCol(e.target.value)}>
+                  <option value="">—</option>
+                  {cols.map(c=> <option key={c} value={c}>{c}</option>)}
+                </select>
+                <label className="form-label small mt-2">Colonne NNO</label>
+                <select className="form-select form-select-sm" value={nnoCol} onChange={e=>setNnoCol(e.target.value)}>
+                  <option value="">—</option>
+                  {cols.map(c=> <option key={c} value={c}>{c}</option>)}
+                </select>
+                <div className="form-check small mt-2"><input className="form-check-input" type="checkbox" checked={digitsOnly} onChange={e=>setDigitsOnly(e.target.checked)} id="optDigits" /><label className="form-check-label" htmlFor="optDigits">Garder uniquement les chiffres</label></div>
+                <div className="form-check small"><input className="form-check-input" type="checkbox" checked={upperCase} onChange={e=>setUpperCase(e.target.checked)} id="optUpper" /><label className="form-check-label" htmlFor="optUpper">NNO en majuscules avant découpe</label></div>
+              </div>
+            </div>
+
+            <div className="card mb-3">
+              <div className="card-body">
+                <h6 className="card-title">Filtres rapides</h6>
+                <input className="form-control form-control-sm mb-2" placeholder="Recherche globale…" value={globalQuery} onChange={e=>setGlobalQuery(e.target.value)} />
+                <input className="form-control form-control-sm mb-2" placeholder="Filtrer magasin (contient)…" value={filterStore} onChange={e=>setFilterStore(e.target.value)} />
+                <input className="form-control form-control-sm" placeholder="Filtrer préfixe NNO (contient)…" value={filterPrefix} onChange={e=>setFilterPrefix(e.target.value)} />
+              </div>
+            </div>
+
+            <div className="card mb-3">
+              <div className="card-body">
+                <h6 className="card-title">Graphique</h6>
+                <label className="form-label small">Mode</label>
+                <select className="form-select form-select-sm" value={chartMode} onChange={e=>setChartMode(e.target.value)}>
+                  <option value="total">Total par magasin</option>
+                  <option value="stacked">Empilé par préfixe (Top N)</option>
+                </select>
+                {chartMode==='stacked' && (
+                  <>
+                    <label className="form-label small mt-2">Top N préfixes</label>
+                    <input type="number" min="0" className="form-control form-control-sm" value={topNPrefixes} onChange={e=>setTopNPrefixes(Math.max(0, Number(e.target.value)||0))}/>
+                    <div className="text-muted small">0 = tous (peut être chargé visuellement).</div>
+                  </>
+                )}
+              </div>
+            </div>
+
+            <ColumnManager title="Colonnes — Comptage" columns={['magasin','nno_prefix4','count']} stateSet={visibleCountCols} setStateSet={setVisibleCountCols} order={orderCount} setOrder={setOrderCount} defaultOrder={['magasin','nno_prefix4','count']} />
+            <ColumnManager title="Colonnes — Pivot" columns={pivot.rows.length ? Object.keys(pivot.rows[0]) : []} stateSet={visiblePivotCols} setStateSet={setVisiblePivotCols} order={orderPivot} setOrder={setOrderPivot} />
+            <ColumnManager title="Colonnes — Détail" columns={detailRows.length ? Object.keys(detailRows[0]) : (cols || [])} stateSet={visibleDetailCols} setStateSet={setVisibleDetailCols} order={orderDetail} setOrder={setOrderDetail} />
+
+            <div className="card mb-3">
+              <div className="card-body">
+                <h6 className="card-title">Export</h6>
+                <div className="small">Comptage</div>
+                <div className="d-flex gap-2 mb-2">
+                  <button className="btn btn-sm btn-outline-primary" onClick={()=>exportCount('csv')}>CSV</button>
+                  <button className="btn btn-sm btn-outline-primary" onClick={()=>exportCount('xlsx')}>XLSX</button>
+                  <button className="btn btn-sm btn-outline-primary" onClick={()=>exportCount('json')}>JSON</button>
+                </div>
+                <div className="small">Pivot</div>
+                <div className="d-flex gap-2">
+                  <button className="btn btn-sm btn-outline-primary" onClick={()=>exportPivot('csv')}>CSV</button>
+                  <button className="btn btn-sm btn-outline-primary" onClick={()=>exportPivot('xlsx')}>XLSX</button>
+                  <button className="btn btn-sm btn-outline-primary" onClick={()=>exportPivot('json')}>JSON</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Main */}
+          <div className="col-12 col-lg-9">
+            <div className="card mb-3">
+              <div className="card-body">
+                <div className="d-flex align-items-center gap-2 mb-2">
+                  <h6 className="mb-0">Tables importées</h6>
+                  <Badge variant="dark">{tables.length}</Badge>
+                </div>
+                {tables.length===0 ? (
+                  <div className="text-muted small">Aucune table importée.</div>
+                ) : (
+                  <div className="d-flex flex-wrap gap-2 mt-2">
+                    {tables.map((t,idx)=> (
+                      <button key={idx} className={`btn btn-sm ${idx===active? 'btn-dark' : 'btn-outline-secondary'}`} title={`${t.fileName} :: ${t.sheetName}`} onClick={()=>{setActive(idx); setSelection(null);}}>
+                        {idx+1}. {t.fileName} <span className="text-muted">::</span> {t.sheetName}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Comptage */}
+            <div className="card mb-3">
+              <div className="card-body">
+                <div className="d-flex align-items-center justify-content-between mb-2">
+                  <h6 className="mb-0">Comptage par magasin & préfixe NNO (4)</h6>
+                  <div className="text-muted small">{storeCol?`Magasin: ${storeCol}`:'Magasin: —'} • {nnoCol?`NNO: ${nnoCol}`:'NNO: —'}</div>
+                </div>
+                <div className="alert alert-warning py-2 small"><strong>Astuce :</strong> cliquez sur une ligne pour afficher les articles spécifiques (magasin + préfixe exact)</div>
+                <DataTable rows={countRows} pageSize={25} compact={compact} onRowClick={handleRowClick} visibleCols={visibleCountCols} columnOrder={orderCount} rowClassName={(row)=>{ const isSelected = selection && row.magasin===selection.magasin && row.nno_prefix4===selection.prefix4; return isSelected ? 'table-warning' : ''; }} />
+                {countRows.length>0 && (
+                  <div className="text-muted small mt-1">{selection ? `🎯 Sélection active : ${selection.magasin} ${selection.prefix4 ? `- ${selection.prefix4}` : '(tous préfixes)'} (${detailRows.length} articles trouvés)` : 'Cliquez une ligne pour afficher le détail correspondant.'}</div>
+                )}
+              </div>
+            </div>
+
+            {/* Pivot + Graphique */}
+            <div className="card mb-3">
+              <div className="card-body">
+                <h6 className="mb-2">{chartMode==='total' ? 'Graphique — Total de matériels par magasin' : `Graphique empilé — Top ${topNPrefixes>0?topNPrefixes:'tous'} préfixes`}</h6>
+                {pivot.rows.length>0 && (<div className="alert alert-info py-2 small"><strong>Astuce :</strong> cliquez sur une ligne du tableau pour afficher tous les articles de ce magasin</div>)}
+                {pivot.rows.length ? (
+                  <DataTable rows={pivot.rows} pageSize={15} compact={compact} visibleCols={visiblePivotCols} columnOrder={orderPivot} onRowClick={handlePivotRowClick} rowClassName={(row)=>{ const isSelected = selection && row.magasin === selection.magasin && selection.prefix4 === null; return isSelected ? 'table-primary' : ''; }} />
+                ) : (<div className="text-muted">—</div>)}
+                {chartTotal.labels.length>0 && selection && selection.prefix4===null && (
+                  <div className="text-muted small mt-2">🎯 Graphique : magasin actuel surligné → <b>{selection.magasin}</b></div>
+                )}
+                <div className="mt-3">
+                  {chartMode==='total' ? (
+                    chartTotal.labels.length ? (
+                      <>
+                        <div className="alert alert-success py-2 small"><strong>Astuce :</strong> cliquez sur une barre pour afficher tous les articles de ce magasin</div>
+                        <SimpleBar labels={chartTotal.labels} data={chartTotal.data} label="Total matériels" onBarClick={handleChartClick} selectedMagasin={selection?.prefix4 === null ? selection?.magasin : null} />
+                      </>
+                    ) : (<div className="text-muted small">Importez une table et définissez les colonnes.</div>)
+                  ) : (
+                    chartStacked.labels.length ? (
+                      <StackedBar labels={chartStacked.labels} datasets={chartStacked.datasets} onBarClick={handleChartClick} selectedMagasin={selection?.prefix4 === null ? selection?.magasin : null} />
+                    ) : (<div className="text-muted small">Importez une table et définissez les colonnes.</div>)
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Détail */}
+            <div id="detail-section" className={`card mb-3 ${flashDetail?'flash-anim':''}`}>
+              <div className="card-body">
+                <div className="d-flex align-items-center justify-content-between">
+                  <h6 className="mb-2">Détail sélection</h6>
+                  <div className="btn-group btn-group-sm" role="group">
+                    <button className="btn btn-outline-primary" onClick={()=>exportDetail('csv')}>CSV</button>
+                    <button className="btn btn-outline-primary" onClick={()=>exportDetail('xlsx')}>XLSX</button>
+                    <button className="btn btn-outline-primary" onClick={()=>exportDetail('json')}>JSON</button>
+                  </div>
+                </div>
+                {selection ? (
+                  <div className="text-muted small mb-2">Magasin : <b>{selection.magasin}</b> • Préfixe : <b>{selection.prefix4 ?? 'Tous'}</b></div>
+                ) : (
+                  <div className="text-muted small mb-2">Aucune sélection.</div>
+                )}
+                <DataTable rows={detailRows} pageSize={25} compact={compact} visibleCols={visibleDetailCols} columnOrder={orderDetail} />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+  </script>
+
+  <!-- ======= Vendor JS Files (NiceAdmin) ======= -->
+  <script src="./assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="./assets/vendor/simple-datatables/simple-datatables.js"></script>
+  <script src="./assets/js/main.js"></script>
+</body>
+</html>

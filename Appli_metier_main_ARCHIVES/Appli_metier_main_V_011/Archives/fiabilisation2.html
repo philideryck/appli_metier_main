@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Formulaire de Fiabilisation</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.1/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px 0;
+        }
+        
+        .main-container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            overflow: hidden;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #0d6efd, #0056b3);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+        }
+        
+        .content {
+            padding: 2rem;
+        }
+        
+        .form-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .btn {
+            border-radius: 8px;
+            font-weight: 500;
+        }
+        
+        .form-control, .form-select {
+            border-radius: 8px;
+            border: 2px solid #e9ecef;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: #0d6efd;
+            box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+        }
+        
+        .criteria-section {
+            background: white;
+            border-radius: 8px;
+            padding: 1rem;
+            margin: 1rem 0;
+            border: 1px solid #dee2e6;
+        }
+        
+        .result-box {
+            background: #e3f2fd;
+            border-radius: 8px;
+            padding: 1rem;
+            margin: 1rem 0;
+            border-left: 4px solid #0d6efd;
+        }
+        
+        .alert {
+            border-radius: 8px;
+            border: none;
+        }
+        
+        .step-indicator {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 2rem;
+        }
+        
+        .step {
+            background: #e9ecef;
+            color: #6c757d;
+            padding: 8px 16px;
+            margin: 0 5px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        
+        .step.active {
+            background: #0d6efd;
+            color: white;
+        }
+        
+        .step.completed {
+            background: #198754;
+            color: white;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                padding: 1rem;
+            }
+            .form-section {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <!-- Header -->
+        <div class="header">
+            <h1><i class="bi bi-gear-fill me-2"></i>Formulaire de Fiabilisation</h1>
+            <p class="mb-0">Système de traitement des critères de réparation et sérialisation</p>
+        </div>
+
+        <!-- Content -->
+        <div class="content">
+            <!-- Step Indicator -->
+            <div class="step-indicator">
+                <span class="step active" id="step-1">1. Informations</span>
+                <span class="step" id="step-2">2. Critères</span>
+                <span class="step" id="step-3">3. Sérialisation</span>
+                <span class="step" id="step-4">4. Résultat</span>
+            </div>
+
+            <div class="row">
+                <!-- Left Column - Forms -->
+                <div class="col-lg-6">
+                    <!-- Step 1: Basic Information -->
+                    <div class="form-section" id="section-1">
+                        <h5 class="mb-3"><i class="bi bi-info-circle-fill text-primary me-2"></i>Informations de base</h5>
+                        
+                        <div class="mb-3">
+                            <label for="atlc" class="form-label">ATLC *</label>
+                            <input type="text" class="form-control" id="atlc" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="motCle" class="form-label">Mot Clé *</label>
+                            <input type="text" class="form-control" id="motCle" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="emploi" class="form-label">Emploi (programme d'armement)</label>
+                            <input type="text" class="form-control" id="emploi">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Description</label>
+                            <input type="text" class="form-control" id="description">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="logistique" class="form-label">Commentaire logistique</label>
+                            <input type="text" class="form-control" id="logistique">
+                        </div>
+                        
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-outline-secondary" onclick="resetAll()">
+                                <i class="bi bi-arrow-clockwise me-1"></i>Réinitialiser
+                            </button>
+                            <button type="button" class="btn btn-primary" onclick="goToStep(2)">
+                                Suivant <i class="bi bi-arrow-right ms-1"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Criteria -->
+                    <div class="form-section hidden" id="section-2">
+                        <h5 class="mb-3"><i class="bi bi-calculator-fill text-warning me-2"></i>Calcul des critères</h5>
+                        
+                        <div class="criteria-section">
+                            <h6>Type d'objet :</h6>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="typeObjet" id="article" value="article" onchange="showCriteria()">
+                                <label class="form-check-label" for="article">Article</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="typeObjet" id="materiel" value="materiel" onchange="showCriteria()">
+                                <label class="form-check-label" for="materiel">Matériel</label>
+                            </div>
+                        </div>
+
+                        <!-- Article Criteria -->
+                        <div id="criteresArticle" class="criteria-section hidden">
+                            <h6>Critères pour Article :</h6>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="consommable">
+                                <label class="form-check-label" for="consommable">Consommable</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="nonReparableArticle">
+                                <label class="form-check-label" for="nonReparableArticle">Non Réparable</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="nonEchangeableGarantie">
+                                <label class="form-check-label" for="nonEchangeableGarantie">Non Échangeable (Garantie ou MCO)</label>
+                            </div>
+                        </div>
+
+                        <!-- Material Criteria -->
+                        <div id="criteresMateriel" class="criteria-section hidden">
+                            <h6>Critères pour Matériel :</h6>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="reparableLocalement">
+                                <label class="form-check-label" for="reparableLocalement">Réparable Localement</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="echangeableLocalement">
+                                <label class="form-check-label" for="echangeableLocalement">Échangeable Localement</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="reparableCNSO">
+                                <label class="form-check-label" for="reparableCNSO">Réparable au CNSO</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="reformableCNSO">
+                                <label class="form-check-label" for="reformableCNSO">Réformable au CNSO</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="reparableIndustriel">
+                                <label class="form-check-label" for="reparableIndustriel">Réparable par Industriel</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="transiterCNSO">
+                                <label class="form-check-label" for="transiterCNSO">Doit Transiter par le CNSO</label>
+                            </div>
+                        </div>
+
+                        <button class="btn btn-success w-100 mb-3" onclick="calculateCriteria()">
+                            <i class="bi bi-calculator me-1"></i>Calculer les Critères
+                        </button>
+
+                        <div id="resultatCriteres" class="result-box">
+                            <i class="bi bi-info-circle me-1"></i>Sélectionnez le type d'objet et les critères.
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-outline-secondary" onclick="goToStep(1)">
+                                <i class="bi bi-arrow-left me-1"></i>Précédent
+                            </button>
+                            <button type="button" class="btn btn-primary" onclick="goToStep(3)">
+                                Suivant <i class="bi bi-arrow-right ms-1"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Serialization -->
+                    <div class="form-section hidden" id="section-3">
+                        <h5 class="mb-3"><i class="bi bi-tag-fill text-info me-2"></i>Détermination de la sérialisation</h5>
+                        
+                        <div class="criteria-section">
+                            <h6>Critères de sérialisation :</h6>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="critereSerial" value="non">
+                                <label class="form-check-label">Non réparable</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="critereSerial" value="local">
+                                <label class="form-check-label">Réparable en local</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="critereSerial" value="centrale">
+                                <label class="form-check-label">Réparable en centrale</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="critereSerial" value="externe">
+                                <label class="form-check-label">Réparable par prestataire externe</label>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="prixMateriel" class="form-label">Prix du matériel (€)</label>
+                            <input type="number" class="form-control" id="prixMateriel" min="0" step="0.01">
+                        </div>
+
+                        <button class="btn btn-success w-100 mb-3" onclick="calculateSerialization()">
+                            <i class="bi bi-tag me-1"></i>Déterminer la Sérialisation
+                        </button>
+
+                        <div id="resultatSerialization" class="result-box">
+                            <i class="bi bi-info-circle me-1"></i>Sélectionnez les critères et le prix.
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-outline-secondary" onclick="goToStep(2)">
+                                <i class="bi bi-arrow-left me-1"></i>Précédent
+                            </button>
+                            <button type="button" class="btn btn-primary" onclick="goToStep(4)">
+                                Finaliser <i class="bi bi-arrow-right ms-1"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 4: Results -->
+                    <div class="form-section hidden" id="section-4">
+                        <h5 class="mb-3"><i class="bi bi-check2-square-fill text-success me-2"></i>Résultats finaux</h5>
+                        
+                        <div class="alert alert-success">
+                            <h6><i class="bi bi-check-circle me-1"></i>Traitement terminé avec succès</h6>
+                            <p class="mb-0">Les textes de fiabilisation ont été générés automatiquement.</p>
+                        </div>
+
+                        <button type="button" class="btn btn-outline-secondary" onclick="goToStep(3)">
+                            <i class="bi bi-arrow-left me-1"></i>Précédent
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Column - Results -->
+                <div class="col-lg-6">
+                    <!-- Generated Text -->
+                    <div class="form-section">
+                        <h5 class="mb-3"><i class="bi bi-file-text-fill text-success me-2"></i>Texte de fiabilisation</h5>
+                        
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">
+                                Procédure simplifiée 
+                                <span id="countPS" class="badge bg-secondary">0</span> caractères
+                            </label>
+                            <textarea id="textAreaPS" class="form-control" rows="4" readonly></textarea>
+                            <button type="button" class="btn btn-outline-primary btn-sm mt-2" onclick="copyText('textAreaPS')">
+                                <i class="bi bi-clipboard me-1"></i>Copier
+                            </button>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">
+                                Procédure complète 
+                                <span id="countPC" class="badge bg-secondary">0</span> caractères
+                            </label>
+                            <textarea id="textAreaPC" class="form-control" rows="6" readonly></textarea>
+                            <button type="button" class="btn btn-outline-primary btn-sm mt-2" onclick="copyText('textAreaPC')">
+                                <i class="bi bi-clipboard me-1"></i>Copier
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Procedure Checklist -->
+                    <div class="form-section">
+                        <h5 class="mb-3"><i class="bi bi-list-check text-primary me-2"></i>Procédure à suivre</h5>
+                        
+                        <div class="criteria-section">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="check1">
+                                <label class="form-check-label" for="check1">
+                                    <strong>Étape 1 :</strong> Aller dans SILICIUM
+                                </label>
+                            </div>
+                            <small class="text-muted">Cliquer sur "NNO sans critères de réparabilité"</small>
+                        </div>
+
+                        <div class="criteria-section">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="check2">
+                                <label class="form-check-label" for="check2">
+                                    <strong>Étape 2 :</strong> Rechercher le prix
+                                </label>
+                            </div>
+                            <small class="text-muted">Ouvrir l'onglet "RA CE"</small>
+                        </div>
+
+                        <div class="criteria-section">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="check3">
+                                <label class="form-check-label" for="check3">
+                                    <strong>Étape 3 :</strong> Déterminer la sérialisation
+                                </label>
+                            </div>
+                            <small class="text-muted">Voir conditions selon type d'objet</small>
+                        </div>
+
+                        <div class="criteria-section">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="check4">
+                                <label class="form-check-label" for="check4">
+                                    <strong>Étape 4 :</strong> Renseigner l'ATLC
+                                </label>
+                            </div>
+                            <small class="text-muted">Remplacer "ATLC1" par "ATLC2" si nécessaire</small>
+                        </div>
+
+                        <!-- Important Alerts -->
+                        <div class="alert alert-warning mt-3">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                            <strong>Important :</strong> Matériel Sérialisé si > 400 € OU décision des "admin-ref"
+                        </div>
+
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle-fill me-1"></i>
+                            Il existe la procédure <strong>"simplifiée"</strong> et la procédure <strong>"complète"</strong>
+                        </div>
+
+                        <div class="alert alert-danger">
+                            <i class="bi bi-exclamation-octagon-fill me-1"></i>
+                            Garder les informations logistiques déjà présentes et indiquer <strong>---</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentStep = 1;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            setupListeners();
+            generateText();
+        });
+
+        function setupListeners() {
+            // Input listeners for real-time text generation
+            const inputs = ['atlc', 'motCle', 'emploi', 'description', 'logistique'];
+            inputs.forEach(id => {
+                document.getElementById(id).addEventListener('input', generateText);
+            });
+        }
+
+        function goToStep(step) {
+            // Hide all sections
+            for (let i = 1; i <= 4; i++) {
+                document.getElementById(`section-${i}`).classList.add('hidden');
+                document.getElementById(`step-${i}`).classList.remove('active', 'completed');
+            }
+
+            // Show target section
+            document.getElementById(`section-${step}`).classList.remove('hidden');
+            document.getElementById(`step-${step}`).classList.add('active');
+
+            // Mark previous steps as completed
+            for (let i = 1; i < step; i++) {
+                document.getElementById(`step-${i}`).classList.add('completed');
+            }
+
+            currentStep = step;
+            generateText();
+        }
+
+        function showCriteria() {
+            const typeObjet = document.querySelector('input[name="typeObjet"]:checked');
+            const articleDiv = document.getElementById('criteresArticle');
+            const materielDiv = document.getElementById('criteresMateriel');
+            
+            articleDiv.classList.add('hidden');
+            materielDiv.classList.add('hidden');
+            
+            if (typeObjet) {
+                if (typeObjet.value === 'article') {
+                    articleDiv.classList.remove('hidden');
+                } else {
+                    materielDiv.classList.remove('hidden');
+                }
+            }
+        }
+
+        function calculateCriteria() {
+            const typeObjet = document.querySelector('input[name="typeObjet"]:checked');
+            const resultDiv = document.getElementById('resultatCriteres');
+            
+            if (!typeObjet) {
+                resultDiv.innerHTML = '<i class="bi bi-exclamation-triangle text-warning me-1"></i>Veuillez sélectionner un type d\'objet.';
+                return;
+            }
+
+            let criteres = [];
+            let serializable = false;
+
+            if (typeObjet.value === 'article') {
+                if (document.getElementById('consommable').checked) criteres.push('Consommable');
+                if (document.getElementById('nonReparableArticle').checked) criteres.push('Non Réparable');
+                if (document.getElementById('nonEchangeableGarantie').checked) criteres.push('Non Échangeable');
+                serializable = criteres.length === 0;
+            } else {
+                if (document.getElementById('reparableLocalement').checked) criteres.push('Réparable Localement');
+                if (document.getElementById('echangeableLocalement').checked) criteres.push('Échangeable Localement');
+                if (document.getElementById('reparableCNSO').checked) criteres.push('Réparable au CNSO');
+                if (document.getElementById('reformableCNSO').checked) criteres.push('Réformable au CNSO');
+                if (document.getElementById('reparableIndustriel').checked) criteres.push('Réparable par Industriel');
+                if (document.getElementById('transiterCNSO').checked) criteres.push('Transiter par CNSO');
+                serializable = criteres.length > 0;
+            }
+
+            const result = `
+                <h6><i class="bi bi-check-circle-fill text-success me-1"></i>Analyse des critères :</h6>
+                <p><strong>Type :</strong> ${typeObjet.value}</p>
+                <p><strong>Critères :</strong> ${criteres.length > 0 ? criteres.join(', ') : 'Aucun'}</p>
+                <p><strong>Recommandation :</strong> ${serializable ? 
+                    '<span class="text-success">✓ Sérialisation recommandée</span>' : 
+                    '<span class="text-warning">⚠ Sérialisation non recommandée</span>'}</p>
+            `;
+            
+            resultDiv.innerHTML = result;
+        }
+
+        function calculateSerialization() {
+            const critere = document.querySelector('input[name="critereSerial"]:checked');
+            const prix = parseFloat(document.getElementById('prixMateriel').value) || 0;
+            const resultDiv = document.getElementById('resultatSerialization');
+            
+            if (!critere) {
+                resultDiv.innerHTML = '<i class="bi bi-exclamation-triangle text-warning me-1"></i>Veuillez sélectionner un critère.';
+                return;
+            }
+
+            let serializable = false;
+            let raison = '';
+
+            if (prix > 400) {
+                serializable = true;
+                raison = `Prix supérieur à 400€ (${prix}€)`;
+            } else if (critere.value !== 'non') {
+                serializable = true;
+                raison = 'Matériel réparable';
+            } else {
+                raison = 'Matériel non réparable et prix < 400€';
+            }
+
+            const result = `
+                <h6><i class="bi bi-tag-fill text-info me-1"></i>Résultat de la sérialisation :</h6>
+                <p><strong>Prix :</strong> ${prix}€</p>
+                <p><strong>Critère :</strong> ${critere.nextElementSibling.textContent}</p>
+                <p><strong>Décision :</strong> ${serializable ? 
+                    '<span class="text-success">✓ SÉRIALISATION REQUISE</span>' : 
+                    '<span class="text-danger">✗ PAS DE SÉRIALISATION</span>'}</p>
+                <p><strong>Raison :</strong> ${raison}</p>
+            `;
+            
+            resultDiv.innerHTML = result;
+        }
+
+        function generateText() {
+            const atlc = document.getElementById('atlc').value;
+            const motCle = document.getElementById('motCle').value;
+            const emploi = document.getElementById('emploi').value;
+            const description = document.getElementById('description').value;
+            const logistique = document.getElementById('logistique').value;
+
+            // Simplified procedure
+            let textPS = '';
+            if (atlc && motCle) {
+                textPS = `®${motCle}`;
+                if (emploi) textPS += ` / ${emploi}`;
+                if (description) textPS += ` : ${description}`;
+                if (logistique) textPS += `\n--- ${logistique} ---`;
+            }
+
+            // Complete procedure
+            let textPC = textPS;
+            if (textPS) {
+                textPC += `\n\n${atlc || 'ATLC2'} : ${emploi || motCle} : ${description || 'Description technique'}`;
+                if (logistique) textPC += `\n--- INFORMATIONS LOGISTIQUES ---\n${logistique}`;
+            }
+
+            // Update text areas
+            updateTextArea('textAreaPS', textPS);
+            updateTextArea('textAreaPC', textPC);
+        }
+
+        function updateTextArea(id, text) {
+            const textarea = document.getElementById(id);
+            textarea.value = text;
+            
+            const length = text.length;
+            const countId = id === 'textAreaPS' ? 'countPS' : 'countPC';
+            document.getElementById(countId).textContent = length;
+        }
+
+        function copyText(textareaId) {
+            const textarea = document.getElementById(textareaId);
+            textarea.select();
+            document.execCommand('copy');
+            
+            // Show feedback
+            const button = event.target.closest('button');
+            const originalText = button.innerHTML;
+            button.innerHTML = '<i class="bi bi-check me-1"></i>Copié !';
+            button.classList.add('btn-success');
+            button.classList.remove('btn-outline-primary');
+            
+            setTimeout(() => {
+                button.innerHTML = originalText;
+                button.classList.remove('btn-success');
+                button.classList.add('btn-outline-primary');
+            }, 2000);
+        }
+
+        function resetAll() {
+            // Reset all forms
+            document.querySelectorAll('input').forEach(input => {
+                if (input.type === 'checkbox' || input.type === 'radio') {
+                    input.checked = false;
+                } else {
+                    input.value = '';
+                }
+            });
+            
+            // Hide criteria sections
+            document.getElementById('criteresArticle').classList.add('hidden');
+            document.getElementById('criteresMateriel').classList.add('hidden');
+            
+            // Reset results
+            document.getElementById('resultatCriteres').innerHTML = '<i class="bi bi-info-circle me-1"></i>Sélectionnez le type d\'objet et les critères.';
+            document.getElementById('resultatSerialization').innerHTML = '<i class="bi bi-info-circle me-1"></i>Sélectionnez les critères et le prix.';
+            
+            // Reset text areas
+            generateText();
+            
+            // Go back to step 1
+            goToStep(1);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestionnaire de Matériel — Plein écran ergonomique</title>
+
+  <!-- Minimal deps -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <style>
+    :root {
+      --left-width: 320px;
+      --header-h: 56px;
+      --card-bg: #ffffff;
+      --muted: #6b7280;
+      --primary: #6366f1;
+      --b: #e5e7eb;
+    }
+    html, body { height: 100%; width: 100%; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, "Open Sans", Arial, sans-serif;
+      background: #f6f8fb;
+      color: #111827;
+      overflow: hidden; /* toute la page = app ; scrolls internes */
+    }
+    /* GRID APP FULL PAGE */
+    .shell {
+      height: 100vh;
+      display: grid;
+      grid-template-columns: var(--left-width) 1fr;
+      grid-template-rows: var(--header-h) 1fr;
+      grid-template-areas:
+        "head head"
+        "left main";
+    }
+    .app-head {
+      grid-area: head;
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 12px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: #fff;
+    }
+    .app-head .title { font-weight: 800; }
+    .app-head .sep { opacity: .6; }
+    .head-actions { margin-left: auto; display: flex; gap: 8px; }
+    .btn-soft { background: #ffffff; color: #111827; border: none; border-radius: 10px; padding: 6px 10px; }
+    .btn-soft:hover { filter: brightness(0.96); }
+    .btn-ghost { background: transparent; border: 1px solid #ffffff77; color: #fff; border-radius: 10px; padding: 6px 10px; }
+    .btn-ghost:hover { background: #ffffff22; }
+
+    .left {
+      grid-area: left;
+      border-right: 1px solid var(--b);
+      background: #fff;
+      overflow: auto;
+      display: flex; flex-direction: column; gap: 10px;
+      padding: 10px;
+    }
+    .left .card {
+      background: var(--card-bg);
+      border: 1px solid var(--b);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .left .card h6 { margin: 0 0 6px; font-weight: 800; }
+    .muted { color: var(--muted); }
+
+    .main {
+      grid-area: main;
+      display: flex; flex-direction: column; gap: 10px;
+      overflow: hidden;
+      padding: 10px;
+    }
+
+    /* TOASTS */
+    #toasts { position: fixed; right: 14px; top: calc(var(--header-h) + 10px); z-index: 2000; display: grid; gap: 8px; width: min(420px, 90vw); }
+    .toastx { border-radius: 10px; padding: 8px 12px; border-left: 6px solid; background: #ffffff; box-shadow: 0 10px 30px rgba(0,0,0,.08); }
+    .toastx.ok { border-left-color: #10b981; }
+    .toastx.err { border-left-color: #ef4444; }
+    .toastx.info { border-left-color: #3b82f6; }
+
+    /* STATS */
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+    .stat {
+      background: #fff; border: 1px solid var(--b); border-radius: 12px; padding: 10px;
+      display: grid; gap: 2px; text-align: center;
+    }
+    .stat .n { font-weight: 800; font-size: 18px; }
+    .stat .l { font-size: 12px; color: var(--muted); }
+
+    /* TABLE */
+    .table-panel {
+      background: #fff; border: 1px solid var(--b); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px;
+      min-height: 0; /* allow scroll child */
+      flex: 1 1 auto;
+    }
+    .table-toolbar { display: flex; align-items: center; gap: 8px; }
+    .fill { flex: 1 1 auto; }
+    .table-wrap {
+      border: 1px solid var(--b);
+      border-radius: 10px;
+      background: #fff;
+      min-height: 0;
+      flex: 1 1 auto;
+      overflow-x: auto;
+      overflow-y: auto;
+    }
+    table { width: max-content; min-width: 100%; border-collapse: collapse; }
+    thead th {
+      position: sticky; top: 0; z-index: 1;
+      background: #f3f4f6; border-bottom: 2px solid var(--b); padding: 8px; font-size: 13px; font-weight: 800;
+    }
+    tbody td {
+      border-bottom: 1px solid #f3f4f6; padding: var(--row-pad, 8px) 10px; font-size: 13px;
+      white-space: nowrap; text-overflow: ellipsis; overflow: hidden; max-width: 360px;
+    }
+
+    /* CHIPS */
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      border: 2px solid var(--b); background: #fff; padding: 6px 10px; border-radius: 999px;
+      cursor: pointer; font-size: 12px;
+    }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* CHARTS */
+    .charts {
+      background: #fff; border: 1px solid var(--b); border-radius: 12px; padding: 10px;
+    }
+    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 10px; }
+    .chart-box { border: 1px solid var(--b); border-radius: 12px; padding: 10px; height: 360px; background: #fff; }
+
+    /* MODAL */
+    .backdrop { position: fixed; inset: 0; background: rgba(17,24,39,.55); display: none; align-items: center; justify-content: center; z-index: 1600; }
+    .modal-card { background: #fff; width: 100vw; height: 100vh; border-radius: 0; display: flex; flex-direction: column; }
+    .modal-head { display:flex; justify-content: space-between; align-items:center; padding: 8px 12px; background: linear-gradient(135deg,#6366f1,#8b5cf6); color:#fff; }
+    .modal-body { flex: 1; overflow: auto; padding: 12px; }
+    .tabs { display:flex; gap: 6px; border-bottom: 2px solid var(--b); background:#fff; padding: 0 10px; }
+    .tab { border:none; background:transparent; padding: 10px 12px; font-weight:800; color:#6b7280; border-bottom:3px solid transparent; }
+    .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+    /* LEFT COLLAPSE */
+    .collapse-btn { border: 1px solid #ffffff77; color:#fff; background:transparent; border-radius:10px; padding: 4px 8px; }
+    .shell.collapsed { grid-template-columns: 0 1fr; }
+    .shell.collapsed .left { display: none; }
+
+    /* SCROLLBAR STABILITY */
+    .table-wrap, .modal-body { scrollbar-gutter: stable both-edges; }
+
+    @media (max-width: 960px) {
+      :root { --left-width: 260px; }
+    }
+    @media (max-width: 720px) {
+      .shell { grid-template-columns: 0 1fr; }
+      .left { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="shell">
+    <!-- HEADER -->
+    <div class="app-head">
+      <button id="btn-collapse" class="collapse-btn"><i class="bi bi-layout-sidebar-inset-reverse"></i></button>
+      <div class="title">📦 Gestionnaire de Matériel</div>
+      <div class="sep">—</div>
+      <div class="small">Plein écran & ergonomique</div>
+
+      <div class="head-actions">
+        <button id="btn-density" class="btn-ghost" title="Densité des lignes"><i class="bi bi-distribute-vertical"></i> Densité</button>
+        <button id="btn-fit" class="btn-ghost" title="Ajuster / Scroll horizontal"><i class="bi bi-arrows-expand"></i> Ajuster</button>
+        <button id="btn-open-modal" class="btn-ghost" title="Ouvrir un exemple de Dashboard" disabled><i class="bi bi-bar-chart"></i> Dashboard</button>
+        <div class="position-relative">
+          <input type="file" id="file-input" class="position-absolute top-0 start-0 w-100 h-100 opacity-0" accept=".csv,.txt,.json,.xls,.xlsx">
+          <button id="btn-file" class="btn-soft"><i class="bi bi-upload me-1"></i>Importer</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEFT PANE -->
+    <aside class="left">
+      <div class="card">
+        <h6>Fichier</h6>
+        <div class="small muted mb-2">Formats : CSV, TXT, JSON, XLS, XLSX</div>
+        <div id="file-name" class="small text-break"></div>
+        <div class="d-flex gap-2 mt-2">
+          <button id="exp-csv" class="btn btn-outline-secondary btn-sm" disabled>Exporter CSV</button>
+          <button id="exp-xlsx" class="btn btn-outline-secondary btn-sm" disabled>Exporter XLSX</button>
+          <button id="exp-json" class="btn btn-outline-secondary btn-sm" disabled>Exporter JSON</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h6>Colonnes du tableau <span id="count-table" class="text-primary">(0)</span></h6>
+        <div class="chips" id="badges-table"></div>
+      </div>
+
+      <div class="card">
+        <h6>Colonnes Graphiques <span id="count-charts" class="text-primary">(0)</span></h6>
+        <div class="chips" id="badges-charts"></div>
+        <div class="small muted mt-1">Sélectionne 1–5 colonnes numériques.</div>
+      </div>
+
+      <div class="card">
+        <h6>Filtres <span class="small muted">(applicables aux colonnes affichées)</span></h6>
+        <div id="filters"></div>
+        <button id="btn-clear" class="btn btn-outline-secondary btn-sm mt-2" disabled>Effacer tous les filtres</button>
+      </div>
+    </aside>
+
+    <!-- MAIN PANE -->
+    <main class="main">
+      <div class="stats" id="stats"></div>
+
+      <section class="table-panel">
+        <div class="table-toolbar">
+          <div class="small muted">Tableau</div>
+          <div class="fill"></div>
+          <div class="small" id="row-info"></div>
+        </div>
+        <div id="table-wrap" class="table-wrap">
+          <table>
+            <thead><tr id="thead"></tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="charts">
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <div class="fw-bold">📊 Graphiques (agrégés sur les lignes filtrées)</div>
+          <div class="small muted">Somme par colonne</div>
+        </div>
+        <div class="charts-grid">
+          <div class="chart-box"><canvas id="gbar"></canvas></div>
+          <div class="chart-box"><canvas id="gpie"></canvas></div>
+          <div class="chart-box"><canvas id="ghbar"></canvas></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- DASHBOARD MODAL -->
+  <div id="backdrop" class="backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="d-flex align-items-center gap-2">
+          <button id="m-prev" class="btn btn-light btn-sm"><i class="bi bi-chevron-left"></i></button>
+          <div id="m-index" class="fw-bold"></div>
+          <button id="m-next" class="btn btn-light btn-sm"><i class="bi bi-chevron-right"></i></button>
+        </div>
+        <div class="fw-bold">📊 Tableau de bord — ligne</div>
+        <button id="m-close" class="btn btn-light btn-sm"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="tabs">
+        <button class="tab active" data-tab="details">📝 Détails</button>
+        <button class="tab" data-tab="charts">📊 Graphiques</button>
+      </div>
+      <div id="m-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toasts"></div>
+
+<script>
+// ===== STATE =====
+const S = {
+  data: [], filtered: [], cols: [],
+  selectedCols: [], chartCols: [], filters: {},
+  rowIndex: null, charts: {},
+  fit: false, // false => scroll horizontal (max-content); true => ajuster largeur (100%)
+  density: 0    // 0 normal, 1 compact, 2 très compact
+};
+
+// ===== UTILS =====
+const $ = (q) => document.querySelector(q);
+const $$ = (q) => Array.from(document.querySelectorAll(q));
+const fmt = (x) => (x ?? '').toString();
+const debounce = (fn, d=250) => { let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a), d); }; };
+
+function toast(type, html, ms=3500) {
+  const box = $("#toasts");
+  const d = document.createElement("div");
+  d.className = `toastx ${type}`;
+  d.innerHTML = html;
+  box.appendChild(d);
+  setTimeout(() => d.remove(), ms);
+}
+
+// Encoding / parsing helpers
+function stripBOM(text) { return (text && text.charCodeAt(0) === 0xFEFF) ? text.slice(1) : text; }
+function decodeArrayBuffer(buf) {
+  const tryDec = (lab) => { try { return new TextDecoder(lab).decode(buf); } catch { return null; } };
+  let txt = tryDec('utf-8') || tryDec('windows-1252') || tryDec('iso-8859-1') || new TextDecoder().decode(buf);
+  return stripBOM(txt);
+}
+function dedupeHeaders(headers) {
+  const seen = {}; 
+  return headers.map(h => { const base = fmt(h).trim() || 'Colonne'; if (!seen[base]) { seen[base] = 1; return base; } return base + '_' + (++seen[base]); });
+}
+function detectDelimiter(sample) {
+  const lines = sample.split(/\\r?\\n/).slice(0, 10);
+  const cand = [',',';','\\t','|']; const score = {',':0,';':0,'\\t':0,'|':0};
+  const count = (l, d) => { let c=0, q=false; for (let i=0;i<l.length;i++){const ch=l[i]; if(ch==='\"'){ if(q && l[i+1]==='\"'){i++;continue;} q=!q;} else if(!q && ch===d){c++;}} return c; };
+  lines.forEach(l => cand.forEach(d => score[d]+=count(l,d)));
+  return cand.sort((a,b)=>score[b]-score[a])[0] || ',';
+}
+function parseCSV(text) {
+  const d = detectDelimiter(text);
+  const rows = []; let row = [], field = '', q=false;
+  const pushF=()=>{row.push(field); field='';}, pushR=()=>{rows.push(row); row=[];};
+  for (let i=0;i<text.length;i++) {
+    const ch=text[i];
+    if (ch === '\"') { if (q && text[i+1] === '\"') { field+='\"'; i++; } else q=!q; continue; }
+    if (!q && ch === d) { pushF(); continue; }
+    if (!q && (ch === '\\n' || ch === '\\r')) { if (ch === '\\r' && text[i+1] === '\\n') i++; pushF(); pushR(); continue; }
+    field += ch;
+  }
+  if (field.length || row.length) { pushF(); pushR(); }
+  if (!rows.length) return { headers: [], rows: [] };
+  const headers = dedupeHeaders(rows[0]);
+  const out = rows.slice(1).map(r => { const o={}; headers.forEach((h,i)=>o[h]=fmt(r[i])); return o; });
+  return { headers, rows: out };
+}
+function parseJSON(text) {
+  try {
+    const p = JSON.parse(stripBOM(text));
+    const arr = Array.isArray(p) ? p : Array.isArray(p?.data) ? p.data : Array.isArray(p?.rows) ? p.rows : [];
+    if (!arr.length) return { headers: [], rows: [] };
+    const headers = dedupeHeaders(Object.keys(arr[0]||{}));
+    const rows = arr.map(r => { const o={}; headers.forEach(h=>o[h]=fmt(r[h])); return o; });
+    return { headers, rows };
+  } catch { return { headers: [], rows: [] }; }
+}
+function parseExcel(file, cb) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(ws, { defval: "" });
+      if (!json.length) return cb({ headers: [], rows: [] });
+      const headers = dedupeHeaders(Object.keys(json[0]||{}));
+      const rows = json.map(r => { const o={}; headers.forEach(h=>o[h]=fmt(r[h])); return o; });
+      cb({ headers, rows });
+    } catch(err) { console.error(err); cb({ headers: [], rows: [] }); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+function safeParseNumber(v) {
+  if (v === null || v === undefined) return NaN;
+  if (typeof v === 'number') return isNaN(v) ? NaN : v;
+  const s = fmt(v).replace(/\\s/g,'').replace(/[^0-9.,-]/g,'').replace(',', '.');
+  const n = parseFloat(s);
+  return isNaN(n) ? NaN : n;
+}
+function pickNumericColumns(rows, columns) {
+  const sample = rows.slice(0, 200);
+  const num = [];
+  columns.forEach(c => {
+    let ok=0, nz=0;
+    for (let i=0;i<sample.length;i++) { const n = safeParseNumber(sample[i]?.[c]); if (!isNaN(n)) { ok++; if (n!==0) nz++; } if (ok>=3 && nz>=1) break; }
+    if (ok>=3 && nz>=1) num.push(c);
+  });
+  if (!num.length) {
+    const fb = ['qte','qté','quantite','quantité','stock','total','montant','valeur','feb','dt','dispo','available','quantity','qty','count'];
+    columns.forEach(c => { const low = (c||'').toLowerCase(); if (fb.some(k=>low.includes(k))) num.push(c); });
+  }
+  return num.slice(0,5);
+}
+
+// ===== RENDER =====
+function renderStats() {
+  const s = $("#stats"); s.innerHTML = "";
+  if (!S.cols.length) return;
+  const it = [
+    {n:S.data.length, l:'Lignes totales'},
+    {n:S.filtered.length, l:'Lignes filtrées'},
+    {n:S.cols.length, l:'Colonnes totales'},
+    {n:S.selectedCols.length, l:'Colonnes affichées'}
+  ];
+  it.forEach(x => {
+    const d = document.createElement('div'); d.className="stat";
+    d.innerHTML = `<div class="n">${x.n}</div><div class="l">${x.l}</div>`;
+    s.appendChild(d);
+  });
+}
+
+function renderBadges(node, all, selected, onToggle) {
+  node.innerHTML = "";
+  all.forEach(c => {
+    const b = document.createElement('button');
+    b.className = "chip" + (selected.includes(c) ? " active" : "");
+    b.title = c; b.textContent = c.length>22 ? c.slice(0,19)+'…' : c;
+    b.addEventListener('click', () => onToggle(c));
+    node.appendChild(b);
+  });
+}
+
+function renderFilters() {
+  const wrap = $("#filters"); wrap.innerHTML = "";
+  if (!S.selectedCols.length) { $("#btn-clear").disabled = true; return; }
+  S.selectedCols.forEach(c => {
+    const div = document.createElement('div'); div.className = "input-group input-group-sm mb-1";
+    const span = document.createElement('span'); span.className = "input-group-text"; span.textContent = c.length>18?c.slice(0,18)+'…':c;
+    const inp = document.createElement('input'); inp.className = "form-control"; inp.placeholder = "Filtrer…"; inp.value = S.filters[c] || "";
+    inp.addEventListener('input', debounce((e)=>{ S.filters[c] = e.target.value; applyFilters(); }, 200));
+    div.append(span, inp); wrap.appendChild(div);
+  });
+  $("#btn-clear").disabled = Object.values(S.filters).filter(v => v && v.trim()!=="").length === 0;
+}
+function applyFilters() {
+  let rows = [...S.data];
+  Object.entries(S.filters).forEach(([c, v]) => {
+    if (!v) return;
+    const needle = v.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');
+    rows = rows.filter(r => (fmt(r[c]).toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'')).includes(needle));
+  });
+  S.filtered = rows;
+  renderTable(); renderStats(); renderGlobalCharts();
+}
+
+function renderTable() {
+  $("#row-info").textContent = `${S.filtered.length} ligne(s) • ${S.selectedCols.length} colonne(s)`;
+  const thead = $("#thead"), tbody = $("#tbody");
+  thead.innerHTML = ""; tbody.innerHTML = "";
+  if (!S.selectedCols.length) return;
+
+  S.selectedCols.forEach(c => { const th = document.createElement('th'); th.textContent=c; thead.appendChild(th); });
+  const thA = document.createElement('th'); thA.textContent = "Actions"; thA.style.minWidth="140px"; thead.appendChild(thA);
+
+  if (!S.filtered.length) {
+    const tr = document.createElement('tr'); const td = document.createElement('td');
+    td.colSpan = S.selectedCols.length+1; td.className="text-center text-secondary py-4"; td.textContent="Aucune ligne"; tr.appendChild(td); tbody.appendChild(tr); return;
+  }
+
+  S.filtered.forEach((row, idx) => {
+    const tr = document.createElement('tr');
+    S.selectedCols.forEach(c => { const td = document.createElement('td'); td.textContent = fmt(row[c]); td.title = fmt(row[c]); tr.appendChild(td); });
+    const tdA = document.createElement('td');
+    tdA.innerHTML = `<div class="d-flex gap-2"><button class="btn btn-primary btn-sm" data-dash="${idx}">📊</button><button class="btn btn-outline-danger btn-sm" data-del="${idx}"><i class="bi bi-trash"></i></button></div>`;
+    tr.appendChild(tdA); tbody.appendChild(tr);
+  });
+
+  $$('[data-dash]').forEach(b => b.addEventListener('click', (e) => openModal(parseInt(e.currentTarget.getAttribute('data-dash'),10))));
+  $$('[data-del]').forEach(b => b.addEventListener('click', (e) => {
+    const i = parseInt(e.currentTarget.getAttribute('data-del'),10);
+    const tgt = S.filtered[i];
+    S.data = S.data.filter(r => r !== tgt);
+    applyFilters();
+    toast('ok', 'Ligne supprimée', 1600);
+  }));
+}
+
+// Charts
+function destroyChart(id){ const c = S.charts[id]; if (c) { try{c.destroy();}catch{}; delete S.charts[id]; } }
+function createWhenVisible(canvas, cfgBuilder) {
+  const id = canvas.id; destroyChart(id);
+  let tries = 0;
+  const step = () => {
+    tries++;
+    if (canvas.offsetWidth > 20 && canvas.offsetHeight > 20 && window.Chart) {
+      const ctx = canvas.getContext('2d');
+      S.charts[id] = new Chart(ctx, cfgBuilder());
+    } else if (tries < 30) { requestAnimationFrame(step); }
+  };
+  requestAnimationFrame(step);
+}
+function sumsByCols(rows, cols) {
+  const sums = cols.map(_=>0);
+  rows.forEach(r => cols.forEach((c,i)=>{ const n=safeParseNumber(r[c]); if(!isNaN(n)) sums[i]+=n; }));
+  return sums;
+}
+function renderGlobalCharts() {
+  const cols = S.chartCols;
+  const rows = S.filtered;
+  if (!cols.length || !rows.length) { ['gbar','gpie','ghbar'].forEach(destroyChart); return; }
+  const labels = [...cols]; const sums = sumsByCols(rows, cols);
+  createWhenVisible($("#gbar"), ()=>({ type:'bar', data:{ labels, datasets:[{ label:'Somme', data:sums, borderWidth:2 }]}, options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, title:{display:true, text:'Somme par colonne'} }, scales:{ y:{ beginAtZero:true } } } }));
+  createWhenVisible($("#gpie"), ()=>({ type:'pie', data:{ labels, datasets:[{ data:sums, borderWidth:2 }]}, options:{ responsive:true, maintainAspectRatio:false, plugins:{ title:{display:true, text:'Répartition (sommes)'} } } }));
+  createWhenVisible($("#ghbar"), ()=>({ type:'bar', data:{ labels, datasets:[{ label:'Somme', data:sums, borderWidth:2 }]}, options:{ responsive:true, maintainAspectRatio:false, indexAxis:'y', plugins:{ legend:{display:false}, title:{display:true, text:'Somme (horizontal)'} }, scales:{ x:{ beginAtZero:true } } } }));
+}
+
+// Modal
+function openModal(i){ S.rowIndex = i; $("#backdrop").style.display = 'flex'; setModalTab('details'); renderModal(); }
+function closeModal(){ $("#backdrop").style.display = 'none'; ['rbar','rpie','rhbar'].forEach(destroyChart); }
+function setModalTab(name){ $$('.tab').forEach(t=>t.classList.remove('active')); $(`.tab[data-tab="${name}"]`).classList.add('active'); }
+function navRow(dir){ const len=S.filtered.length; if (len===0) return; S.rowIndex = dir==='next' ? (S.rowIndex+1)%len : (S.rowIndex-1+len)%len; renderModal(); }
+function renderModal(){
+  const area=$("#m-body"); area.innerHTML=''; const i=S.rowIndex; if (i==null) return; const row=S.filtered[i];
+  $("#m-index").textContent = `Ligne ${i+1} / ${S.filtered.length}`;
+  const active = $$('.tab').find(t=>t.classList.contains('active'))?.dataset.tab || 'details';
+  if (active==='details') {
+    const grid=document.createElement('div'); grid.className="row g-2";
+    S.selectedCols.slice(0, 24).forEach(c=>{
+      const col=document.createElement('div'); col.className="col-12 col-md-6 col-lg-4";
+      col.innerHTML=`<div class="card p-2"><div class="text-primary fw-bold small">${c}</div><div>${fmt(row[c]) || '(vide)'}</div></div>`;
+      grid.appendChild(col);
+    });
+    area.appendChild(grid);
+  } else {
+    const grid = document.createElement('div'); grid.className = "charts-grid";
+    grid.innerHTML = `<div class="chart-box"><canvas id="rbar"></canvas></div><div class="chart-box"><canvas id="rpie"></canvas></div><div class="chart-box"><canvas id="rhbar"></canvas></div>`;
+    area.appendChild(grid);
+    const labels = [...S.chartCols];
+    const vals = labels.map(c=>{ const n=safeParseNumber(row[c]); return isNaN(n)?0:n; });
+    createWhenVisible($("#rbar"), ()=>({ type:'bar', data:{ labels, datasets:[{ label:'Valeur', data:vals, borderWidth:2 }]}, options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, title:{display:true, text:'Valeurs (ligne)'} }, scales:{ y:{ beginAtZero:true } } } }));
+    createWhenVisible($("#rpie"), ()=>({ type:'pie', data:{ labels, datasets:[{ data:vals, borderWidth:2 }]}, options:{ responsive:true, maintainAspectRatio:false, plugins:{ title:{display:true, text:'Répartition (ligne)'} } } }));
+    createWhenVisible($("#rhbar"), ()=>({ type:'bar', data:{ labels, datasets:[{ label:'Valeur', data:vals, borderWidth:2 }]}, options:{ responsive:true, maintainAspectRatio:false, indexAxis:'y', plugins:{ legend:{display:false}, title:{display:true, text:'Valeurs (ligne)'} }, scales:{ x:{ beginAtZero:true } } } }));
+  }
+}
+
+// ===== FLOW =====
+function processImported(headers, rows) {
+  S.cols = headers;
+  S.data = rows;
+  S.filtered = rows;
+  S.selectedCols = headers.slice(0, Math.min(8, headers.length));
+  S.chartCols = pickNumericColumns(rows, headers);
+
+  $("#btn-open-modal").disabled = S.filtered.length === 0;
+
+  renderBadges($("#badges-table"), S.cols, S.selectedCols, (c)=>{
+    const i=S.selectedCols.indexOf(c); if (i>=0) S.selectedCols.splice(i,1); else S.selectedCols.push(c);
+    $("#count-table").textContent = `(${S.selectedCols.length})`; renderFilters(); renderTable(); renderStats();
+  });
+  renderBadges($("#badges-charts"), S.cols, S.chartCols, (c)=>{
+    const i=S.chartCols.indexOf(c); if (i>=0) S.chartCols.splice(i,1); else S.chartCols.push(c);
+    $("#count-charts").textContent = `(${S.chartCols.length})`; renderGlobalCharts();
+  });
+  $("#count-table").textContent = `(${S.selectedCols.length})`;
+  $("#count-charts").textContent = `(${S.chartCols.length})`;
+
+  renderFilters(); renderTable(); renderStats(); renderGlobalCharts();
+
+  $("#exp-csv").disabled = !rows.length;
+  $("#exp-xlsx").disabled = !rows.length;
+  $("#exp-json").disabled = !rows.length;
+
+  toast('ok', `Fichier chargé : <b>${rows.length}</b> lignes, <b>${headers.length}</b> colonnes.`);
+  if (S.chartCols.length) toast('ok', `Graphiques prêts → ${S.chartCols.join(', ')}`);
+  else toast('info', 'Aucune colonne numérique claire : choisis 1–5 colonnes dans “Colonnes Graphiques”.');
+}
+
+async function handleFile(file) {
+  if (!file) return;
+  $("#file-name").textContent = `Fichier : ${file.name}`;
+  const nm = file.name.toLowerCase();
+  if (nm.endsWith('.csv') || nm.endsWith('.txt')) {
+    const buf = await file.arrayBuffer();
+    const txt = decodeArrayBuffer(buf);
+    const parsed = parseCSV(txt);
+    return processImported(parsed.headers, parsed.rows);
+  } else if (nm.endsWith('.json')) {
+    const buf = await file.arrayBuffer();
+    const txt = decodeArrayBuffer(buf);
+    const parsed = parseJSON(txt);
+    return processImported(parsed.headers, parsed.rows);
+  } else if (nm.endsWith('.xls') || nm.endsWith('.xlsx')) {
+    return parseExcel(file, ({headers, rows}) => processImported(headers, rows));
+  } else {
+    toast('err','Format non supporté.');
+  }
+}
+
+// ===== EXPORT =====
+function exportCSV() {
+  const rows = S.filtered; if (!rows.length) return;
+  const lines = [];
+  lines.push(S.selectedCols.map(h=>`"${fmt(h).replace(/"/g,'""')}"`).join(','));
+  rows.forEach(r => lines.push(S.selectedCols.map(c => {
+    const v=fmt(r[c]); return /[",\n]/.test(v) ? `"${v.replace(/"/g,'""')}"` : v;
+  }).join(',')));
+  const blob = new Blob([lines.join('\n')], { type:'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `export_${new Date().toISOString().slice(0,10)}.csv`; a.click(); URL.revokeObjectURL(a.href);
+}
+function exportXLSX() {
+  const rows = S.filtered; if (!rows.length) return;
+  const out = rows.map(r=>{ const o={}; S.selectedCols.forEach(c=>o[c]=fmt(r[c])); return o; });
+  const ws = XLSX.utils.json_to_sheet(out); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Export'); XLSX.writeFile(wb, `export_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
+function exportJSON() {
+  const rows = S.filtered; if (!rows.length) return;
+  const out = rows.map(r=>{ const o={}; S.selectedCols.forEach(c=>o[c]=fmt(r[c])); return o; });
+  const blob = new Blob([JSON.stringify(out, null, 2)], { type:'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `export_${new Date().toISOString().slice(0,10)}.json`; a.click(); URL.revokeObjectURL(a.href);
+}
+
+// ===== UI WIRING =====
+function init() {
+  $("#btn-collapse").addEventListener('click', ()=> $("#app").classList.toggle('collapsed'));
+  $("#btn-file").addEventListener('click', ()=> $("#file-input").click());
+  $("#file-input").addEventListener('change', (e)=> handleFile(e.target.files?.[0]));
+  $("#exp-csv").addEventListener('click', exportCSV);
+  $("#exp-xlsx").addEventListener('click', exportXLSX);
+  $("#exp-json").addEventListener('click', exportJSON);
+  $("#btn-clear").addEventListener('click', ()=>{ S.filters={}; renderFilters(); applyFilters(); });
+
+  // Density toggle
+  $("#btn-density").addEventListener('click', ()=>{
+    S.density = (S.density + 1) % 3;
+    document.documentElement.style.setProperty('--row-pad', S.density===0 ? '8px' : S.density===1 ? '6px' : '3px');
+  });
+
+  // Fit / Scroll toggle
+  $("#btn-fit").addEventListener('click', ()=>{
+    S.fit = !S.fit;
+    const table = document.querySelector('table');
+    table.style.width = S.fit ? '100%' : 'max-content';
+    toast('info', S.fit ? 'Mode Ajuster activé (pas de scroll horizontal).' : 'Mode Scroll horizontal activé.');
+  });
+
+  // Modal wiring
+  $("#btn-open-modal").addEventListener('click', ()=> { if (S.filtered.length) openModal(0); });
+  $("#m-close").addEventListener('click', closeModal);
+  $("#backdrop").addEventListener('click', (e)=>{ if (e.target.id === 'backdrop') closeModal(); });
+  $("#m-prev").addEventListener('click', ()=> navRow('prev'));
+  $("#m-next").addEventListener('click', ()=> navRow('next'));
+  $$('.tab').forEach(t => t.addEventListener('click', ()=>{ setModalTab(t.dataset.tab); renderModal(); }));
+
+  // Keyboard shortcuts
+  window.addEventListener('keydown', (e)=>{
+    if (e.key === 'Escape') closeModal();
+    if (e.key === 'f' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $("#filters").querySelector('input')?.focus(); }
+  });
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

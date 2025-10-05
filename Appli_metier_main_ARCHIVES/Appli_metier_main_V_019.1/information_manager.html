@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>Analyse import matériels – Thème NiceAdmin</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- ========= NiceAdmin / Bootstrap theme ========= -->
+  <!-- Google Fonts -->
+  <link href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,600,600i,700,700i|Nunito:300,300i,400,400i,600,600i,700,700i|Poppins:300,300i,400,400i,500,500i,600,600i,700,700i" rel="stylesheet">
+
+  <!-- Vendor CSS Files -->
+  <link href="./assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="./assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="./assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="./assets/vendor/quill/quill.snow.css" rel="stylesheet">
+  <link href="./assets/vendor/quill/quill.bubble.css" rel="stylesheet">
+  <link href="./assets/vendor/remixicon/remixicon.css" rel="stylesheet">
+  <link href="./assets/vendor/simple-datatables/style.css" rel="stylesheet">
+
+  <!-- Template Main CSS File -->
+  <link href="assets/css/style.css" rel="stylesheet">
+  <link href="assets/css/style2.css" rel="stylesheet">
+  <link href="assets/css/style3.css" rel="stylesheet">
+  <link href="assets/css/style4.css" rel="stylesheet">
+  <link href="assets/css/style5.css" rel="stylesheet">
+
+  <!-- Custom styles -->
+  <style>
+    body { overflow-y: auto !important; height: auto !important; }
+    html { overflow-y: auto !important; scroll-behavior: smooth; }
+    .main { min-height: 100vh; padding-bottom: 2rem; }
+    .sticky-th thead th { position: sticky; top: 0; background: var(--bs-light); z-index: 2; }
+    .table-wrap { max-height: 60vh; overflow: auto; }
+    .small-muted { font-size: .9rem; color: #6c757d; }
+    .chip { display:inline-block; padding:.2rem .5rem; border-radius: 999px; background:#eef2ff; font-size:.75rem; }
+    .drag-handle { cursor: grab; opacity: .8; }
+    .row-clickable tbody tr { cursor: pointer; }
+    .flash-anim { animation: flash 1s ease; }
+    @keyframes flash { 0%{ box-shadow:0 0 0 0 rgba(255,193,7,.7);} 100%{ box-shadow:0 0 0 0 rgba(255,193,7,0);} }
+    .hover-bg-light:hover { background-color: #f8f9fa !important; }
+    .bg-warning-subtle { background-color: rgba(255, 193, 7, 0.1) !important; }
+    .border-warning { border-color: #ffc107 !important; }
+    .table-warning { background-color: rgba(255, 193, 7, 0.1) !important; }
+    .table-primary { background-color: rgba(13, 110, 253, 0.1) !important; }
+  </style>
+
+  <!-- Dependencies -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- ======= Header ======= -->
+  <header id="header" class="header fixed-top d-flex align-items-center">
+    <div class="d-flex align-items-center justify-content-between">
+      <a href="./index.html" class="logo d-flex align-items-center">
+        <img src="./assets/img/logo.png" alt="">
+        <span class="d-none d-lg-block">NiceAdmin</span>
+      </a>
+      <i class="bi bi-list toggle-sidebar-btn"></i>
+    </div>
+
+    <nav class="header-nav ms-auto">
+      <ul class="d-flex align-items-center">
+        <li class="nav-item d-block d-lg-none">
+          <a class="nav-link nav-icon search-bar-toggle " href="#"><i class="bi bi-search"></i></a>
+        </li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- ======= Sidebar ======= -->
+  <aside id="sidebar" class="sidebar">
+    <ul class="sidebar-nav" id="sidebar-nav">
+      <li class="nav-item"><a class="nav-link" href="index.html"><i class="bi bi-grid"></i><span>Accueil</span></a></li>
+
+      <li class="nav-heading">Gestion des documents</li>
+      <li class="nav-item"><a class="nav-link collapsed" href="gest_doc.html"><i class="bi bi-file-earmark-text"></i><span>Gestionnaire Documents</span></a></li>
+      <li class="nav-item"><a class="nav-link collapsed" href="document_manager.html"><i class="bi bi-folder2-open"></i><span>Document Manager</span></a></li>
+
+      <li class="nav-heading">Gestion du matériel</li>
+      <li class="nav-item"><a class="nav-link collapsed" href="gest_mat.html"><i class="bi bi-tools"></i><span>Gestionnaire Matériel</span></a></li>
+      <li class="nav-item"><a class="nav-link collapsed" href="fiabilisation9.html"><i class="bi bi-gear-fill"></i><span>Fiabilisation</span></a></li>
+      <li class="nav-item"><a class="nav-link active" href="ana_mat_import.html"><i class="bi bi-box-seam-fill"></i><span>Analyse import matériels</span></a></li>
+
+      <li class="nav-heading">Informations & Activités</li>
+      <li class="nav-item"><a class="nav-link collapsed" href="information_manager.html"><i class="bi bi-info-circle"></i><span>Information Manager</span></a></li>
+      <li class="nav-item"><a class="nav-link collapsed" href="timeline_action.html"><i class="bi bi-clock-history"></i><span>Timeline Action</span></a></li>
+      <li class="nav-item"><a class="nav-link collapsed" href="liste_domaine.html"><i class="bi bi-list-task"></i><span>Liste domaine</span></a></li>
+      <li class="nav-item"><a class="nav-link collapsed" href="tao.html"><i class="bi bi-bus-front-fill"></i><span>TAO</span></a></li>
+      <li class="nav-item"><a class="nav-link collapsed" href="mel.html"><i class="bi bi-envelope-at"></i><span>mèl</span></a></li>
+    </ul>
+  </aside>
+
+  <!-- ======= Main ======= -->
+  <main id="main" class="main">
+    <div class="pagetitle">
+      <h1>Analyse import matériels</h1>
+      <nav>
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="index.html">Home</a></li>
+          <li class="breadcrumb-item active">Analyse import matériels</li>
+        </ol>
+      </nav>
+    </div>
+
+    <section class="section">
+      <div class="row">
+        <div class="col-12">
+          <div class="card">
+            <div class="card-body">
+              <h5 class="card-title mb-2">🧮 Comptage par Magasin & Préfixe NNO (4)</h5>
+              <p class="small-muted mb-3">
+                Réorganisation par <strong>glisser-déposer</strong> (colonnes) • Tri-état d'affichage • Mémo auto •
+                <span class="chip">Clic Comptage → détail spécifique</span> •
+                <span class="chip" style="background:#e0f2fe;">Clic Pivot → tous articles magasin</span> •
+                <span class="chip" style="background:#dcfce7;">Clic Graphique → tous articles magasin</span> • Exports.
+              </p>
+
+              <!-- Application root -->
+              <div id="app"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======= Footer ======= -->
+  <footer id="footer" class="footer">
+    <div class="copyright">&copy; Copyright <strong><span>NiceAdmin</span></strong>. All Rights Reserved</div>
+    <div class="credits">Design by BootstrapMade</div>
+  </footer>
+
+  <a href="#" class="back-to-top d-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-short"></i></a>
+
+  <script>
+    // ================== État global de l'application ==================
+    let appState = {
+      tables: [],
+      active: 0,
+      normalize: true,
+      autoNumeric: true,
+      compact: false,
+      
+      // Colonnes
+      storeCol: '',
+      nnoCol: '',
+      digitsOnly: false,
+      upperCase: true,
+      
+      // Filtres rapides
+      globalQuery: '',
+      filterStore: '',
+      filterPrefix: '',
+      
+      // Graphique
+      chartMode: 'total', // 'total' | 'stacked'
+      topNPrefixes: 12,
+      
+      // Sélection détail
+      selection: null,
+      flashDetail: false,
+      
+      // Visibilité (tri-état)
+      visibleCountCols: null,
+      visiblePivotCols: null,
+      visibleDetailCols: null,
+      
+      // Ordre
+      orderCount: ['magasin','nno_prefix4','count'],
+      orderPivot: [],
+      orderDetail: [],
+      
+      // Pagination
+      countPage: 0,
+      pivotPage: 0,
+      detailPage: 0,
+      
+      // Managers
+      columnManagers: {
+        count: { filter: '', dragCol: null, overCol: null },
+        pivot: { filter: '', dragCol: null, overCol: null },
+        detail: { filter: '', dragCol: null, overCol: null }
+      },
+      
+      // Charts
+      chartInstances: {}
+    };
+
+    // ================== Utilitaires I/O ==================
+    function readAsArrayBuffer(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsArrayBuffer(file);
+      });
+    }
+
+    async function readAsTextUTF8(file) {
+      const buf = await readAsArrayBuffer(file);
+      return new TextDecoder('utf-8', {fatal: false}).decode(buf);
+    }
+
+    function parseCSV(text) {
+      return Papa.parse(text, {header: true, dynamicTyping: true, skipEmptyLines: 'greedy'}).data;
+    }
+
+    function parseJSON(text) {
+      try {
+        const obj = JSON.parse(text);
+        return Array.isArray(obj) ? obj : [obj];
+      } catch {}
+      
+      const rows = [];
+      for (const line of text.split(/\r?\n/)) {
+        const l = line.trim();
+        if (!l) continue;
+        try {
+          rows.push(JSON.parse(l));
+        } catch {}
+      }
+      if (rows.length) return rows;
+      throw new Error("JSON invalide.");
+    }
+
+    async function parseWorkbook(file) {
+      const buf = await readAsArrayBuffer(file);
+      const wb = XLSX.read(buf, {type: 'array'});
+      return wb.SheetNames.map(n => ({
+        fileName: file.name,
+        sheetName: n,
+        rows: XLSX.utils.sheet_to_json(wb.Sheets[n], {defval: null})
+      }));
+    }
+
+    async function loadFile(file) {
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      
+      if (['csv','tsv','txt'].includes(ext)) {
+        const t = await readAsTextUTF8(file);
+        return [{fileName: file.name, sheetName: 'Sheet1', rows: parseCSV(t)}];
+      }
+      
+      if (['json','ndjson'].includes(ext)) {
+        const t = await readAsTextUTF8(file);
+        return [{fileName: file.name, sheetName: 'Sheet1', rows: parseJSON(t)}];
+      }
+      
+      if (['xlsx','xls','ods'].includes(ext)) {
+        return parseWorkbook(file);
+      }
+      
+      const t = await readAsTextUTF8(file);
+      return [{fileName: file.name, sheetName: 'Sheet1', rows: parseCSV(t)}];
+    }
+
+    // ================== Utilitaires généraux ==================
+    function normalizeColumns(rows) {
+      if (!rows.length) return rows;
+      const map = {};
+      for (const c of Object.keys(rows[0])) {
+        map[c] = String(c ?? 'colonne_sans_nom').trim().replace(/\s+/g, ' ');
+      }
+      return rows.map(r => {
+        const out = {};
+        for (const [k,v] of Object.entries(r)) {
+          out[map[k]] = v;
+        }
+        return out;
+      });
+    }
+
+    function coerceNumeric(rows) {
+      if (!rows.length) return rows;
+      const cols = Object.keys(rows[0]);
+      return rows.map(r => {
+        const n = {...r};
+        for (const c of cols) {
+          const v = n[c];
+          if (typeof v === 'string') {
+            const sv = v.replace(/\s+/g, '').replace(',', '.');
+            if (/^[\-+]?\d+(\.\d+)?$/.test(sv)) {
+              n[c] = Number(sv);
+            }
+          }
+        }
+        return n;
+      });
+    }
+
+    function unique(arr) {
+      return Array.from(new Set(arr));
+    }
+
+    function downloadBlob(data, filename, mime) {
+      const blob = new Blob([data], {type: mime});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+    }
+
+    function exportRows(rows, kind = 'csv', filename = 'export') {
+      if (!rows?.length) {
+        alert('Aucune donnée à exporter');
+        return;
+      }
+      
+      if (kind === 'csv') {
+        const ws = XLSX.utils.json_to_sheet(rows);
+        const csv = XLSX.utils.sheet_to_csv(ws);
+        downloadBlob(csv, filename + '.csv', 'text/csv;charset=utf-8');
+        return;
+      }
+      
+      if (kind === 'xlsx') {
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.json_to_sheet(rows);
+        XLSX.utils.book_append_sheet(wb, ws, 'export');
+        const out = XLSX.write(wb, {type: 'array', bookType: 'xlsx'});
+        downloadBlob(out, filename + '.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        return;
+      }
+      
+      if (kind === 'json') {
+        downloadBlob(JSON.stringify(rows, null, 2), filename + '.json', 'application/json;charset=utf-8');
+      }
+    }
+
+    function djb2hash(s) {
+      let h = 5381;
+      for (let i = 0; i < s.length; i++) {
+        h = ((h << 5) + h) + s.charCodeAt(i);
+      }
+      return (h >>> 0).toString(36);
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // ================== Données calculées ==================
+    function getCurrentTable() {
+      return appState.tables[appState.active];
+    }
+
+    function getBaseRows() {
+      const current = getCurrentTable();
+      if (!current) return [];
+      
+      let r = current.rows;
+      if (appState.normalize) r = normalizeColumns(r);
+      if (appState.autoNumeric) r = coerceNumeric(r);
+      return r;
+    }
+
+    function getColumns() {
+      const baseRows = getBaseRows();
+      return baseRows.length ? Object.keys(baseRows[0]) : [];
+    }
+
+    function toPrefix4(v) {
+      if (v == null) return '';
+      let s = String(v).trim();
+      if (appState.upperCase) s = s.toUpperCase();
+      if (appState.digitsOnly) s = s.replace(/\D/g, '');
+      s = s.replace(/\s+/g, '');
+      return s.slice(0, 4) || '';
+    }
+
+    function getCountRows() {
+      const baseRows = getBaseRows();
+      if (!baseRows.length || !appState.storeCol || !appState.nnoCol) return [];
+      
+      const out = new Map();
+      for (const r of baseRows) {
+        const store = String(r?.[appState.storeCol] ?? '').trim();
+        const prefix = toPrefix4(r?.[appState.nnoCol]);
+        if (!store || !prefix) continue;
+
+        if (appState.globalQuery) {
+          const allText = Object.values(r).map(x => String(x ?? '').toLowerCase()).join(' ');
+          if (!allText.includes(appState.globalQuery.toLowerCase())) continue;
+        }
+        if (appState.filterStore && !store.toLowerCase().includes(appState.filterStore.toLowerCase())) continue;
+        if (appState.filterPrefix && !prefix.toLowerCase().includes(appState.filterPrefix.toLowerCase())) continue;
+
+        const key = store + '|' + prefix;
+        out.set(key, (out.get(key) || 0) + 1);
+      }
+      
+      const rows = [];
+      for (const [k, v] of out.entries()) {
+        const [store, prefix] = k.split('|');
+        rows.push({magasin: store, nno_prefix4: prefix, count: v});
+      }
+      
+      rows.sort((a, b) => (a.magasin.localeCompare(b.magasin) || a.nno_prefix4.localeCompare(b.nno_prefix4)));
+      return rows;
+    }
+
+    function getPivotData() {
+      const countRows = getCountRows();
+      if (!countRows.length) return {rows: [], prefixes: [], stores: [], totalsByStore: []};
+      
+      const stores = unique(countRows.map(r => r.magasin));
+      const prefixes = unique(countRows.map(r => r.nno_prefix4)).sort();
+      const byKey = new Map(countRows.map(r => [r.magasin + '|' + r.nno_prefix4, r.count]));
+      
+      const rows = stores.map(s => {
+        const rec = {magasin: s};
+        let total = 0;
+        for (const p of prefixes) {
+          const v = byKey.get(s + '|' + p) || 0;
+          rec[p] = v;
+          total += v;
+        }
+        rec.Total = total;
+        return rec;
+      });
+      
+      rows.sort((a, b) => (b.Total - a.Total) || a.magasin.localeCompare(b.magasin));
+      const totalsByStore = rows.map(r => ({magasin: r.magasin, total: r.Total}));
+      
+      return {rows, prefixes, stores, totalsByStore};
+    }
+
+    function getChartData() {
+      const pivot = getPivotData();
+      
+      const chartTotal = {
+        labels: pivot.totalsByStore.map(x => x.magasin),
+        data: pivot.totalsByStore.map(x => x.total)
+      };
+      
+      let chartStacked = {labels: [], datasets: []};
+      if (pivot.rows.length) {
+        const labels = pivot.rows.map(r => r.magasin);
+        const totals = pivot.prefixes.map(p => ({
+          p, 
+          total: pivot.rows.reduce((s, r) => s + (r[p] || 0), 0)
+        }));
+        totals.sort((a, b) => b.total - a.total);
+        const keep = (appState.topNPrefixes > 0 ? totals.slice(0, appState.topNPrefixes) : totals).map(x => x.p);
+        const datasets = keep.map(p => ({
+          label: p,
+          data: pivot.rows.map(r => r[p] || 0)
+        }));
+        chartStacked = {labels, datasets};
+      }
+      
+      return {chartTotal, chartStacked, pivot};
+    }
+
+    function getDetailRows() {
+      if (!appState.selection) return [];
+      
+      const baseRows = getBaseRows();
+      if (!baseRows.length || !appState.storeCol || !appState.nnoCol) return [];
+      
+      return baseRows.filter(r => {
+        const store = String(r?.[appState.storeCol] ?? '').trim();
+        const prefix = toPrefix4(r?.[appState.nnoCol]);
+        
+        if (appState.selection.prefix4 === null) {
+          return store === appState.selection.magasin;
+        }
+        return store === appState.selection.magasin && prefix === appState.selection.prefix4;
+      });
+    }
+
+    // ================== Gestion des graphiques ==================
+    function createChart(canvasId, config) {
+      // Détruire l'ancien graphique s'il existe
+      if (appState.chartInstances[canvasId]) {
+        appState.chartInstances[canvasId].destroy();
+        delete appState.chartInstances[canvasId];
+      }
+      
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      
+      appState.chartInstances[canvasId] = new Chart(canvas.getContext('2d'), config);
+    }
+
+    function updateCharts() {
+      const {chartTotal, chartStacked} = getChartData();
+      
+      // Graphique total
+      if (chartTotal.labels.length && appState.chartMode === 'total') {
+        const selectedMagasin = appState.selection?.prefix4 === null ? appState.selection?.magasin : null;
+        const backgroundColors = chartTotal.labels.map(magasin => 
+          magasin === selectedMagasin ? 'rgba(25, 135, 84, 0.7)' : 'rgba(13, 110, 253, 0.5)'
+        );
+        const borderColors = chartTotal.labels.map(magasin => 
+          magasin === selectedMagasin ? 'rgba(25, 135, 84, 1)' : 'rgba(13, 110, 253, 1)'
+        );
+        
+        createChart('chartCanvas', {
+          type: 'bar',
+          data: {
+            labels: chartTotal.labels,
+            datasets: [{
+              label: 'Total matériels',
+              data: chartTotal.data,
+              backgroundColor: backgroundColors,
+              borderColor: borderColors,
+              borderWidth: chartTotal.labels.map(m => m === selectedMagasin ? 3 : 1)
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true } },
+            plugins: {
+              tooltip: {
+                callbacks: {
+                  afterLabel: () => 'Cliquez pour voir le détail'
+                }
+              }
+            },
+            onClick: (evt, elements) => {
+              if (elements?.length) {
+                const idx = elements[0].index;
+                handleChartClick(chartTotal.labels[idx]);
+              }
+            },
+            onHover: (evt, elements) => {
+              evt.native.target.style.cursor = elements.length > 0 ? 'pointer' : 'default';
+            }
+          }
+        });
+      }
+      
+      // Graphique empilé
+      if (chartStacked.labels.length && appState.chartMode === 'stacked') {
+        const selectedMagasin = appState.selection?.prefix4 === null ? appState.selection?.magasin : null;
+        const baseColors = [
+          'rgba(13,110,253,.7)', 'rgba(25,135,84,.7)', 'rgba(220,53,69,.7)', 'rgba(255,193,7,.7)',
+          'rgba(111,66,193,.7)', 'rgba(214,51,132,.7)', 'rgba(23,162,184,.7)', 'rgba(32,201,151,.7)'
+        ];
+        
+        const coloredDatasets = chartStacked.datasets.map((ds, i) => {
+          const bg = ds.data.map((_, k) => {
+            const magasin = chartStacked.labels[k];
+            const base = baseColors[i % baseColors.length];
+            return magasin === selectedMagasin ? base.replace('.7', '.9') : base;
+          });
+          const border = ds.data.map((_, k) => {
+            const base = baseColors[i % baseColors.length];
+            return base.replace('.7', '1');
+          });
+          const bw = ds.data.map((_, k) => chartStacked.labels[k] === selectedMagasin ? 3 : 1);
+          
+          return {...ds, backgroundColor: bg, borderColor: border, borderWidth: bw};
+        });
+        
+        createChart('chartCanvas', {
+          type: 'bar',
+          data: {
+            labels: chartStacked.labels,
+            datasets: coloredDatasets
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: true },
+              tooltip: {
+                callbacks: {
+                  afterLabel: () => 'Cliquez pour voir le détail'
+                }
+              }
+            },
+            scales: {
+              x: { stacked: true },
+              y: { stacked: true, beginAtZero: true }
+            },
+            onClick: (evt, elements) => {
+              if (elements?.length) {
+                const idx = elements[0].index;
+                handleChartClick(chartStacked.labels[idx]);
+              }
+            },
+            onHover: (evt, elements) => {
+              evt.native.target.style.cursor = elements.length > 0 ? 'pointer' : 'default';
+            }
+          }
+        });
+      }
+    }
+
+    // ================== Gestionnaires d'événements ==================
+    async function handleFilesSelected(e) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      
+      const loaded = [];
+      for (const f of files) {
+        try {
+          loaded.push(...await loadFile(f));
+        } catch (err) {
+          alert(`Erreur ${f.name}: ${err?.message || err}`);
+        }
+      }
+      
+      appState.tables = [...appState.tables, ...loaded];
+      if (!appState.tables.length && loaded.length) {
+        appState.active = 0;
+      }
+      
+      e.target.value = '';
+      updateColumnGuess();
+      renderApp();
+    }
+
+    function updateColumnGuess() {
+      const cols = getColumns();
+      if (!cols.length) return;
+      
+      const lower = Object.fromEntries(cols.map(c => [c.toLowerCase(), c]));
+      const storeGuess = lower['magasin'] || lower['store'] || lower['entrepot'] || lower['entrepôt'] || lower['site'] || lower['ville'] || appState.storeCol;
+      const nnoGuess = lower['nno'] || lower['nsn'] || lower['référence'] || lower['reference'] || lower['ref'] || appState.nnoCol;
+      
+      if (!appState.storeCol && storeGuess) appState.storeCol = storeGuess;
+      if (!appState.nnoCol && nnoGuess) appState.nnoCol = nnoGuess;
+    }
+
+    function handleRowClick(row) {
+      appState.selection = {magasin: row.magasin, prefix4: row.nno_prefix4};
+      appState.flashDetail = true;
+      renderApp();
+      setTimeout(() => {
+        appState.flashDetail = false;
+        renderApp();
+        document.getElementById('detail-section')?.scrollIntoView({behavior: 'smooth', block: 'start'});
+      }, 800);
+    }
+
+    function handlePivotRowClick(row) {
+      if (row.magasin) {
+        appState.selection = {magasin: row.magasin, prefix4: null};
+        appState.flashDetail = true;
+        renderApp();
+        setTimeout(() => {
+          appState.flashDetail = false;
+          renderApp();
+          document.getElementById('detail-section')?.scrollIntoView({behavior: 'smooth', block: 'start'});
+        }, 800);
+      }
+    }
+
+    function handleChartClick(magasin) {
+      if (magasin) {
+        appState.selection = {magasin, prefix4: null};
+        appState.flashDetail = true;
+        renderApp();
+        setTimeout(() => {
+          appState.flashDetail = false;
+          renderApp();
+          document.getElementById('detail-section')?.scrollIntoView({behavior: 'smooth', block: 'start'});
+        }, 800);
+      }
+    }
+
+    // ================== Persistence (localStorage) ==================
+    function saveColumnPreferences(panel, columns, visibleState, order) {
+      const key = `colprefs_bs_${panel}_${djb2hash(columns.join('|'))}`;
+      const visibleMode = (visibleState === null) ? 'auto' : (visibleState?.size === 0 ? 'none' : 'custom');
+      const visibleList = (visibleState && visibleState.size > 0) ? Array.from(visibleState) : [];
+      const payload = { order, visibleMode, visibleList };
+      
+      try {
+        localStorage.setItem(key, JSON.stringify(payload));
+      } catch {}
+    }
+
+    function loadColumnPreferences(panel, columns) {
+      const key = `colprefs_bs_${panel}_${djb2hash(columns.join('|'))}`;
+      const raw = localStorage.getItem(key);
+      if (!raw) return null;
+      
+      try {
+        return JSON.parse(raw);
+      } catch {
+        return null;
+      }
+    }
+
+    // ================== Rendu des composants ==================
+    function renderBadge(children, variant = 'secondary') {
+      return `<span class="badge text-bg-${variant}">${children}</span>`;
+    }
+
+    function renderDataTable(rows, options = {}) {
+      const {
+        pageSize = 25,
+        compact = false,
+        onRowClick = null,
+        rowClassName = null,
+        visibleCols = null,
+        columnOrder = null,
+        pageKey = 'default'
+      } = options;
+      
+      if (!rows?.length) return '<div class="text-muted">Aucune donnée</div>';
+      
+      const allCols = Object.keys(rows[0]);
+      
+      // Tri-état de visibilité
+      let cols;
+      if (visibleCols === null || visibleCols === undefined) {
+        cols = allCols;
+      } else if (visibleCols.size === 0) {
+        cols = [];
+      } else {
+        cols = allCols.filter(c => visibleCols.has(c));
+      }
+      
+      if (!cols.length) return '<div class="text-muted">Aucune colonne sélectionnée</div>';
+      
+      // Réorganisation
+      if (Array.isArray(columnOrder) && columnOrder.length) {
+        const inOrder = columnOrder.filter(c => cols.includes(c));
+        const rest = cols.filter(c => !inOrder.includes(c));
+        cols = [...inOrder, ...rest];
+      }
+      
+      const page = appState[pageKey + 'Page'] || 0;
+      const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+      const start = page * pageSize;
+      const end = start + pageSize;
+      const slice = rows.slice(start, end);
+      
+      const tableClass = `table table-hover table-striped sticky-th ${onRowClick ? 'row-clickable' : ''} align-middle mb-0`;
+      
+      let html = `
+        <div class="w-100">
+          <div class="table-wrap border rounded-3 ${compact ? 'small' : ''}">
+            <table class="${tableClass}">
+              <thead>
+                <tr>
+                  ${cols.map(c => `<th class="text-capitalize">${escapeHtml(c)}</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody>
+                ${slice.map((r, i) => {
+                  const cls = rowClassName ? rowClassName(r) : '';
+                  const clickHandler = onRowClick ? `onclick="handleTableRowClick(${JSON.stringify(r).replace(/"/g, '&quot;')}, '${onRowClick}')"` : '';
+                  return `
+                    <tr class="${cls}" ${clickHandler} style="${onRowClick ? 'cursor: pointer;' : ''}">
+                      ${cols.map(c => `<td>${escapeHtml(String(r[c] ?? ''))}</td>`).join('')}
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div class="d-flex align-items-center justify-content-between mt-2">
+            <div class="text-muted small">Affiche ${start + 1}–${Math.min(end, rows.length)} / ${rows.length}</div>
+            <div class="d-flex align-items-center gap-2">
+              <button class="btn btn-sm btn-outline-secondary" onclick="changePage('${pageKey}', -1)" ${page === 0 ? 'disabled' : ''}>Préc.</button>
+              ${renderBadge(`Page ${page + 1}/${totalPages}`, 'light')}
+              <button class="btn btn-sm btn-outline-secondary" onclick="changePage('${pageKey}', 1)" ${page >= totalPages - 1 ? 'disabled' : ''}>Suiv.</button>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      return html;
+    }
+
+    function renderColumnManager(title, panel) {
+      const columns = getColumnsForPanel(panel);
+      const manager = appState.columnManagers[panel];
+      const visibleState = getVisibleStateForPanel(panel);
+      const order = getOrderForPanel(panel);
+      
+      if (!columns.length) {
+        return `
+          <div class="card mb-3">
+            <div class="card-body">
+              <div class="d-flex align-items-center justify-content-between mb-2">
+                <h6 class="mb-0">${title}</h6>
+              </div>
+              <p class="text-muted small mb-0">—</p>
+            </div>
+          </div>
+        `;
+      }
+      
+      const ordered = getOrderedColumns(columns, order);
+      const filtered = !manager.filter ? ordered : ordered.filter(c => 
+        c.toLowerCase().includes(manager.filter.toLowerCase())
+      );
+      
+      return `
+        <div class="card mb-3">
+          <div class="card-body">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <h6 class="mb-0">${title}</h6>
+              <input class="form-control form-control-sm" style="max-width:220px" 
+                     placeholder="Rechercher une colonne…" 
+                     value="${manager.filter}"
+                     oninput="updateColumnFilter('${panel}', this.value)" />
+            </div>
+            
+            <div class="d-flex flex-wrap gap-2 mb-2">
+              <button class="btn btn-sm btn-outline-secondary" onclick="selectAllColumns('${panel}')">Tout</button>
+              <button class="btn btn-sm btn-outline-secondary" onclick="selectNoneColumns('${panel}')">Rien</button>
+              <button class="btn btn-sm btn-outline-secondary" onclick="selectAutoColumns('${panel}')">Auto</button>
+              <button class="btn btn-sm btn-outline-secondary" onclick="resetOrder('${panel}')">Réinit.</button>
+              <button class="btn btn-sm btn-outline-secondary" onclick="sortColumns('${panel}', 'az')">A→Z</button>
+              <button class="btn btn-sm btn-outline-secondary" onclick="sortColumns('${panel}', 'za')">Z→A</button>
+            </div>
+            
+            <div class="border rounded-3 p-2" style="max-height:16rem; overflow:auto">
+              ${filtered.map(c => {
+                const isChecked = visibleState === null || visibleState.has(c);
+                const isOver = manager.overCol === c;
+                return `
+                  <div class="d-flex align-items-center gap-2 py-1 px-1 rounded ${isOver ? 'bg-warning-subtle border border-warning' : 'hover-bg-light'}"
+                       draggable="true"
+                       ondragstart="handleColumnDragStart(event, '${panel}', '${c}')"
+                       ondragover="handleColumnDragOver(event, '${panel}', '${c}')"
+                       ondrop="handleColumnDrop(event, '${panel}', '${c}')"
+                       ondragend="handleColumnDragEnd('${panel}')"
+                       ondblclick="soloColumn('${panel}', '${c}')">
+                    <span class="drag-handle">≡</span>
+                    <input class="form-check-input" type="checkbox" ${isChecked ? 'checked' : ''} 
+                           onchange="toggleColumn('${panel}', '${c}')" />
+                    <span class="flex-grow-1 text-truncate" title="${c}">${escapeHtml(c)}</span>
+                  </div>
+                `;
+              }).join('')}
+              ${filtered.length === 0 ? `<div class="text-muted small">Aucun résultat pour « ${manager.filter} »</div>` : ''}
+            </div>
+            
+            <p class="text-muted small mt-2 mb-0">
+              Visibilité : ${visibleState === null ? 'Auto (toutes)' : (visibleState.size === 0 ? 'Aucune' : 'Personnalisé')} • 
+              Ordre : ${ordered.length} colonnes • 
+              Astuce : <i>double-clic</i> pour isoler une colonne.
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
+    function getColumnsForPanel(panel) {
+      switch (panel) {
+        case 'count':
+          return ['magasin', 'nno_prefix4', 'count'];
+        case 'pivot':
+          const pivot = getPivotData();
+          return pivot.rows.length ? Object.keys(pivot.rows[0]) : [];
+        case 'detail':
+          const detailRows = getDetailRows();
+          return detailRows.length ? Object.keys(detailRows[0]) : getColumns();
+        default:
+          return [];
+      }
+    }
+
+    function getVisibleStateForPanel(panel) {
+      switch (panel) {
+        case 'count': return appState.visibleCountCols;
+        case 'pivot': return appState.visiblePivotCols;
+        case 'detail': return appState.visibleDetailCols;
+        default: return null;
+      }
+    }
+
+    function getOrderForPanel(panel) {
+      switch (panel) {
+        case 'count': return appState.orderCount;
+        case 'pivot': return appState.orderPivot;
+        case 'detail': return appState.orderDetail;
+        default: return [];
+      }
+    }
+
+    function getOrderedColumns(columns, order) {
+      const base = Array.isArray(order) ? order : [];
+      const keep = base.filter(c => columns.includes(c));
+      const add = columns.filter(c => !base.includes(c));
+      return [...keep, ...add];
+    }
+
+    function renderApp() {
+      const app = document.getElementById('app');
+      if (!app) return;
+      
+      const current = getCurrentTable();
+      const countRows = getCountRows();
+      const {pivot, chartTotal, chartStacked} = getChartData();
+      const detailRows = getDetailRows();
+      const cols = getColumns();
+      
+      app.innerHTML = `
+        <div class="container-fluid px-0">
+          <!-- Barre outils -->
+          <div class="row g-3">
+            <div class="col-12 col-lg-3">
+              <!-- Import -->
+              <div class="card mb-3">
+                <div class="card-body">
+                  <h6 class="card-title">Importer</h6>
+                  <input type="file" multiple id="fileInput" class="form-control form-control-sm" 
+                         accept=".csv,.tsv,.txt,.xlsx,.xls,.ods,.json,.ndjson" />
+                  <div class="text-muted small mt-2">CSV/JSON en <b>UTF-8</b>; XLSX/ODS via SheetJS.</div>
+                </div>
+              </div>
+
+              <!-- Options -->
+              <div class="card mb-3">
+                <div class="card-body">
+                  <h6 class="card-title">Options</h6>
+                  <div class="form-check form-switch small">
+                    <input class="form-check-input" type="checkbox" ${appState.normalize ? 'checked' : ''} 
+                           id="optNormalize" onchange="toggleOption('normalize')" />
+                    <label class="form-check-label" for="optNormalize">Normaliser colonnes</label>
+                  </div>
+                  <div class="form-check form-switch small">
+                    <input class="form-check-input" type="checkbox" ${appState.autoNumeric ? 'checked' : ''} 
+                           id="optNum" onchange="toggleOption('autoNumeric')" />
+                    <label class="form-check-label" for="optNum">Conversion numérique auto</label>
+                  </div>
+                  <div class="form-check form-switch small">
+                    <input class="form-check-input" type="checkbox" ${appState.compact ? 'checked' : ''} 
+                           id="optCompact" onchange="toggleOption('compact')" />
+                    <label class="form-check-label" for="optCompact">Mode compact</label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Colonnes -->
+              <div class="card mb-3">
+                <div class="card-body">
+                  <h6 class="card-title">Colonnes</h6>
+                  <label class="form-label small">Colonne Magasin</label>
+                  <select class="form-select form-select-sm" onchange="updateStoreCol(this.value)">
+                    <option value="">—</option>
+                    ${cols.map(c => `<option value="${c}" ${c === appState.storeCol ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+                  </select>
+                  <label class="form-label small mt-2">Colonne NNO</label>
+                  <select class="form-select form-select-sm" onchange="updateNnoCol(this.value)">
+                    <option value="">—</option>
+                    ${cols.map(c => `<option value="${c}" ${c === appState.nnoCol ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+                  </select>
+                  <div class="form-check small mt-2">
+                    <input class="form-check-input" type="checkbox" ${appState.digitsOnly ? 'checked' : ''} 
+                           id="optDigits" onchange="toggleOption('digitsOnly')" />
+                    <label class="form-check-label" for="optDigits">Garder uniquement les chiffres</label>
+                  </div>
+                  <div class="form-check small">
+                    <input class="form-check-input" type="checkbox" ${appState.upperCase ? 'checked' : ''} 
+                           id="optUpper" onchange="toggleOption('upperCase')" />
+                    <label class="form-check-label" for="optUpper">NNO en majuscules avant découpe</label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Filtres rapides -->
+              <div class="card mb-3">
+                <div class="card-body">
+                  <h6 class="card-title">Filtres rapides</h6>
+                  <input class="form-control form-control-sm mb-2" placeholder="Recherche globale…" 
+                         value="${appState.globalQuery}" oninput="updateFilter('globalQuery', this.value)" />
+                  <input class="form-control form-control-sm mb-2" placeholder="Filtrer magasin (contient)…" 
+                         value="${appState.filterStore}" oninput="updateFilter('filterStore', this.value)" />
+                  <input class="form-control form-control-sm" placeholder="Filtrer préfixe NNO (contient)…" 
+                         value="${appState.filterPrefix}" oninput="updateFilter('filterPrefix', this.value)" />
+                </div>
+              </div>
+
+              <!-- Graphique -->
+              <div class="card mb-3">
+                <div class="card-body">
+                  <h6 class="card-title">Graphique</h6>
+                  <label class="form-label small">Mode</label>
+                  <select class="form-select form-select-sm" onchange="updateChartMode(this.value)">
+                    <option value="total" ${appState.chartMode === 'total' ? 'selected' : ''}>Total par magasin</option>
+                    <option value="stacked" ${appState.chartMode === 'stacked' ? 'selected' : ''}>Empilé par préfixe (Top N)</option>
+                  </select>
+                  ${appState.chartMode === 'stacked' ? `
+                    <label class="form-label small mt-2">Top N préfixes</label>
+                    <input type="number" min="0" class="form-control form-control-sm" 
+                           value="${appState.topNPrefixes}" onchange="updateTopN(this.value)" />
+                    <div class="text-muted small">0 = tous (peut être chargé visuellement).</div>
+                  ` : ''}
+                </div>
+              </div>
+
+              <!-- Gestionnaires de colonnes -->
+              ${renderColumnManager('Colonnes — Comptage', 'count')}
+              ${renderColumnManager('Colonnes — Pivot', 'pivot')}
+              ${renderColumnManager('Colonnes — Détail', 'detail')}
+
+              <!-- Export -->
+              <div class="card mb-3">
+                <div class="card-body">
+                  <h6 class="card-title">Export</h6>
+                  <div class="small">Comptage</div>
+                  <div class="d-flex gap-2 mb-2">
+                    <button class="btn btn-sm btn-outline-primary" onclick="exportData('count', 'csv')">CSV</button>
+                    <button class="btn btn-sm btn-outline-primary" onclick="exportData('count', 'xlsx')">XLSX</button>
+                    <button class="btn btn-sm btn-outline-primary" onclick="exportData('count', 'json')">JSON</button>
+                  </div>
+                  <div class="small">Pivot</div>
+                  <div class="d-flex gap-2 mb-2">
+                    <button class="btn btn-sm btn-outline-primary" onclick="exportData('pivot', 'csv')">CSV</button>
+                    <button class="btn btn-sm btn-outline-primary" onclick="exportData('pivot', 'xlsx')">XLSX</button>
+                    <button class="btn btn-sm btn-outline-primary" onclick="exportData('pivot', 'json')">JSON</button>
+                  </div>
+                  <div class="small">Détail</div>
+                  <div class="d-flex gap-2">
+                    <button class="btn btn-sm btn-outline-primary" onclick="exportData('detail', 'csv')">CSV</button>
+                    <button class="btn btn-sm btn-outline-primary" onclick="exportData('detail', 'xlsx')">XLSX</button>
+                    <button class="btn btn-sm btn-outline-primary" onclick="exportData('detail', 'json')">JSON</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Main -->
+            <div class="col-12 col-lg-9">
+              <!-- Tables importées -->
+              <div class="card mb-3">
+                <div class="card-body">
+                  <div class="d-flex align-items-center gap-2 mb-2">
+                    <h6 class="mb-0">Tables importées</h6>
+                    ${renderBadge(appState.tables.length, 'dark')}
+                  </div>
+                  ${appState.tables.length === 0 ? 
+                    '<div class="text-muted small">Aucune table importée.</div>' : 
+                    `<div class="d-flex flex-wrap gap-2 mt-2">
+                      ${appState.tables.map((t, idx) => `
+                        <button class="btn btn-sm ${idx === appState.active ? 'btn-dark' : 'btn-outline-secondary'}" 
+                                title="${escapeHtml(t.fileName)} :: ${escapeHtml(t.sheetName)}"
+                                onclick="setActiveTable(${idx})">
+                          ${idx + 1}. ${escapeHtml(t.fileName)} <span class="text-muted">::</span> ${escapeHtml(t.sheetName)}
+                        </button>
+                      `).join('')}
+                    </div>`
+                  }
+                </div>
+              </div>
+
+              <!-- Comptage -->
+              <div class="card mb-3">
+                <div class="card-body">
+                  <div class="d-flex align-items-center justify-content-between mb-2">
+                    <h6 class="mb-0">Comptage par magasin & préfixe NNO (4)</h6>
+                    <div class="text-muted small">
+                      ${appState.storeCol ? `Magasin: ${appState.storeCol}` : 'Magasin: —'} • 
+                      ${appState.nnoCol ? `NNO: ${appState.nnoCol}` : 'NNO: —'}
+                    </div>
+                  </div>
+                  <div class="alert alert-warning py-2 small">
+                    <strong>Astuce :</strong> cliquez sur une ligne pour afficher les articles spécifiques (magasin + préfixe exact)
+                  </div>
+                  ${renderDataTable(countRows, {
+                    pageSize: 25,
+                    compact: appState.compact,
+                    onRowClick: 'count',
+                    visibleCols: appState.visibleCountCols,
+                    columnOrder: appState.orderCount,
+                    pageKey: 'count',
+                    rowClassName: (row) => {
+                      const isSelected = appState.selection && 
+                        row.magasin === appState.selection.magasin && 
+                        row.nno_prefix4 === appState.selection.prefix4;
+                      return isSelected ? 'table-warning' : '';
+                    }
+                  })}
+                  ${countRows.length > 0 ? `
+                    <div class="text-muted small mt-1">
+                      ${appState.selection ? 
+                        `🎯 Sélection active : ${appState.selection.magasin} ${appState.selection.prefix4 ? `- ${appState.selection.prefix4}` : '(tous préfixes)'} (${detailRows.length} articles trouvés)` : 
+                        'Cliquez une ligne pour afficher le détail correspondant.'
+                      }
+                    </div>
+                  ` : ''}
+                </div>
+              </div>
+
+              <!-- Pivot + Graphique -->
+              <div class="card mb-3">
+                <div class="card-body">
+                  <h6 class="mb-2">
+                    ${appState.chartMode === 'total' ? 
+                      'Graphique — Total de matériels par magasin' : 
+                      `Graphique empilé — Top ${appState.topNPrefixes > 0 ? appState.topNPrefixes : 'tous'} préfixes`
+                    }
+                  </h6>
+                  ${pivot.rows.length > 0 ? `
+                    <div class="alert alert-info py-2 small">
+                      <strong>Astuce :</strong> cliquez sur une ligne du tableau pour afficher tous les articles de ce magasin
+                    </div>
+                  ` : ''}
+                  ${pivot.rows.length ? 
+                    renderDataTable(pivot.rows, {
+                      pageSize: 15,
+                      compact: appState.compact,
+                      visibleCols: appState.visiblePivotCols,
+                      columnOrder: appState.orderPivot,
+                      onRowClick: 'pivot',
+                      pageKey: 'pivot',
+                      rowClassName: (row) => {
+                        const isSelected = appState.selection && 
+                          row.magasin === appState.selection.magasin && 
+                          appState.selection.prefix4 === null;
+                        return isSelected ? 'table-primary' : '';
+                      }
+                    }) : 
+                    '<div class="text-muted">—</div>'
+                  }
+                  ${chartTotal.labels.length > 0 && appState.selection && appState.selection.prefix4 === null ? `
+                    <div class="text-muted small mt-2">
+                      🎯 Graphique : magasin actuel surligné → <b>${appState.selection.magasin}</b>
+                    </div>
+                  ` : ''}
+                  <div class="mt-3">
+                    ${(appState.chartMode === 'total' ? chartTotal.labels.length : chartStacked.labels.length) ? `
+                      ${appState.chartMode === 'total' ? `
+                        <div class="alert alert-success py-2 small">
+                          <strong>Astuce :</strong> cliquez sur une barre pour afficher tous les articles de ce magasin
+                        </div>
+                      ` : ''}
+                      <div style="height:${appState.chartMode === 'total' ? '340' : '360'}px">
+                        <canvas id="chartCanvas"></canvas>
+                      </div>
+                    ` : `
+                      <div class="text-muted small">Importez une table et définissez les colonnes.</div>
+                    `}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Détail -->
+              <div id="detail-section" class="card mb-3 ${appState.flashDetail ? 'flash-anim' : ''}">
+                <div class="card-body">
+                  <div class="d-flex align-items-center justify-content-between">
+                    <h6 class="mb-2">Détail sélection</h6>
+                    <div class="btn-group btn-group-sm" role="group">
+                      <button class="btn btn-outline-primary" onclick="exportDetail('csv')">CSV</button>
+                      <button class="btn btn-outline-primary" onclick="exportDetail('xlsx')">XLSX</button>
+                      <button class="btn btn-outline-primary" onclick="exportDetail('json')">JSON</button>
+                    </div>
+                  </div>
+                  ${appState.selection ? `
+                    <div class="text-muted small mb-2">
+                      Magasin : <b>${appState.selection.magasin}</b> • 
+                      Préfixe : <b>${appState.selection.prefix4 ?? 'Tous'}</b>
+                    </div>
+                  ` : `
+                    <div class="text-muted small mb-2">Aucune sélection.</div>
+                  `}
+                  ${renderDataTable(detailRows, {
+                    pageSize: 25,
+                    compact: appState.compact,
+                    visibleCols: appState.visibleDetailCols,
+                    columnOrder: appState.orderDetail,
+                    pageKey: 'detail'
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      // Réattacher les event listeners
+      const fileInput = document.getElementById('fileInput');
+      if (fileInput) {
+        fileInput.addEventListener('change', handleFilesSelected);
+      }
+      
+      // Mettre à jour les graphiques
+      setTimeout(() => {
+        updateCharts();
+      }, 100);
+    }
+
+    // ================== Fonctions globales pour les événements ==================
+    window.handleTableRowClick = function(row, type) {
+      if (type === 'count') {
+        handleRowClick(row);
+      } else if (type === 'pivot') {
+        handlePivotRowClick(row);
+      }
+    };
+
+    window.changePage = function(pageKey, direction) {
+      const currentPage = appState[pageKey + 'Page'] || 0;
+      let newPage = currentPage;
+      
+      if (direction === 1) {
+        newPage = currentPage + 1;
+      } else if (direction === -1) {
+        newPage = Math.max(0, currentPage - 1);
+      }
+      
+      appState[pageKey + 'Page'] = newPage;
+      renderApp();
+    };
+
+    window.toggleOption = function(option) {
+      appState[option] = !appState[option];
+      renderApp();
+    };
+
+    window.updateStoreCol = function(value) {
+      appState.storeCol = value;
+      renderApp();
+    };
+
+    window.updateNnoCol = function(value) {
+      appState.nnoCol = value;
+      renderApp();
+    };
+
+    window.updateFilter = function(filterName, value) {
+      appState[filterName] = value;
+      renderApp();
+    };
+
+    window.updateChartMode = function(mode) {
+      appState.chartMode = mode;
+      renderApp();
+    };
+
+    window.updateTopN = function(value) {
+      appState.topNPrefixes = Math.max(0, Number(value) || 0);
+      renderApp();
+    };
+
+    window.setActiveTable = function(index) {
+      appState.active = index;
+      appState.selection = null;
+      renderApp();
+    };
+
+    // Gestionnaires de colonnes
+    window.updateColumnFilter = function(panel, value) {
+      appState.columnManagers[panel].filter = value;
+      renderApp();
+    };
+
+    window.toggleColumn = function(panel, col) {
+      const stateKey = `visible${panel.charAt(0).toUpperCase() + panel.slice(1)}Cols`;
+      const columns = getColumnsForPanel(panel);
+      
+      if (appState[stateKey] === null) {
+        appState[stateKey] = new Set(columns);
+      } else {
+        appState[stateKey] = new Set(appState[stateKey]);
+      }
+      
+      if (appState[stateKey].has(col)) {
+        appState[stateKey].delete(col);
+      } else {
+        appState[stateKey].add(col);
+      }
+      
+      saveColumnPreferences(panel, columns, appState[stateKey], getOrderForPanel(panel));
+      renderApp();
+    };
+
+    window.selectAllColumns = function(panel) {
+      const stateKey = `visible${panel.charAt(0).toUpperCase() + panel.slice(1)}Cols`;
+      const columns = getColumnsForPanel(panel);
+      appState[stateKey] = new Set(columns);
+      saveColumnPreferences(panel, columns, appState[stateKey], getOrderForPanel(panel));
+      renderApp();
+    };
+
+    window.selectNoneColumns = function(panel) {
+      const stateKey = `visible${panel.charAt(0).toUpperCase() + panel.slice(1)}Cols`;
+      const columns = getColumnsForPanel(panel);
+      appState[stateKey] = new Set();
+      saveColumnPreferences(panel, columns, appState[stateKey], getOrderForPanel(panel));
+      renderApp();
+    };
+
+    window.selectAutoColumns = function(panel) {
+      const stateKey = `visible${panel.charAt(0).toUpperCase() + panel.slice(1)}Cols`;
+      const columns = getColumnsForPanel(panel);
+      appState[stateKey] = null;
+      saveColumnPreferences(panel, columns, appState[stateKey], getOrderForPanel(panel));
+      renderApp();
+    };
+
+    window.soloColumn = function(panel, col) {
+      const stateKey = `visible${panel.charAt(0).toUpperCase() + panel.slice(1)}Cols`;
+      const columns = getColumnsForPanel(panel);
+      appState[stateKey] = new Set([col]);
+      saveColumnPreferences(panel, columns, appState[stateKey], getOrderForPanel(panel));
+      renderApp();
+    };
+
+    window.resetOrder = function(panel) {
+      const orderKey = `order${panel.charAt(0).toUpperCase() + panel.slice(1)}`;
+      const columns = getColumnsForPanel(panel);
+      const defaultOrder = panel === 'count' ? ['magasin', 'nno_prefix4', 'count'] : [];
+      
+      if (defaultOrder.length) {
+        appState[orderKey] = defaultOrder.filter(c => columns.includes(c)).concat(
+          columns.filter(c => !defaultOrder.includes(c))
+        );
+      } else {
+        appState[orderKey] = columns.slice();
+      }
+      
+      saveColumnPreferences(panel, columns, getVisibleStateForPanel(panel), appState[orderKey]);
+      renderApp();
+    };
+
+    window.sortColumns = function(panel, direction) {
+      const orderKey = `order${panel.charAt(0).toUpperCase() + panel.slice(1)}`;
+      const columns = getColumnsForPanel(panel);
+      
+      if (direction === 'az') {
+        appState[orderKey] = columns.slice().sort((a, b) => a.localeCompare(b));
+      } else {
+        appState[orderKey] = columns.slice().sort((a, b) => b.localeCompare(a));
+      }
+      
+      saveColumnPreferences(panel, columns, getVisibleStateForPanel(panel), appState[orderKey]);
+      renderApp();
+    };
+
+    // Drag & Drop pour les colonnes
+    window.handleColumnDragStart = function(e, panel, col) {
+      appState.columnManagers[panel].dragCol = col;
+      e.dataTransfer.effectAllowed = 'move';
+    };
+
+    window.handleColumnDragOver = function(e, panel, col) {
+      e.preventDefault();
+      appState.columnManagers[panel].overCol = col;
+      renderApp();
+    };
+
+    window.handleColumnDrop = function(e, panel, col) {
+      e.preventDefault();
+      const manager = appState.columnManagers[panel];
+      const from = manager.dragCol;
+      const to = col;
+      
+      manager.overCol = null;
+      manager.dragCol = null;
+      
+      if (!from || !to || from === to) return;
+      
+      const orderKey = `order${panel.charAt(0).toUpperCase() + panel.slice(1)}`;
+      const columns = getColumnsForPanel(panel);
+      const order = getOrderForPanel(panel);
+      const arr = Array.isArray(order) ? order.slice() : getOrderedColumns(columns, order).slice();
+      
+      const iFrom = arr.indexOf(from);
+      const iTo = arr.indexOf(to);
+      
+      if (iFrom < 0 || iTo < 0) return;
+      
+      arr.splice(iFrom, 1);
+      arr.splice(iTo, 0, from);
+      
+      appState[orderKey] = arr;
+      saveColumnPreferences(panel, columns, getVisibleStateForPanel(panel), arr);
+      renderApp();
+    };
+
+    window.handleColumnDragEnd = function(panel) {
+      const manager = appState.columnManagers[panel];
+      manager.overCol = null;
+      manager.dragCol = null;
+      renderApp();
+    };
+
+    // Export
+    window.exportData = function(type, format) {
+      let rows, filename;
+      
+      switch (type) {
+        case 'count':
+          rows = getCountRows();
+          filename = 'comptage_magasin_prefix4';
+          break;
+        case 'pivot':
+          rows = getPivotData().rows;
+          filename = 'pivot_magasin_par_prefix4';
+          break;
+        case 'detail':
+          rows = getDetailRows();
+          filename = appState.selection?.prefix4 ? 
+            `detail_${appState.selection?.magasin || ''}_${appState.selection?.prefix4 || ''}` : 
+            `detail_${appState.selection?.magasin || ''}_tous_prefixes`;
+          break;
+      }
+      
+      exportRows(rows, format, filename);
+    };
+
+    window.exportDetail = function(format) {
+      exportData('detail', format);
+    };
+
+    // ================== Initialisation ==================
+    document.addEventListener('DOMContentLoaded', function() {
+      renderApp();
+      
+      // Charger les préférences de colonnes au démarrage
+      const panels = ['count', 'pivot', 'detail'];
+      panels.forEach(panel => {
+        const columns = getColumnsForPanel(panel);
+        if (columns.length) {
+          const prefs = loadColumnPreferences(panel, columns);
+          if (prefs) {
+            const stateKey = `visible${panel.charAt(0).toUpperCase() + panel.slice(1)}Cols`;
+            const orderKey = `order${panel.charAt(0).toUpperCase() + panel.slice(1)}`;
+            
+            // Visibilité
+            if (prefs.visibleMode === 'auto') {
+              appState[stateKey] = null;
+            } else if (prefs.visibleMode === 'none') {
+              appState[stateKey] = new Set();
+            } else if (Array.isArray(prefs.visibleList)) {
+              appState[stateKey] = new Set(prefs.visibleList.filter(c => columns.includes(c)));
+            }
+            
+            // Ordre
+            if (Array.isArray(prefs.order)) {
+              const keep = prefs.order.filter(c => columns.includes(c));
+              const add = columns.filter(c => !keep.includes(c));
+              appState[orderKey] = [...keep, ...add];
+            }
+          }
+        }
+      });
+    });
+  </script>
+
+  <!-- Vendor JS Files -->
+  <script src="./assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="./assets/vendor/simple-datatables/simple-datatables.js"></script>
+  <script src="./assets/js/main.js"></script>
+</body>
+</html>

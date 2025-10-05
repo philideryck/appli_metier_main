@@ -1,0 +1,2619 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+
+  <title>Gestionnaire de Documents - Version Optimisée</title>
+  <meta content="" name="description">
+  <meta content="" name="keywords">
+
+  <!-- Favicons -->
+  <link href="./assets/img/favicon.png" rel="icon">
+  <link href="./assets/img/apple-touch-icon.png" rel="apple-touch-icon">
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,600,600i,700,700i|Nunito:300,300i,400,400i,600,600i,700,700i|Poppins:300,300i,400,400i,500,500i,600,600i,700,700i" rel="stylesheet">
+
+  <!-- Vendor CSS Files -->
+  <link href="./assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="./assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="./assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="./assets/vendor/quill/quill.snow.css" rel="stylesheet">
+  <link href="./assets/vendor/quill/quill.bubble.css" rel="stylesheet">
+  <link href="./assets/vendor/remixicon/remixicon.css" rel="stylesheet">
+  <link href="./assets/vendor/simple-datatables/style.css" rel="stylesheet">
+
+  <!-- Template Main CSS File -->
+  <link href="./assets/css/style.css" rel="stylesheet">
+
+  <style>
+    /* Styles personnalisés pour l'application de gestion de documents */
+    :root {
+      --doc-primary: #007bff;
+      --doc-primary-dark: #0056b3;
+      --doc-secondary: #6c757d;
+      --doc-success: #28a745;
+      --doc-success-dark: #1e7e34;
+      --doc-danger: #dc3545;
+      --doc-warning: #ffc107;
+      --doc-info: #17a2b8;
+      --doc-light: #f8f9fa;
+      --doc-dark: #343a40;
+      --doc-gray-50: #f9fafb;
+      --doc-gray-100: #f3f4f6;
+      --doc-gray-200: #e5e7eb;
+      --doc-gray-300: #d1d5db;
+      --doc-gray-400: #9ca3af;
+      --doc-gray-500: #6b7280;
+      --doc-gray-600: #4b5563;
+      --doc-gray-700: #374151;
+      --doc-gray-800: #1f2937;
+      --doc-gray-900: #111827;
+    }
+
+    /* Container principal pour l'application */
+    .doc-app-wrapper {
+      background: var(--doc-gray-50);
+      min-height: calc(100vh - 120px);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .doc-app-container {
+      display: flex;
+      height: calc(100vh - 160px);
+      background: white;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Sidebar de l'application - FIXE */
+    .doc-sidebar {
+      width: 350px;
+      min-width: 350px;
+      background: var(--doc-gray-50);
+      border-right: 1px solid var(--doc-gray-200);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .doc-sidebar.collapsed {
+      width: 350px; /* Garde la même largeur même si collapsed */
+      min-width: 350px;
+    }
+
+    .doc-sidebar-header {
+      padding: 20px;
+      border-bottom: 1px solid var(--doc-gray-200);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: white;
+    }
+
+    .doc-sidebar-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--doc-gray-800);
+      margin: 0;
+    }
+
+    .doc-toggle-btn {
+      display: none; /* Masquer le bouton toggle */
+    }
+
+    .doc-search-container {
+      padding: 16px 20px;
+      background: white;
+      border-bottom: 1px solid var(--doc-gray-200);
+    }
+
+    .doc-search-input {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid var(--doc-gray-200);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      transition: border-color 0.2s ease;
+    }
+
+    .doc-search-input:focus {
+      outline: none;
+      border-color: var(--doc-primary);
+      box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+    }
+
+    .doc-search-stats {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: var(--doc-gray-500);
+    }
+
+    .doc-records-index {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+    }
+
+    .doc-record-item {
+      display: flex;
+      align-items: flex-start;
+      padding: 16px;
+      margin-bottom: 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border-left: 4px solid transparent;
+      background: white;
+      border: 1px solid var(--doc-gray-200);
+    }
+
+    .doc-record-item:hover {
+      background: var(--doc-gray-50);
+      transform: translateY(-1px);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .doc-record-item.active {
+      background: linear-gradient(135deg, #e3f2fd, #f3e5f5);
+      border-left-color: var(--doc-primary);
+      border-color: var(--doc-primary);
+    }
+
+    .doc-record-item.modified {
+      border-left-color: var(--doc-warning);
+    }
+
+    .doc-record-status {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-right: 12px;
+      margin-top: 4px;
+      background: var(--doc-gray-300);
+    }
+
+    .doc-record-status.has-link {
+      background: var(--doc-info);
+    }
+
+    .doc-record-status.has-docs {
+      background: var(--doc-success);
+    }
+
+    .doc-record-status.modified {
+      background: var(--doc-warning);
+    }
+
+    .doc-record-item-title {
+      font-weight: 600;
+      color: var(--doc-gray-800);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .doc-modified-badge {
+      background: var(--doc-warning);
+      color: white;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 500;
+    }
+
+    .doc-record-item-meta {
+      display: flex;
+      gap: 12px;
+      font-size: 0.85rem;
+      color: var(--doc-gray-500);
+      margin-bottom: 8px;
+    }
+
+    .doc-record-item-tags {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .doc-mini-tag {
+      background: var(--doc-primary);
+      color: white;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 500;
+    }
+
+    /* Zone principale */
+    .doc-main-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: white;
+    }
+
+    .doc-main-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--doc-gray-200);
+      background: linear-gradient(135deg, var(--doc-primary), var(--doc-primary-dark));
+      color: white;
+    }
+
+    .doc-main-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .doc-main-body {
+      flex: 1;
+      padding: 24px;
+      overflow-y: auto;
+    }
+
+    /* Boutons */
+    .doc-action-buttons {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .doc-btn {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.9rem;
+    }
+
+    .doc-btn-primary {
+      background: linear-gradient(135deg, var(--doc-primary), var(--doc-primary-dark));
+      color: white;
+    }
+
+    .doc-btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
+      color: white;
+    }
+
+    .doc-btn-secondary {
+      background: var(--doc-gray-200);
+      color: var(--doc-gray-700);
+    }
+
+    .doc-btn-secondary:hover {
+      background: var(--doc-gray-300);
+      transform: translateY(-1px);
+      color: var(--doc-gray-700);
+    }
+
+    .doc-btn-success {
+      background: linear-gradient(135deg, var(--doc-success), var(--doc-success-dark));
+      color: white;
+    }
+
+    .doc-btn-success:hover {
+      color: white;
+      transform: translateY(-1px);
+    }
+
+    .doc-btn-danger {
+      background: var(--doc-danger);
+      color: white;
+    }
+
+    .doc-btn-danger:hover {
+      color: white;
+      transform: translateY(-1px);
+    }
+
+    /* Tags */
+    .doc-tags-container {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      padding: 16px;
+      background: var(--doc-gray-50);
+      border-radius: 8px;
+      border: 1px solid var(--doc-gray-200);
+    }
+
+    .doc-tag {
+      background: var(--doc-gray-200);
+      color: var(--doc-gray-700);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: 2px solid transparent;
+    }
+
+    .doc-tag:hover {
+      background: var(--doc-gray-300);
+    }
+
+    .doc-tag.active {
+      background: var(--doc-primary);
+      color: white;
+      border-color: var(--doc-primary-dark);
+    }
+
+    /* Formulaires */
+    .doc-form-container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .doc-form-section {
+      background: white;
+      padding: 24px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      border: 1px solid var(--doc-gray-200);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    }
+
+    .doc-form-section h4 {
+      color: var(--doc-gray-800);
+      margin-bottom: 20px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .doc-form-field {
+      margin-bottom: 16px;
+    }
+
+    .doc-form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .doc-form-field label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 600;
+      color: var(--doc-gray-700);
+    }
+
+    .doc-form-field input,
+    .doc-form-field textarea {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid var(--doc-gray-200);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      transition: border-color 0.2s ease;
+      font-family: inherit;
+    }
+
+    .doc-form-field input:focus,
+    .doc-form-field textarea:focus {
+      outline: none;
+      border-color: var(--doc-primary);
+      box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+    }
+
+    .doc-form-field textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+
+    /* États vides */
+    .doc-empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--doc-gray-500);
+    }
+
+    .doc-empty-state-icon {
+      font-size: 4rem;
+      margin-bottom: 16px;
+      opacity: 0.5;
+    }
+
+    .doc-empty-state-title {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: var(--doc-gray-700);
+    }
+
+    .doc-empty-state-description {
+      font-size: 1rem;
+      line-height: 1.6;
+    }
+
+    /* Vue détaillée */
+    .doc-record-detail {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .doc-record-detail-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 24px;
+      gap: 20px;
+    }
+
+    .doc-record-detail-title {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--doc-gray-800);
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .doc-view-mode-toggle {
+      display: flex;
+      background: var(--doc-gray-100);
+      border-radius: 8px;
+      padding: 4px;
+    }
+
+    .doc-view-mode-btn {
+      padding: 8px 16px;
+      border: none;
+      background: transparent;
+      color: var(--doc-gray-600);
+      cursor: pointer;
+      border-radius: 6px;
+      font-weight: 500;
+      transition: all 0.2s ease;
+    }
+
+    .doc-view-mode-btn.active {
+      background: white;
+      color: var(--doc-primary);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .doc-record-detail-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .doc-record-detail-body {
+      background: white;
+      border-radius: 12px;
+      padding: 24px;
+      border: 1px solid var(--doc-gray-200);
+    }
+
+    .doc-detail-meta {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+      padding: 20px;
+      background: var(--doc-gray-50);
+      border-radius: 8px;
+      border: 1px solid var(--doc-gray-200);
+    }
+
+    .doc-meta-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .doc-meta-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--doc-gray-600);
+    }
+
+    .doc-meta-value {
+      font-size: 0.95rem;
+      color: var(--doc-gray-800);
+    }
+
+    .doc-detail-section {
+      margin-bottom: 24px;
+    }
+
+    .doc-detail-section h5 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--doc-gray-800);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .doc-detail-section input,
+    .doc-detail-section textarea {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid var(--doc-gray-200);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    .doc-detail-section input:focus,
+    .doc-detail-section textarea:focus {
+      outline: none;
+      border-color: var(--doc-primary);
+      box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+    }
+
+    .doc-detail-section textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+
+    .doc-readonly-field {
+      background: var(--doc-gray-50) !important;
+      cursor: default;
+    }
+
+    .doc-modified-field {
+      border-color: var(--doc-warning) !important;
+      background: rgba(255, 193, 7, 0.05) !important;
+    }
+
+    .doc-detail-tags-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .doc-detail-tag {
+      background: var(--doc-primary);
+      color: white;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: 2px solid transparent;
+    }
+
+    .doc-detail-tag:hover {
+      background: var(--doc-primary-dark);
+    }
+
+    .doc-detail-tag.active {
+      border-color: var(--doc-warning);
+      box-shadow: 0 0 0 2px rgba(255, 193, 7, 0.3);
+    }
+
+    .doc-detail-link-display {
+      margin-top: 12px;
+      padding: 16px;
+      background: var(--doc-gray-50);
+      border-radius: 8px;
+      border: 1px solid var(--doc-gray-200);
+    }
+
+    .doc-detail-link-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-weight: 600;
+      color: var(--doc-gray-700);
+    }
+
+    .doc-detail-link-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .doc-detail-link-btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-decoration: none;
+      color: white;
+      background: linear-gradient(135deg, var(--doc-primary), var(--doc-primary-dark));
+    }
+
+    .doc-detail-link-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
+      color: white;
+    }
+
+    .doc-detail-files-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .doc-detail-file-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      background: var(--doc-gray-50);
+      border-radius: 8px;
+      border: 1px solid var(--doc-gray-200);
+      text-decoration: none;
+      color: inherit;
+      transition: all 0.2s ease;
+    }
+
+    .doc-detail-file-item:hover {
+      background: var(--doc-gray-100);
+      transform: translateY(-1px);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      color: inherit;
+    }
+
+    .doc-detail-file-icon {
+      font-size: 1.5rem;
+    }
+
+    .doc-detail-file-info {
+      flex: 1;
+    }
+
+    .doc-detail-file-name {
+      font-weight: 600;
+      color: var(--doc-gray-800);
+      margin-bottom: 2px;
+    }
+
+    .doc-detail-file-type {
+      font-size: 0.85rem;
+      color: var(--doc-gray-500);
+    }
+
+    /* Indicateurs */
+    .doc-edit-mode-indicator {
+      background: linear-gradient(135deg, var(--doc-warning), #e67e22);
+      color: white;
+      padding: 12px 20px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .doc-auto-save-indicator {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: var(--doc-success);
+      color: white;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 500;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      z-index: 1000;
+    }
+
+    .doc-auto-save-indicator.visible {
+      opacity: 1;
+    }
+
+    .doc-save-success {
+      background: var(--doc-success);
+      color: white;
+      padding: 12px 20px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-weight: 500;
+      text-align: center;
+    }
+
+    .doc-keyboard-shortcuts {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      background: rgba(0, 0, 0, 0.9);
+      color: white;
+      padding: 16px 20px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      z-index: 1000;
+    }
+
+    .doc-keyboard-shortcuts.visible {
+      opacity: 1;
+    }
+
+    .doc-fade-in {
+      animation: docFadeIn 0.3s ease-in;
+    }
+
+    @keyframes docFadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Pagination */
+    .doc-pagination {
+      padding: 16px 20px;
+      border-top: 1px solid var(--doc-gray-200);
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      background: var(--doc-gray-50);
+    }
+
+    /* Responsive design */
+    @media (max-width: 768px) {
+      .doc-app-container {
+        flex-direction: column;
+        height: auto;
+      }
+      
+      .doc-sidebar {
+        width: 100%;
+        min-width: 100%;
+        max-height: 400px; /* Hauteur fixe sur mobile */
+        border-right: none;
+        border-bottom: 1px solid var(--doc-gray-200);
+      }
+      
+      .doc-form-row {
+        grid-template-columns: 1fr;
+      }
+      
+      .doc-detail-meta {
+        grid-template-columns: 1fr;
+      }
+      
+      .doc-record-detail-header {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      
+      .doc-action-buttons {
+        flex-direction: column;
+        align-items: stretch;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- ======= Header ======= -->
+  <header id="header" class="header fixed-top d-flex align-items-center">
+    <div class="d-flex align-items-center justify-content-between">
+      <a href="./index.html" class="logo d-flex align-items-center">
+        <img src="./assets/img/logo.png" alt="">
+        <span class="d-none d-lg-block">NiceAdmin</span>
+      </a>
+      <i class="bi bi-list toggle-sidebar-btn"></i>
+    </div><!-- End Logo -->
+
+    <nav class="header-nav ms-auto">
+      <ul class="d-flex align-items-center">
+        <li class="nav-item d-block d-lg-none">
+          <a class="nav-link nav-icon search-bar-toggle " href="#">
+            <i class="bi bi-search"></i>
+          </a>
+        </li><!-- End Search Icon-->
+
+        <li class="nav-item dropdown">
+          <a class="nav-link nav-icon" href="#" data-bs-toggle="dropdown">
+            <i class="bi bi-bell"></i>
+            <span class="badge bg-primary badge-number">4</span>
+          </a><!-- End Notification Icon -->
+
+          <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow notifications">
+            <li class="dropdown-header">
+              You have 4 new notifications
+              <a href="#"><span class="badge rounded-pill bg-primary p-2 ms-2">View all</span></a>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li class="notification-item">
+              <i class="bi bi-exclamation-circle text-warning"></i>
+              <div>
+                <h4>Lorem Ipsum</h4>
+                <p>Quae dolorem earum veritatis oditseno</p>
+                <p>30 min. ago</p>
+              </div>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li class="notification-item">
+              <i class="bi bi-x-circle text-danger"></i>
+              <div>
+                <h4>Atque rerum nesciunt</h4>
+                <p>Quae dolorem earum veritatis oditseno</p>
+                <p>1 hr. ago</p>
+              </div>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li class="notification-item">
+              <i class="bi bi-check-circle text-success"></i>
+              <div>
+                <h4>Sit rerum fuga</h4>
+                <p>Quae dolorem earum veritatis oditseno</p>
+                <p>2 hrs. ago</p>
+              </div>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li class="notification-item">
+              <i class="bi bi-info-circle text-primary"></i>
+              <div>
+                <h4>Dicta reprehenderit</h4>
+                <p>Quae dolorem earum veritatis oditseno</p>
+                <p>4 hrs. ago</p>
+              </div>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li class="dropdown-footer">
+              <a href="#">Show all notifications</a>
+            </li>
+          </ul><!-- End Notification Dropdown Items -->
+        </li><!-- End Notification Nav -->
+
+        <li class="nav-item dropdown">
+          <a class="nav-link nav-icon" href="#" data-bs-toggle="dropdown">
+            <i class="bi bi-chat-left-text"></i>
+            <span class="badge bg-success badge-number">3</span>
+          </a><!-- End Messages Icon -->
+
+          <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow messages">
+            <li class="dropdown-header">
+              You have 3 new messages
+              <a href="#"><span class="badge rounded-pill bg-primary p-2 ms-2">View all</span></a>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li class="message-item">
+              <a href="#">
+                <img src="assets/img/messages-1.jpg" alt="" class="rounded-circle">
+                <div>
+                  <h4>Maria Hudson</h4>
+                  <p>Velit asperiores et ducimus soluta repudiandae labore officia est ut...</p>
+                  <p>4 hrs. ago</p>
+                </div>
+              </a>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li class="message-item">
+              <a href="#">
+                <img src="assets/img/messages-2.jpg" alt="" class="rounded-circle">
+                <div>
+                  <h4>Anna Nelson</h4>
+                  <p>Velit asperiores et ducimus soluta repudiandae labore officia est ut...</p>
+                  <p>6 hrs. ago</p>
+                </div>
+              </a>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li class="message-item">
+              <a href="#">
+                <img src="assets/img/messages-3.jpg" alt="" class="rounded-circle">
+                <div>
+                  <h4>David Muldon</h4>
+                  <p>Velit asperiores et ducimus soluta repudiandae labore officia est ut...</p>
+                  <p>8 hrs. ago</p>
+                </div>
+              </a>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li class="dropdown-footer">
+              <a href="#">Show all messages</a>
+            </li>
+          </ul><!-- End Messages Dropdown Items -->
+        </li><!-- End Messages Nav -->
+
+        <li class="nav-item dropdown pe-3">
+          <a class="nav-link nav-profile d-flex align-items-center pe-0" href="#" data-bs-toggle="dropdown">
+            <img src="assets/img/coluche-qui-rit.jpg" alt="Profile" class="rounded-circle">
+            <span class="d-none d-md-block dropdown-toggle ps-2">K. Anderson</span>
+          </a><!-- End Profile Iamge Icon -->
+
+          <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow profile">
+            <li class="dropdown-header">
+              <h6>Kevin Anderson</h6>
+              <span>Web Designer</span>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <a class="dropdown-item d-flex align-items-center" href="users-profile.html">
+                <i class="bi bi-person"></i>
+                <span>My Profile</span>
+              </a>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <a class="dropdown-item d-flex align-items-center" href="users-profile.html">
+                <i class="bi bi-gear"></i>
+                <span>Account Settings</span>
+              </a>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <a class="dropdown-item d-flex align-items-center" href="pages-faq.html">
+                <i class="bi bi-question-circle"></i>
+                <span>Need Help?</span>
+              </a>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <a class="dropdown-item d-flex align-items-center" href="#">
+                <i class="bi bi-box-arrow-right"></i>
+                <span>Sign Out</span>
+              </a>
+            </li>
+          </ul><!-- End Profile Dropdown Items -->
+        </li><!-- End Profile Nav -->
+      </ul>
+    </nav><!-- End Icons Navigation -->
+  </header><!-- End Header -->
+
+<!-- ======= Sidebar ======= -->
+<aside id="sidebar" class="sidebar">
+  <ul class="sidebar-nav" id="sidebar-nav">
+    
+    <!-- Accueil -->
+    <li class="nav-item">
+      <a class="nav-link" href="index.html">
+        <i class="bi bi-grid"></i>
+        <span>Accueil</span>
+      </a>
+    </li><!-- End Accueil -->
+
+    <!-- Divider -->
+    <li class="nav-heading">Gestion des documents</li>
+
+    <!-- Documents Manager -->
+    <li class="nav-item">
+      <a class="nav-link collapsed" href="gest_doc.html">
+        <i class="bi bi-file-earmark-text"></i>
+        <span>Gestionnaire Documents</span>
+      </a>
+    </li><!-- End Gestionnaire Documents -->
+
+    <!-- Document Manager -->
+    <li class="nav-item">
+      <a class="nav-link collapsed" href="document-manager.html">
+        <i class="bi bi-folder2-open"></i>
+        <span>Document Manager</span>
+      </a>
+    </li><!-- End Document Manager -->
+
+    <!-- Divider -->
+    <li class="nav-heading">Gestion du matériel</li>
+
+    <!-- Gestionnaire Matériel -->
+    <li class="nav-item">
+      <a class="nav-link collapsed" href="gest_mat.html">
+        <i class="bi bi-tools"></i>
+        <span>Gestionnaire Matériel</span>
+      </a>
+    </li><!-- End Gestionnaire Matériel -->
+
+    <!-- Divider -->
+    <li class="nav-heading">Informations & Activités</li>
+
+    <!-- Information Manager -->
+    <li class="nav-item">
+      <a class="nav-link collapsed" href="information-manager.html">
+        <i class="bi bi-info-circle"></i>
+        <span>Information Manager</span>
+      </a>
+    </li><!-- End Information Manager -->
+
+    <!-- Timeline Action -->
+    <li class="nav-item">
+      <a class="nav-link collapsed" href="timeline-action.html">
+        <i class="bi bi-clock-history"></i>
+        <span>Timeline Action</span>
+      </a>
+    </li><!-- End Timeline Action -->
+
+  </ul>
+</aside><!-- End Sidebar-->
+    <div class="main-container">
+        <!-- Header -->
+        <div class="header">
+            <h1><i class="bi bi-gear-fill me-2"></i>Formulaire de Fiabilisation</h1>
+            <p class="mb-0">Système de traitement des critères de réparation et sérialisation</p>
+        </div>
+
+        <!-- Content -->
+        <div class="content">
+            <!-- Step Indicator -->
+            <div class="step-indicator">
+                <span class="step active" id="step-1">1. Informations</span>
+                <span class="step" id="step-2">2. Critères</span>
+                <span class="step" id="step-3">3. Sérialisation</span>
+                <span class="step" id="step-4">4. Résultat</span>
+            </div>
+
+            <div class="row">
+                <!-- Left Column - Forms -->
+                <div class="col-lg-6">
+                    <!-- Step 1: Basic Information -->
+                    <div class="form-section" id="section-1">
+                        <h5 class="mb-3"><i class="bi bi-info-circle-fill text-primary me-2"></i>Informations de base
+                        </h5>
+
+                        <div class="mb-3">
+                            <label for="atlc" class="form-label">ATLC *</label>
+                            <input type="text" class="form-control" id="atlc" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="motCle" class="form-label">Mot Clé *</label>
+                            <input type="text" class="form-control" id="motCle" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="emploi" class="form-label">Emploi (programme d'armement)</label>
+                            <input type="text" class="form-control" id="emploi">
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Description</label>
+                            <input type="text" class="form-control" id="description">
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="logistique" class="form-label">Commentaire logistique</label>
+                            <input type="text" class="form-control" id="logistique">
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-outline-secondary" onclick="resetAll()">
+                                <i class="bi bi-arrow-clockwise me-1"></i>Réinitialiser
+                            </button>
+                            <button type="button" class="btn btn-primary" onclick="goToStep(2)">
+                                Suivant <i class="bi bi-arrow-right ms-1"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Criteria -->
+                    <div class="form-section hidden" id="section-2">
+                        <h5 class="mb-3"><i class="bi bi-calculator-fill text-warning me-2"></i>Calcul des critères</h5>
+
+                        <div class="criteria-section">
+                            <h6>Type d'objet :</h6>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="typeObjet" id="article"
+                                    value="article" onchange="showCriteria()">
+                                <label class="form-check-label" for="article">Article</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="typeObjet" id="materiel"
+                                    value="materiel" onchange="showCriteria()">
+                                <label class="form-check-label" for="materiel">Matériel</label>
+                            </div>
+                        </div>
+
+                        <!-- Article Criteria -->
+                        <div id="criteresArticle" class="criteria-section hidden">
+                            <h6>Critères pour Article :</h6>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="consommable">
+                                <label class="form-check-label" for="consommable">Consommable</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="nonReparableArticle">
+                                <label class="form-check-label" for="nonReparableArticle">Non Réparable</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="nonEchangeableGarantie">
+                                <label class="form-check-label" for="nonEchangeableGarantie">Non Échangeable (Garantie
+                                    ou MCO)</label>
+                            </div>
+                        </div>
+
+                        <!-- Material Criteria -->
+                        <div id="criteresMateriel" class="criteria-section hidden">
+                            <h6>Critères pour Matériel :</h6>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="reparableLocalement">
+                                <label class="form-check-label" for="reparableLocalement">Réparable Localement</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="echangeableLocalement">
+                                <label class="form-check-label" for="echangeableLocalement">Échangeable
+                                    Localement</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="reparableCNSO">
+                                <label class="form-check-label" for="reparableCNSO">Réparable au CNSO</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="reformableCNSO">
+                                <label class="form-check-label" for="reformableCNSO">Réformable au CNSO</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="reparableIndustriel">
+                                <label class="form-check-label" for="reparableIndustriel">Réparable par
+                                    Industriel</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="transiterCNSO">
+                                <label class="form-check-label" for="transiterCNSO">Doit Transiter par le CNSO</label>
+                            </div>
+                        </div>
+
+                        <button class="btn btn-success w-100 mb-3" onclick="calculateCriteria()">
+                            <i class="bi bi-calculator me-1"></i>Calculer les Critères
+                        </button>
+
+                        <div id="resultatCriteres" class="result-box">
+                            <i class="bi bi-info-circle me-1"></i>Sélectionnez le type d'objet et les critères.
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-outline-secondary" onclick="goToStep(1)">
+                                <i class="bi bi-arrow-left me-1"></i>Précédent
+                            </button>
+                            <button type="button" class="btn btn-primary" onclick="goToStep(3)">
+                                Suivant <i class="bi bi-arrow-right ms-1"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Serialization -->
+                    <div class="form-section hidden" id="section-3">
+                        <h5 class="mb-3"><i class="bi bi-tag-fill text-info me-2"></i>Détermination de la sérialisation
+                        </h5>
+
+                        <div class="criteria-section">
+                            <h6>Critères de sérialisation :</h6>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="critereSerial" value="non">
+                                <label class="form-check-label">Non réparable</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="critereSerial" value="local">
+                                <label class="form-check-label">Réparable en local</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="critereSerial" value="centrale">
+                                <label class="form-check-label">Réparable en centrale</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="critereSerial" value="externe">
+                                <label class="form-check-label">Réparable par prestataire externe</label>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="prixMateriel" class="form-label">Prix du matériel (€)</label>
+                            <input type="number" class="form-control" id="prixMateriel" min="0" step="0.01">
+                        </div>
+
+                        <button class="btn btn-success w-100 mb-3" onclick="calculateSerialization()">
+                            <i class="bi bi-tag me-1"></i>Déterminer la Sérialisation
+                        </button>
+
+                        <div id="resultatSerialization" class="result-box">
+                            <i class="bi bi-info-circle me-1"></i>Sélectionnez les critères et le prix.
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-outline-secondary" onclick="goToStep(2)">
+                                <i class="bi bi-arrow-left me-1"></i>Précédent
+                            </button>
+                            <button type="button" class="btn btn-primary" onclick="goToStep(4)">
+                                Finaliser <i class="bi bi-arrow-right ms-1"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 4: Results -->
+                    <div class="form-section hidden" id="section-4">
+                        <h5 class="mb-3"><i class="bi bi-check2-square-fill text-success me-2"></i>Résultats finaux</h5>
+
+                        <div class="alert alert-success">
+                            <h6><i class="bi bi-check-circle me-1"></i>Traitement terminé avec succès</h6>
+                            <p class="mb-0">Les textes de fiabilisation ont été générés automatiquement.</p>
+                        </div>
+
+                        <button type="button" class="btn btn-outline-secondary" onclick="goToStep(3)">
+                            <i class="bi bi-arrow-left me-1"></i>Précédent
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Column - Results -->
+                <div class="col-lg-6">
+                    <!-- Generated Text -->
+                    <div class="form-section">
+                        <h5 class="mb-3"><i class="bi bi-file-text-fill text-success me-2"></i>Texte de fiabilisation
+                        </h5>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">
+                                Procédure simplifiée
+                                <span id="countPS" class="badge bg-secondary">0</span> caractères
+                            </label>
+                            <textarea id="textAreaPS" class="form-control" rows="4" readonly></textarea>
+                            <button type="button" class="btn btn-outline-primary btn-sm mt-2"
+                                onclick="copyText('textAreaPS')">
+                                <i class="bi bi-clipboard me-1"></i>Copier
+                            </button>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">
+                                Procédure complète
+                                <span id="countPC" class="badge bg-secondary">0</span> caractères
+                            </label>
+                            <textarea id="textAreaPC" class="form-control" rows="6" readonly></textarea>
+                            <button type="button" class="btn btn-outline-primary btn-sm mt-2"
+                                onclick="copyText('textAreaPC')">
+                                <i class="bi bi-clipboard me-1"></i>Copier
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Procedure Checklist -->
+                    <div class="form-section">
+                        <h5 class="mb-3"><i class="bi bi-list-check text-primary me-2"></i>Procédure à suivre</h5>
+
+                        <div class="criteria-section">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="check1">
+                                <label class="form-check-label" for="check1">
+                                    <strong>Étape 1 :</strong> Aller dans SILICIUM
+                                </label>
+                            </div>
+                            <small class="text-muted">Cliquer sur "NNO sans critères de réparabilité"</small>
+                        </div>
+
+                        <div class="criteria-section">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="check2">
+                                <label class="form-check-label" for="check2">
+                                    <strong>Étape 2 :</strong> Rechercher le prix
+                                </label>
+                            </div>
+                            <small class="text-muted">Ouvrir l'onglet "RA CE"</small>
+                        </div>
+
+                        <div class="criteria-section">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="check3">
+                                <label class="form-check-label" for="check3">
+                                    <strong>Étape 3 :</strong> Déterminer la sérialisation
+                                </label>
+                            </div>
+                            <small class="text-muted">Voir conditions selon type d'objet</small>
+                        </div>
+
+                        <div class="criteria-section">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="check4">
+                                <label class="form-check-label" for="check4">
+                                    <strong>Étape 4 :</strong> Renseigner l'ATLC
+                                </label>
+                            </div>
+                            <small class="text-muted">Remplacer "ATLC1" par "ATLC2" si nécessaire</small>
+                        </div>
+
+                        <!-- Important Alerts -->
+                        <div class="alert alert-warning mt-3">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                            <strong>Important :</strong> Matériel Sérialisé si > 400 € OU décision des "admin-ref"
+                        </div>
+
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle-fill me-1"></i>
+                            Il existe la procédure <strong>"simplifiée"</strong> et la procédure
+                            <strong>"complète"</strong>
+                        </div>
+
+                        <div class="alert alert-danger">
+                            <i class="bi bi-exclamation-octagon-fill me-1"></i>
+                            Garder les informations logistiques déjà présentes et indiquer <strong>---</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentStep = 1;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function () {
+            setupListeners();
+            generateText();
+        });
+
+        function setupListeners() {
+            // Input listeners for real-time text generation
+            const inputs = ['atlc', 'motCle', 'emploi', 'description', 'logistique'];
+            inputs.forEach(id => {
+                document.getElementById(id).addEventListener('input', generateText);
+            });
+        }
+
+        function goToStep(step) {
+            // Hide all sections
+            for (let i = 1; i <= 4; i++) {
+                document.getElementById(`section-${i}`).classList.add('hidden');
+                document.getElementById(`step-${i}`).classList.remove('active', 'completed');
+            }
+
+            // Show target section
+            document.getElementById(`section-${step}`).classList.remove('hidden');
+            document.getElementById(`step-${step}`).classList.add('active');
+
+            // Mark previous steps as completed
+            for (let i = 1; i < step; i++) {
+                document.getElementById(`step-${i}`).classList.add('completed');
+            }
+
+            currentStep = step;
+            generateText();
+        }
+
+        function showCriteria() {
+            const typeObjet = document.querySelector('input[name="typeObjet"]:checked');
+            const articleDiv = document.getElementById('criteresArticle');
+            const materielDiv = document.getElementById('criteresMateriel');
+
+            articleDiv.classList.add('hidden');
+            materielDiv.classList.add('hidden');
+
+            if (typeObjet) {
+                if (typeObjet.value === 'article') {
+                    articleDiv.classList.remove('hidden');
+                } else {
+                    materielDiv.classList.remove('hidden');
+                }
+            }
+        }
+
+        function calculateCriteria() {
+            const typeObjet = document.querySelector('input[name="typeObjet"]:checked');
+            const resultDiv = document.getElementById('resultatCriteres');
+
+            if (!typeObjet) {
+                resultDiv.innerHTML = '<i class="bi bi-exclamation-triangle text-warning me-1"></i>Veuillez sélectionner un type d\'objet.';
+                return;
+            }
+
+            let criteres = [];
+            let serializable = false;
+
+            if (typeObjet.value === 'article') {
+                if (document.getElementById('consommable').checked) criteres.push('Consommable');
+                if (document.getElementById('nonReparableArticle').checked) criteres.push('Non Réparable');
+                if (document.getElementById('nonEchangeableGarantie').checked) criteres.push('Non Échangeable');
+                serializable = criteres.length === 0;
+            } else {
+                if (document.getElementById('reparableLocalement').checked) criteres.push('Réparable Localement');
+                if (document.getElementById('echangeableLocalement').checked) criteres.push('Échangeable Localement');
+                if (document.getElementById('reparableCNSO').checked) criteres.push('Réparable au CNSO');
+                if (document.getElementById('reformableCNSO').checked) criteres.push('Réformable au CNSO');
+                if (document.getElementById('reparableIndustriel').checked) criteres.push('Réparable par Industriel');
+                if (document.getElementById('transiterCNSO').checked) criteres.push('Transiter par CNSO');
+                serializable = criteres.length > 0;
+            }
+
+            const result = `
+                <h6><i class="bi bi-check-circle-fill text-success me-1"></i>Analyse des critères :</h6>
+                <p><strong>Type :</strong> ${typeObjet.value}</p>
+                <p><strong>Critères :</strong> ${criteres.length > 0 ? criteres.join(', ') : 'Aucun'}</p>
+                <p><strong>Recommandation :</strong> ${serializable ?
+                    '<span class="text-success">✓ Sérialisation recommandée</span>' :
+                    '<span class="text-warning">⚠ Sérialisation non recommandée</span>'}</p>
+            `;
+
+            resultDiv.innerHTML = result;
+        }
+
+        function calculateSerialization() {
+            const critere = document.querySelector('input[name="critereSerial"]:checked');
+            const prix = parseFloat(document.getElementById('prixMateriel').value) || 0;
+            const resultDiv = document.getElementById('resultatSerialization');
+
+            if (!critere) {
+                resultDiv.innerHTML = '<i class="bi bi-exclamation-triangle text-warning me-1"></i>Veuillez sélectionner un critère.';
+                return;
+            }
+
+            let serializable = false;
+            let raison = '';
+
+            if (prix > 400) {
+                serializable = true;
+                raison = `Prix supérieur à 400€ (${prix}€)`;
+            } else if (critere.value !== 'non') {
+                serializable = true;
+                raison = 'Matériel réparable';
+            } else {
+                raison = 'Matériel non réparable et prix < 400€';
+            }
+
+            const result = `
+                <h6><i class="bi bi-tag-fill text-info me-1"></i>Résultat de la sérialisation :</h6>
+                <p><strong>Prix :</strong> ${prix}€</p>
+                <p><strong>Critère :</strong> ${critere.nextElementSibling.textContent}</p>
+                <p><strong>Décision :</strong> ${serializable ?
+                    '<span class="text-success">✓ SÉRIALISATION REQUISE</span>' :
+                    '<span class="text-danger">✗ PAS DE SÉRIALISATION</span>'}</p>
+                <p><strong>Raison :</strong> ${raison}</p>
+            `;
+
+            resultDiv.innerHTML = result;
+        }
+
+        function generateText() {
+            const atlc = document.getElementById('atlc').value;
+            const motCle = document.getElementById('motCle').value;
+            const emploi = document.getElementById('emploi').value;
+            const description = document.getElementById('description').value;
+            const logistique = document.getElementById('logistique').value;
+
+            // Simplified procedure
+            let textPS = '';
+            if (atlc && motCle) {
+                textPS = `®${motCle}`;
+                if (emploi) textPS += ` / ${emploi}`;
+                if (description) textPS += ` : ${description}`;
+                if (logistique) textPS += `\n--- ${logistique} ---`;
+            }
+
+            // Complete procedure
+            let textPC = textPS;
+            if (textPS) {
+                textPC += `\n\n${atlc || 'ATLC2'} : ${emploi || motCle} : ${description || 'Description technique'}`;
+                if (logistique) textPC += `\n--- INFORMATIONS LOGISTIQUES ---\n${logistique}`;
+            }
+
+            // Update text areas
+            updateTextArea('textAreaPS', textPS);
+            updateTextArea('textAreaPC', textPC);
+        }
+
+        function updateTextArea(id, text) {
+            const textarea = document.getElementById(id);
+            textarea.value = text;
+
+            const length = text.length;
+            const countId = id === 'textAreaPS' ? 'countPS' : 'countPC';
+            document.getElementById(countId).textContent = length;
+        }
+
+        function copyText(textareaId) {
+            const textarea = document.getElementById(textareaId);
+            textarea.select();
+            document.execCommand('copy');
+
+            // Show feedback
+            const button = event.target.closest('button');
+            const originalText = button.innerHTML;
+            button.innerHTML = '<i class="bi bi-check me-1"></i>Copié !';
+            button.classList.add('btn-success');
+            button.classList.remove('btn-outline-primary');
+
+            setTimeout(() => {
+                button.innerHTML = originalText;
+                button.classList.remove('btn-success');
+                button.classList.add('btn-outline-primary');
+            }, 2000);
+        }
+
+        function resetAll() {
+            // Reset all forms
+            document.querySelectorAll('input').forEach(input => {
+                if (input.type === 'checkbox' || input.type === 'radio') {
+                    input.checked = false;
+                } else {
+                    input.value = '';
+                }
+            });
+
+            // Hide criteria sections
+            document.getElementById('criteresArticle').classList.add('hidden');
+            document.getElementById('criteresMateriel').classList.add('hidden');
+
+            // Reset results
+            document.getElementById('resultatCriteres').innerHTML = '<i class="bi bi-info-circle me-1"></i>Sélectionnez le type d\'objet et les critères.';
+            document.getElementById('resultatSerialization').innerHTML = '<i class="bi bi-info-circle me-1"></i>Sélectionnez les critères et le prix.';
+
+            // Reset text areas
+            generateText();
+
+            // Go back to step 1
+            goToStep(1);
+        }
+    </script>
+<!-- ======= Footer ======= -->
+<footer id="footer" class="footer">
+    <div class="copyright">
+      &copy; Copyright <strong><span>NiceAdmin</span></strong>. All Rights Reserved
+    </div>
+    <div class="credits">
+      Designed by <a href="https://bootstrapmade.com/">BootstrapMade</a>
+    </div>
+  </footer><!-- End Footer -->
+
+  <a href="#" class="back-to-top d-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-short"></i></a>
+
+  <!-- React Scripts avec CDN fiable -->
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.development.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.development.js"></script>
+
+  <!-- Vendor JS Files -->
+  <script src="./assets/vendor/apexcharts/apexcharts.min.js"></script>
+  <script src="./assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="./assets/vendor/chart.js/chart.umd.js"></script>
+  <script src="./assets/vendor/echarts/echarts.min.js"></script>
+  <script src="./assets/vendor/quill/quill.min.js"></script>
+  <script src="./assets/vendor/simple-datatables/simple-datatables.js"></script>
+  <script src="./assets/vendor/tinymce/tinymce.min.js"></script>
+  <script src="./assets/vendor/php-email-form/validate.js"></script>
+
+  <!-- Template Main JS File -->
+  <script src="./assets/js/main.js"></script>
+
+  <!-- Vérification et initialisation React -->
+  <script>
+    // Attendre que tous les scripts soient chargés
+    window.addEventListener('load', function() {
+      setTimeout(function() {
+        if (typeof React !== 'undefined' && typeof ReactDOM !== 'undefined') {
+          console.log('React et ReactDOM sont disponibles');
+          initApp();
+        } else {
+          console.error('React ou ReactDOM non disponibles');
+          document.getElementById('root').innerHTML = `
+            <div style="padding: 40px; text-align: center; color: #dc3545;">
+              <h3>⚠️ Erreur de chargement</h3>
+              <p>Les bibliothèques React n'ont pas pu être chargées.</p>
+              <p>Veuillez vérifier votre connexion internet et recharger la page.</p>
+              <button onclick="location.reload()" style="padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer;">
+                Recharger la page
+              </button>
+            </div>
+          `;
+        }
+      }, 500); // Attendre 500ms pour s'assurer que tout est chargé
+    });
+  </script>
+
+  <script>
+    // Fonction pour initialiser l'application React
+    function initApp() {
+      console.log('Initialisation de l\'application React...');
+      
+      const { useState, useEffect, createElement, useMemo, useCallback, useRef } = React;
+
+    // Fonctions utilitaires
+    function convertSlashes(str) {
+      return str.replaceAll("\\", "/");
+    }
+
+    function toHyperlink(text) {
+      if (!text) return "";
+      let cleaned = convertSlashes(text.trim());
+      if (/^[a-zA-Z]:\//.test(cleaned) || cleaned.startsWith("/")) {
+        return "file://" + cleaned;
+      }
+      if (/^(https?|ftp|mailto):\/\//i.test(cleaned)) return cleaned;
+      if (/^[a-zA-Z0-9][a-zA-Z0-9.+-]*:/.test(cleaned)) return cleaned;
+      return "https://" + cleaned;
+    }
+
+    function getLinkType(text) {
+      if (!text) return "";
+      let cleaned = convertSlashes(text.trim());
+      if (/^[a-zA-Z]:\//.test(cleaned) || cleaned.startsWith("/")) return "Fichier local";
+      if (/^https?:\/\//i.test(cleaned)) return "Lien web";
+      if (/^ftp:\/\//i.test(cleaned)) return "Serveur FTP";
+      if (/^mailto:/i.test(cleaned)) return "Email";
+      return "Lien externe";
+    }
+
+    function getFileIcon(url) {
+      const ext = url.split('.').pop()?.toLowerCase() || '';
+      const iconMap = {
+        'pdf': '📄', 'doc': '📝', 'docx': '📝', 'xls': '📊', 'xlsx': '📊',
+        'ppt': '📽️', 'pptx': '📽️', 'jpg': '🖼️', 'jpeg': '🖼️', 'png': '🖼️',
+        'gif': '🖼️', 'mp4': '🎥', 'mp3': '🎵', 'zip': '📦', 'txt': '📃'
+      };
+      return iconMap[ext] || '📎';
+    }
+
+    function formatDate(dateString) {
+      return new Date(dateString).toLocaleDateString('fr-FR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function getPrefixMessage(text) {
+      if (!text.trim()) return "";
+      let trimmed = text.trim();
+      if (/^(file:\/\/|https?:\/\/|ftp:\/\/|mailto:)/i.test(trimmed))
+        return "Préfixe détecté dans le lien, conversion directe.";
+      if (/^[a-zA-Z]:\\|^[a-zA-Z]:\/|^\//.test(trimmed))
+        return "Préfixe 'file://' ajouté automatiquement pour un lien local.";
+      if (/^[\w\.-]+\.[a-z]{2,}/i.test(trimmed))
+        return "Préfixe 'https://' ajouté automatiquement pour un lien externe.";
+      return "Préfixe ajouté automatiquement : file:// pour un chemin local, https:// pour un lien externe.";
+    }
+
+    // Hook pour la sauvegarde automatique
+    function useAutoSave(callback, delay = 2000) {
+      const [isAutoSaving, setIsAutoSaving] = useState(false);
+      const timeoutRef = useRef();
+
+      const triggerAutoSave = useCallback(() => {
+        if (timeoutRef.current) {
+          clearTimeout(timeoutRef.current);
+        }
+        
+        timeoutRef.current = setTimeout(() => {
+          setIsAutoSaving(true);
+          callback();
+          setTimeout(() => setIsAutoSaving(false), 1500);
+        }, delay);
+      }, [callback, delay]);
+
+      useEffect(() => {
+        return () => {
+          if (timeoutRef.current) {
+            clearTimeout(timeoutRef.current);
+          }
+        };
+      }, []);
+
+      return { triggerAutoSave, isAutoSaving };
+    }
+
+    // Composant principal de l'application
+    function App() {
+      const [records, setRecords] = useState([]);
+      const [originalRecords, setOriginalRecords] = useState(new Map());
+      const [modifiedRecords, setModifiedRecords] = useState(new Set());
+      const [saveMessages, setSaveMessages] = useState({});
+      const [currentView, setCurrentView] = useState('index');
+      const [selectedRecordId, setSelectedRecordId] = useState(null);
+      const [editMode, setEditMode] = useState(false);
+      const [sidebarCollapsed, setSidebarCollapsed] = useState(false); // Toujours false
+      const [searchTerm, setSearchTerm] = useState("");
+      const [currentPage, setCurrentPage] = useState(1);
+      const [selectedTag, setSelectedTag] = useState("");
+      const [showKeyboardShortcuts, setShowKeyboardShortcuts] = useState(false);
+      const [fields, setFields] = useState({
+        title: "", emitters: "", recipients: "", link: "",
+        text: "", tags: "", files: []
+      });
+
+      const recordsPerPage = 12;
+
+      // Auto-sauvegarde pour les modifications
+      const autoSaveCallback = useCallback(() => {
+        if (selectedRecordId && modifiedRecords.has(selectedRecordId)) {
+          saveRecordChanges(selectedRecordId);
+        }
+      }, [selectedRecordId, modifiedRecords]);
+
+      const { triggerAutoSave, isAutoSaving } = useAutoSave(autoSaveCallback, 3000);
+
+      // Chargement et sauvegarde des données
+      useEffect(() => {
+        try {
+          const saved = JSON.parse(localStorage.getItem("records") || "[]");
+          if (Array.isArray(saved)) {
+            setRecords(saved);
+            const originalMap = new Map();
+            saved.forEach(record => {
+              originalMap.set(record.id, { ...record });
+            });
+            setOriginalRecords(originalMap);
+          }
+        } catch (e) {
+          console.error("Erreur lors du chargement:", e);
+        }
+      }, []);
+
+      useEffect(() => {
+        try {
+          localStorage.setItem("records", JSON.stringify(records));
+        } catch (e) {
+          console.error("Erreur lors de la sauvegarde:", e);
+        }
+      }, [records]);
+
+      // Gestion des raccourcis clavier
+      useEffect(() => {
+        const handleKeyDown = (e) => {
+          // Ctrl+S pour sauvegarder
+          if (e.ctrlKey && e.key === 's') {
+            e.preventDefault();
+            if (selectedRecordId && modifiedRecords.has(selectedRecordId)) {
+              saveRecordChanges(selectedRecordId);
+            }
+          }
+          // Ctrl+E pour basculer en mode édition
+          if (e.ctrlKey && e.key === 'e') {
+            e.preventDefault();
+            if (currentView === 'detail') {
+              setEditMode(!editMode);
+            }
+          }
+          // Ctrl+N pour nouvelle fiche
+          if (e.ctrlKey && e.key === 'n') {
+            e.preventDefault();
+            setCurrentView('form');
+          }
+          // F1 pour afficher les raccourcis
+          if (e.key === 'F1') {
+            e.preventDefault();
+            setShowKeyboardShortcuts(!showKeyboardShortcuts);
+          }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+      }, [editMode, selectedRecordId, modifiedRecords, currentView, showKeyboardShortcuts]);
+
+      // Filtrage et pagination des fiches
+      const filteredRecords = useMemo(() => {
+        return records.filter(record => {
+          if (selectedTag && !(record.tags || []).includes(selectedTag)) {
+            return false;
+          }
+
+          if (!searchTerm) return true;
+          const searchLower = searchTerm.toLowerCase();
+          return (
+            record.title?.toLowerCase().includes(searchLower) ||
+            record.emitters?.toLowerCase().includes(searchLower) ||
+            record.recipients?.toLowerCase().includes(searchLower) ||
+            record.text?.toLowerCase().includes(searchLower) ||
+            (record.tags || []).some(tag => tag.toLowerCase().includes(searchLower))
+          );
+        }).sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+      }, [records, searchTerm, selectedTag]);
+
+      const paginatedRecords = useMemo(() => {
+        const startIndex = (currentPage - 1) * recordsPerPage;
+        return filteredRecords.slice(startIndex, startIndex + recordsPerPage);
+      }, [filteredRecords, currentPage]);
+
+      const totalPages = Math.ceil(filteredRecords.length / recordsPerPage);
+
+      // Fonction pour détecter si une fiche a été modifiée
+      const isRecordModified = (recordId, currentRecord) => {
+        const original = originalRecords.get(recordId);
+        if (!original) return false;
+        
+        return (
+          original.title !== currentRecord.title ||
+          original.emitters !== currentRecord.emitters ||
+          original.recipients !== currentRecord.recipients ||
+          original.link !== currentRecord.link ||
+          original.text !== currentRecord.text ||
+          JSON.stringify(original.tags || []) !== JSON.stringify(currentRecord.tags || [])
+        );
+      };
+
+      // Fonction pour marquer une fiche comme modifiée
+      const markAsModified = (recordId) => {
+        setModifiedRecords(prev => new Set([...prev, recordId]));
+        setSaveMessages(prev => {
+          const newMessages = { ...prev };
+          delete newMessages[recordId];
+          return newMessages;
+        });
+        triggerAutoSave();
+      };
+
+      // Fonction pour sauvegarder les modifications d'une fiche
+      const saveRecordChanges = (recordId) => {
+        const record = records.find(r => r.id === recordId);
+        if (record) {
+          setOriginalRecords(prev => new Map(prev.set(recordId, { ...record })));
+          setModifiedRecords(prev => {
+            const newSet = new Set(prev);
+            newSet.delete(recordId);
+            return newSet;
+          });
+          setSaveMessages(prev => ({
+            ...prev,
+            [recordId]: "Modifications sauvegardées avec succès !"
+          }));
+          setTimeout(() => {
+            setSaveMessages(prev => {
+              const newMessages = { ...prev };
+              delete newMessages[recordId];
+              return newMessages;
+            });
+          }, 3000);
+        }
+      };
+
+      // Fonction pour gérer les changements avec détection
+      const handleRecordChange = (recordId, field, value) => {
+        setRecords(prev => {
+          const updated = prev.map(r => {
+            if (r.id === recordId) {
+              const updatedRecord = { ...r, [field]: value };
+              if (isRecordModified(recordId, updatedRecord)) {
+                markAsModified(recordId);
+              } else {
+                setModifiedRecords(prevMod => {
+                  const newSet = new Set(prevMod);
+                  newSet.delete(recordId);
+                  return newSet;
+                });
+              }
+              return updatedRecord;
+            }
+            return r;
+          });
+          return updated;
+        });
+      };
+
+      // Gestion du collage d'images
+      const handlePasteImage = e => {
+        const items = e.clipboardData.items;
+        for (let item of items) {
+          if (item.type.startsWith("image")) {
+            const blob = item.getAsFile();
+            const reader = new FileReader();
+            reader.onload = () => {
+              setFields(f => ({
+                ...f,
+                files: [...f.files, {
+                  id: Date.now() + Math.random(),
+                  name: 'capture_' + new Date().toISOString().slice(0,19) + '.png',
+                  type: 'image/png',
+                  dataUrl: reader.result
+                }]
+              }));
+            };
+            reader.readAsDataURL(blob);
+          }
+        }
+      };
+
+      // Ajout d'une nouvelle fiche
+      const addRecord = () => {
+        if (!fields.title.trim() || !fields.text.trim()) return;
+
+        const newRecord = {
+          id: Date.now(),
+          title: fields.title.trim(),
+          emitters: fields.emitters.trim(),
+          recipients: fields.recipients.trim(),
+          link: fields.link.trim(),
+          text: fields.text.trim(),
+          tags: fields.tags.split(',').map(t => t.trim()).filter(Boolean),
+          documents: fields.files,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+
+        setRecords(prev => [newRecord, ...prev]);
+        setOriginalRecords(prev => new Map(prev.set(newRecord.id, { ...newRecord })));
+        setFields({
+          title: "", emitters: "", recipients: "", link: "",
+          text: "", tags: "", files: []
+        });
+        setCurrentView('detail');
+        setSelectedRecordId(newRecord.id);
+        setEditMode(false);
+      };
+
+      // Suppression d'une fiche
+      const removeRecord = (id) => {
+        if (window.confirm("Êtes-vous sûr de vouloir supprimer cette fiche ?")) {
+          setRecords(prev => prev.filter(r => r.id !== id));
+          setOriginalRecords(prev => {
+            const newMap = new Map(prev);
+            newMap.delete(id);
+            return newMap;
+          });
+          setModifiedRecords(prev => {
+            const newSet = new Set(prev);
+            newSet.delete(id);
+            return newSet;
+          });
+          if (selectedRecordId === id) {
+            setCurrentView('index');
+            setSelectedRecordId(null);
+            setEditMode(false);
+          }
+        }
+      };
+
+      // Upload de fichiers
+      const handleFileUpload = e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          setFields(f => ({
+            ...f,
+            files: [...f.files, {
+              id: Date.now(),
+              name: file.name,
+              type: file.type,
+              dataUrl: reader.result
+            }]
+          }));
+        };
+        reader.readAsDataURL(file);
+      };
+
+      // Sélection d'une fiche
+      const selectRecord = (recordId) => {
+        // Vérifier s'il y a des modifications non sauvegardées
+        if (selectedRecordId && modifiedRecords.has(selectedRecordId)) {
+          if (window.confirm("Vous avez des modifications non sauvegardées. Voulez-vous les sauvegarder avant de changer de fiche ?")) {
+            saveRecordChanges(selectedRecordId);
+          }
+        }
+        
+        setSelectedRecordId(recordId);
+        setCurrentView('detail');
+        setEditMode(false);
+      };
+
+      // Obtenir la fiche sélectionnée
+      const selectedRecord = records.find(r => r.id === selectedRecordId);
+
+      // Extraction des tags uniques
+      const allTags = useMemo(() => {
+        return Array.from(new Set(records.flatMap(r => r.tags || []))).sort();
+      }, [records]);
+
+      // Rendu de l'élément de fiche dans l'index
+      const renderRecordItem = (record) => {
+        const hasLink = Boolean(record.link);
+        const hasDocs = Boolean(record.documents?.length);
+        const isModified = modifiedRecords.has(record.id);
+        
+        let statusClass = '';
+        if (isModified) statusClass = 'modified';
+        else if (hasLink) statusClass = 'has-link';
+        else if (hasDocs) statusClass = 'has-docs';
+
+        return createElement("div", {
+          key: record.id,
+          className: `doc-record-item ${selectedRecordId === record.id ? 'active' : ''} ${isModified ? 'modified' : ''}`,
+          onClick: () => selectRecord(record.id)
+        },
+          createElement("div", { className: `doc-record-status ${statusClass}` }),
+          createElement("div", { style: { flex: 1 } },
+            createElement("div", { className: "doc-record-item-title" }, 
+              record.title || "Sans titre",
+              isModified && createElement("span", { className: "doc-modified-badge" }, "Modifié")
+            ),
+            createElement("div", { className: "doc-record-item-meta" },
+              createElement("span", null, "📅 ", formatDate(record.createdAt || new Date().toISOString())),
+              record.emitters && createElement("span", null, "👤 ", record.emitters)
+            ),
+            record.tags && record.tags.length > 0 && createElement("div", { className: "doc-record-item-tags" },
+              record.tags.slice(0, 3).map((tag, i) =>
+                createElement("span", { key: i, className: "doc-mini-tag" }, tag)
+              ),
+              record.tags.length > 3 && createElement("span", { className: "doc-mini-tag" }, `+${record.tags.length - 3}`)
+            )
+          )
+        );
+      };
+
+      // Rendu de la pagination
+      const renderPagination = () => {
+        if (totalPages <= 1) return null;
+
+        const pages = [];
+        const maxVisiblePages = 5;
+        const startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+        const endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+
+        if (startPage > 1) {
+          pages.push(createElement("button", {
+            key: 1,
+            className: "doc-btn doc-btn-secondary",
+            style: { padding: '8px 12px', fontSize: '0.8rem' },
+            onClick: () => setCurrentPage(1)
+          }, "1"));
+          if (startPage > 2) {
+            pages.push(createElement("span", { key: "ellipsis1", style: { padding: '8px' } }, "..."));
+          }
+        }
+
+        for (let i = startPage; i <= endPage; i++) {
+          pages.push(createElement("button", {
+            key: i,
+            className: `doc-btn ${currentPage === i ? 'doc-btn-primary' : 'doc-btn-secondary'}`,
+            style: { padding: '8px 12px', fontSize: '0.8rem' },
+            onClick: () => setCurrentPage(i)
+          }, i));
+        }
+
+        if (endPage < totalPages) {
+          if (endPage < totalPages - 1) {
+            pages.push(createElement("span", { key: "ellipsis2", style: { padding: '8px' } }, "..."));
+          }
+          pages.push(createElement("button", {
+            key: totalPages,
+            className: "doc-btn doc-btn-secondary",
+            style: { padding: '8px 12px', fontSize: '0.8rem' },
+            onClick: () => setCurrentPage(totalPages)
+          }, totalPages));
+        }
+
+        return createElement("div", { className: "doc-pagination" }, pages);
+      };
+
+      // Rendu du formulaire
+      const renderForm = () => {
+        return createElement("div", { className: "doc-fade-in" },
+          createElement("div", { className: "doc-form-container" },
+            createElement("div", { className: "doc-form-section" },
+              createElement("h4", null, "📋 Informations principales"),
+              createElement("div", { className: "doc-form-field" },
+                createElement("label", null, "Titre de la fiche *"),
+                createElement("input", {
+                  required: true,
+                  autoFocus: true,
+                  value: fields.title,
+                  onChange: e => setFields(f => ({ ...f, title: e.target.value })),
+                  placeholder: "Saisissez le titre de la fiche..."
+                })
+              ),
+              createElement("div", { className: "doc-form-row" },
+                createElement("div", { className: "doc-form-field" },
+                  createElement("label", null, "Émetteur(s)"),
+                  createElement("input", {
+                    value: fields.emitters,
+                    onChange: e => setFields(f => ({ ...f, emitters: e.target.value })),
+                    placeholder: "Qui a créé/envoyé ce document ?"
+                  })
+                ),
+                createElement("div", { className: "doc-form-field" },
+                  createElement("label", null, "Destinataire(s)"),
+                  createElement("input", {
+                    value: fields.recipients,
+                    onChange: e => setFields(f => ({ ...f, recipients: e.target.value })),
+                    placeholder: "À qui est destiné ce document ?"
+                  })
+                )
+              )
+            ),
+
+            createElement("div", { className: "doc-form-section" },
+              createElement("h4", null, "🔗 Lien et localisation"),
+              createElement("div", { className: "doc-form-field" },
+                createElement("label", null, "Lien vers le document"),
+                createElement("input", {
+                  value: fields.link,
+                  onChange: e => setFields(f => ({ ...f, link: e.target.value })),
+                  placeholder: "URL, chemin local, lien Drive..."
+                })
+              )
+            ),
+
+            createElement("div", { className: "doc-form-section" },
+              createElement("h4", null, "🏷️ Contenu et classification"),
+              createElement("div", { className: "doc-form-field" },
+                createElement("label", null, "Mots-clés (tags)"),
+                createElement("input", {
+                  value: fields.tags,
+                  onChange: e => setFields(f => ({ ...f, tags: e.target.value })),
+                  placeholder: "Séparez par des virgules: urgent, finance, 2024..."
+                })
+              ),
+              createElement("div", { className: "doc-form-field" },
+                createElement("label", null, "Contenu de la fiche *"),
+                createElement("textarea", {
+                  required: true,
+                  value: fields.text,
+                  onChange: e => setFields(f => ({ ...f, text: e.target.value })),
+                  onPaste: handlePasteImage,
+                  placeholder: "Décrivez le contenu, les points importants..."
+                })
+              )
+            ),
+
+            createElement("div", { className: "doc-form-section" },
+              createElement("h4", null, "📎 Fichiers joints"),
+              createElement("div", { className: "doc-form-field" },
+                createElement("label", null, "Ajouter un fichier"),
+                createElement("input", {
+                  type: "file",
+                  accept: ".pdf,.csv,.doc,.docx,.xlsx,.txt,image/*",
+                  onChange: handleFileUpload
+                })
+              ),
+              fields.files.length > 0 && createElement("div", { style: { marginTop: '12px' } },
+                createElement("h5", { style: { marginBottom: '12px' } }, `📎 ${fields.files.length} fichier(s) joint(s):`),
+                fields.files.map(file =>
+                  createElement("div", {
+                    key: file.id,
+                    style: {
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '12px',
+                      background: 'var(--doc-gray-50)',
+                      borderRadius: '8px',
+                      marginBottom: '6px',
+                      border: '1px solid var(--doc-gray-200)'
+                    }
+                  },
+                    createElement("span", null, getFileIcon(file.name)),
+                    createElement("span", { style: { flex: 1, fontWeight: '500' } }, file.name),
+                    createElement("button", {
+                      type: "button",
+                      className: "doc-btn doc-btn-danger",
+                      style: { padding: '6px 10px', fontSize: '0.8rem' },
+                      onClick: () => setFields(f => ({
+                        ...f,
+                        files: f.files.filter(df => df.id !== file.id)
+                      }))
+                    }, "×")
+                  )
+                )
+              )
+            ),
+
+            createElement("button", {
+              type: "submit",
+              className: "doc-btn doc-btn-primary",
+              style: { width: '100%', padding: '16px', fontSize: '1.1rem', fontWeight: '700' },
+              onClick: e => { e.preventDefault(); addRecord(); }
+            }, "💾 Créer la fiche")
+          )
+        );
+      };
+
+      // Rendu de la vue détaillée avec modification
+      const renderDetail = () => {
+        if (!selectedRecord) {
+          return createElement("div", { className: "doc-empty-state" },
+            createElement("div", { className: "doc-empty-state-icon" }, "📄"),
+            createElement("div", { className: "doc-empty-state-title" }, "Aucune fiche sélectionnée"),
+            createElement("div", { className: "doc-empty-state-description" }, 
+              "Sélectionnez une fiche dans le répertoire pour l'afficher ici"
+            )
+          );
+        }
+
+        const isModified = modifiedRecords.has(selectedRecord.id);
+
+        return createElement("div", { className: "doc-record-detail doc-fade-in" },
+          // Indicateur de mode édition
+          editMode && createElement("div", { className: "doc-edit-mode-indicator" },
+            "✏️ Mode édition actif"
+          ),
+
+          // Indicateur d'auto-sauvegarde
+          isAutoSaving && createElement("div", { className: "doc-auto-save-indicator visible" },
+            "💾 Sauvegarde automatique..."
+          ),
+
+          createElement("div", { className: "doc-record-detail-header" },
+            createElement("div", null,
+              createElement("h2", { className: "doc-record-detail-title" }, 
+                "📄 ",
+                selectedRecord.title || "Sans titre",
+                isModified && createElement("span", { className: "doc-modified-badge" }, "Modifié")
+              ),
+              createElement("div", { className: "doc-view-mode-toggle" },
+                createElement("button", {
+                  className: `doc-view-mode-btn ${!editMode ? 'active' : ''}`,
+                  onClick: () => setEditMode(false)
+                }, "👁️ Lecture"),
+                createElement("button", {
+                  className: `doc-view-mode-btn ${editMode ? 'active' : ''}`,
+                  onClick: () => setEditMode(true)
+                }, "✏️ Édition")
+              )
+            ),
+            createElement("div", { className: "doc-record-detail-actions" },
+              isModified && createElement("button", {
+                className: "doc-btn doc-btn-success",
+                onClick: () => saveRecordChanges(selectedRecord.id)
+              }, "💾 Sauvegarder"),
+              createElement("button", {
+                className: "doc-btn doc-btn-secondary",
+                onClick: () => setCurrentView('form')
+              }, "➕ Nouveau"),
+              createElement("button", {
+                className: "doc-btn doc-btn-danger",
+                onClick: () => removeRecord(selectedRecord.id)
+              }, "🗑️ Supprimer")
+            )
+          ),
+
+          createElement("div", { className: "doc-record-detail-body" },
+            // Message de sauvegarde
+            saveMessages[selectedRecord.id] && createElement("div", { className: "doc-save-success" }, 
+              "✅ ", saveMessages[selectedRecord.id]
+            ),
+
+            // Métadonnées en haut
+            createElement("div", { className: "doc-detail-meta" },
+              createElement("div", { className: "doc-meta-item" },
+                createElement("div", { className: "doc-meta-label" }, "📅 Date de création"),
+                createElement("div", { className: "doc-meta-value" }, formatDate(selectedRecord.createdAt || new Date().toISOString()))
+              ),
+              selectedRecord.updatedAt && selectedRecord.updatedAt !== selectedRecord.createdAt && createElement("div", { className: "doc-meta-item" },
+                createElement("div", { className: "doc-meta-label" }, "📝 Dernière modification"),
+                createElement("div", { className: "doc-meta-value" }, formatDate(selectedRecord.updatedAt))
+              ),
+              selectedRecord.emitters && createElement("div", { className: "doc-meta-item" },
+                createElement("div", { className: "doc-meta-label" }, "👤 Émetteur(s)"),
+                createElement("div", { className: "doc-meta-value" }, selectedRecord.emitters)
+              ),
+              selectedRecord.recipients && createElement("div", { className: "doc-meta-item" },
+                createElement("div", { className: "doc-meta-label" }, "📧 Destinataire(s)"),
+                createElement("div", { className: "doc-meta-value" }, selectedRecord.recipients)
+              )
+            ),
+
+            // Section Titre
+            createElement("div", { className: "doc-detail-section" },
+              createElement("h5", null, "📋 Titre du document"),
+              createElement("input", {
+                type: "text",
+                value: selectedRecord.title || "",
+                onChange: e => {
+                  handleRecordChange(selectedRecord.id, 'title', e.target.value);
+                  setRecords(prev => prev.map(r => 
+                    r.id === selectedRecord.id 
+                      ? { ...r, updatedAt: new Date().toISOString() }
+                      : r
+                  ));
+                },
+                placeholder: "Titre de la fiche",
+                className: `${isModified ? "doc-modified-field" : ""} ${!editMode ? "doc-readonly-field" : ""}`,
+                readOnly: !editMode
+              })
+            ),
+
+            // Section Émetteurs/Destinataires
+            createElement("div", { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' } },
+              createElement("div", { className: "doc-detail-section" },
+                createElement("h5", null, "👤 Émetteur(s)"),
+                createElement("input", {
+                  type: "text",
+                  value: selectedRecord.emitters || "",
+                  onChange: e => {
+                    handleRecordChange(selectedRecord.id, 'emitters', e.target.value);
+                    setRecords(prev => prev.map(r => 
+                      r.id === selectedRecord.id 
+                        ? { ...r, updatedAt: new Date().toISOString() }
+                        : r
+                    ));
+                  },
+                  placeholder: "Qui a créé ou envoyé ce document ?",
+                  className: `${isModified ? "doc-modified-field" : ""} ${!editMode ? "doc-readonly-field" : ""}`,
+                  readOnly: !editMode
+                })
+              ),
+              createElement("div", { className: "doc-detail-section" },
+                createElement("h5", null, "📧 Destinataire(s)"),
+                createElement("input", {
+                  type: "text",
+                  value: selectedRecord.recipients || "",
+                  onChange: e => {
+                    handleRecordChange(selectedRecord.id, 'recipients', e.target.value);
+                    setRecords(prev => prev.map(r => 
+                      r.id === selectedRecord.id 
+                        ? { ...r, updatedAt: new Date().toISOString() }
+                        : r
+                    ));
+                  },
+                  placeholder: "À qui est destiné ce document ?",
+                  className: `${isModified ? "doc-modified-field" : ""} ${!editMode ? "doc-readonly-field" : ""}`,
+                  readOnly: !editMode
+                })
+              )
+            ),
+
+            // Section Lien
+            createElement("div", { className: "doc-detail-section" },
+              createElement("h5", null, "🔗 Lien vers le document"),
+              createElement("input", {
+                type: "text",
+                value: selectedRecord.link || "",
+                onChange: e => {
+                  handleRecordChange(selectedRecord.id, 'link', e.target.value);
+                  setRecords(prev => prev.map(r => 
+                    r.id === selectedRecord.id 
+                      ? { ...r, updatedAt: new Date().toISOString() }
+                      : r
+                  ));
+                },
+                placeholder: "URL, chemin local, lien Drive...",
+                className: `${isModified ? "doc-modified-field" : ""} ${!editMode ? "doc-readonly-field" : ""}`,
+                readOnly: !editMode
+              }),
+              selectedRecord.link && createElement("div", { className: "doc-detail-link-display" },
+                createElement("div", { className: "doc-detail-link-header" },
+                  createElement("span", { style: { fontSize: '1.4em' } }, getFileIcon(selectedRecord.link)),
+                  createElement("span", null, "Document lié - ", getLinkType(selectedRecord.link))
+                ),
+                createElement("div", { className: "doc-detail-link-actions" },
+                  createElement("a", {
+                    href: toHyperlink(selectedRecord.link),
+                    target: "_blank",
+                    rel: "noopener noreferrer",
+                    className: "doc-detail-link-btn"
+                  }, "🚀 Ouvrir le lien"),
+                  createElement("button", {
+                    className: "doc-detail-link-btn",
+                    style: { background: 'linear-gradient(135deg, var(--doc-success), var(--doc-success-dark))' },
+                    onClick: () => navigator.clipboard.writeText(toHyperlink(selectedRecord.link))
+                  }, "📋 Copier l'URL")
+                )
+              )
+            ),
+
+            // Section Tags
+            createElement("div", { className: "doc-detail-section" },
+              createElement("h5", null, "🏷️ Mots-clés et classification"),
+              createElement("input", {
+                type: "text",
+                value: (selectedRecord.tags || []).join(', '),
+                onChange: e => {
+                  const tags = e.target.value.split(',').map(t => t.trim()).filter(Boolean);
+                  handleRecordChange(selectedRecord.id, 'tags', tags);
+                  setRecords(prev => prev.map(r => 
+                    r.id === selectedRecord.id 
+                      ? { ...r, updatedAt: new Date().toISOString() }
+                      : r
+                  ));
+                },
+                placeholder: "Mots-clés séparés par des virgules...",
+                className: `${isModified ? "doc-modified-field" : ""} ${!editMode ? "doc-readonly-field" : ""}`,
+                readOnly: !editMode
+              }),
+              selectedRecord.tags && selectedRecord.tags.length > 0 && createElement("div", { 
+                className: "doc-detail-tags-container"
+              },
+                selectedRecord.tags.map((tag, i) =>
+                  createElement("span", { 
+                    key: i, 
+                    className: `doc-detail-tag ${selectedTag === tag ? 'active' : ''}`,
+                    onClick: () => setSelectedTag(selectedTag === tag ? "" : tag)
+                  }, "🏷️ ", tag)
+                )
+              )
+            ),
+
+            // Section Contenu
+            createElement("div", { className: "doc-detail-section" },
+              createElement("h5", null, "📝 Contenu du document"),
+              createElement("textarea", {
+                value: selectedRecord.text || "",
+                onChange: e => {
+                  handleRecordChange(selectedRecord.id, 'text', e.target.value);
+                  setRecords(prev => prev.map(r => 
+                    r.id === selectedRecord.id 
+                      ? { ...r, updatedAt: new Date().toISOString() }
+                      : r
+                  ));
+                },
+                placeholder: "Décrivez le contenu, les points importants, les actions à prendre...",
+                className: `${isModified ? "doc-modified-field" : ""} ${!editMode ? "doc-readonly-field" : ""}`,
+                readOnly: !editMode
+              })
+            ),
+
+            // Section Fichiers joints
+            selectedRecord.documents && selectedRecord.documents.length > 0 && createElement("div", { className: "doc-detail-section" },
+              createElement("h5", null, "📎 Fichiers joints (", selectedRecord.documents.length, ")"),
+              createElement("div", { className: "doc-detail-files-container" },
+                selectedRecord.documents.map(doc =>
+                  createElement("a", {
+                    key: doc.id,
+                    href: doc.dataUrl,
+                    download: doc.name,
+                    className: "doc-detail-file-item"
+                  },
+                    createElement("div", { className: "doc-detail-file-icon" }, getFileIcon(doc.name)),
+                    createElement("div", { className: "doc-detail-file-info" },
+                      createElement("div", { className: "doc-detail-file-name" }, doc.name),
+                      createElement("div", { className: "doc-detail-file-type" }, doc.type || "Fichier")
+                    )
+                  )
+                )
+              )
+            )
+          )
+        );
+      };
+
+      // Rendu de la vue d'index
+      const renderIndex = () => {
+        return createElement("div", { className: "doc-empty-state" },
+          createElement("div", { className: "doc-empty-state-icon" }, "🗂️"),
+          createElement("div", { className: "doc-empty-state-title" }, "Gestionnaire de Documents"),
+          createElement("div", { className: "doc-empty-state-description" }, 
+            "Sélectionnez une fiche dans le répertoire à gauche pour l'afficher, ou créez une nouvelle fiche.",
+            createElement("br"), createElement("br"),
+            "Raccourcis clavier :",
+            createElement("br"),
+            "• Ctrl+N : Nouvelle fiche",
+            createElement("br"),
+            "• Ctrl+E : Mode édition (dans une fiche)",
+            createElement("br"),
+            "• Ctrl+S : Sauvegarder",
+            createElement("br"),
+            "• F1 : Afficher/masquer les raccourcis"
+          )
+        );
+      };
+
+      // Rendu principal
+      return createElement("div", { className: "doc-app-container" },
+        // Raccourcis clavier
+        createElement("div", { 
+          className: `doc-keyboard-shortcuts ${showKeyboardShortcuts ? 'visible' : ''}` 
+        },
+          createElement("div", { style: { fontWeight: 'bold', marginBottom: '8px' } }, "Raccourcis clavier :"),
+          createElement("div", null, "Ctrl+N : Nouvelle fiche"),
+          createElement("div", null, "Ctrl+E : Mode édition"),
+          createElement("div", null, "Ctrl+S : Sauvegarder"),
+          createElement("div", null, "F1 : Afficher/masquer cette aide")
+        ),
+
+        // Sidebar - Répertoire des fiches (FIXE)
+        createElement("div", { className: "doc-sidebar" },
+          createElement("div", { className: "doc-sidebar-header" },
+            createElement("h3", { className: "doc-sidebar-title" }, "📁 Répertoire")
+          ),
+
+          createElement("div", { className: "doc-search-container" },
+            createElement("input", {
+              className: "doc-search-input",
+              type: "text",
+              placeholder: "Rechercher dans les fiches...",
+              value: searchTerm,
+              onChange: e => {
+                setSearchTerm(e.target.value);
+                setCurrentPage(1); // Reset à la première page lors de la recherche
+              }
+            }),
+            createElement("div", { className: "doc-search-stats" },
+              `${filteredRecords.length} fiche(s) trouvée(s) sur ${records.length} total`
+            )
+          ),
+
+          createElement("div", { className: "doc-records-index" },
+            paginatedRecords.length === 0 
+              ? createElement("div", { style: { padding: '20px', textAlign: 'center', color: 'var(--doc-gray-500)' } },
+                  searchTerm || selectedTag ? "Aucun résultat trouvé" : "Aucune fiche enregistrée"
+                )
+              : paginatedRecords.map(renderRecordItem)
+          ),
+
+          !sidebarCollapsed && renderPagination()
+        ),
+
+        // Zone principale
+        createElement("div", { className: "doc-main-content" },
+          createElement("div", { className: "doc-main-header" },
+            createElement("h1", { className: "doc-main-title" }, 
+              currentView === 'form' ? "📝 Nouvelle fiche" :
+              currentView === 'detail' ? (
+                editMode ? "✏️ Édition de la fiche" : "📄 Consultation de la fiche"
+              ) :
+              "🗂️ Gestionnaire de documents"
+            )
+          ),
+
+          createElement("div", { className: "doc-main-body" },
+            createElement("div", { className: "doc-action-buttons" },
+              createElement("button", {
+                className: `doc-btn ${currentView === 'form' ? 'doc-btn-primary' : 'doc-btn-secondary'}`,
+                onClick: () => {
+                  setCurrentView('form');
+                  setEditMode(false);
+                }
+              }, "➕ Nouvelle fiche"),
+              createElement("button", {
+                className: `doc-btn ${currentView === 'index' ? 'doc-btn-primary' : 'doc-btn-secondary'}`,
+                onClick: () => {
+                  setCurrentView('index');
+                  setEditMode(false);
+                }
+              }, "🏠 Accueil"),
+              records.length > 0 && createElement("div", { 
+                style: { 
+                  padding: '12px 20px', 
+                  background: 'linear-gradient(135deg, var(--doc-gray-100), var(--doc-gray-50))', 
+                  borderRadius: '10px', 
+                  color: 'var(--doc-gray-600)',
+                  fontSize: '0.95rem',
+                  fontWeight: '600',
+                  border: '1px solid var(--doc-gray-200)'
+                } 
+              }, `📊 ${records.length} fiche(s) • ${modifiedRecords.size} modifiée(s)`)
+            ),
+
+            // Filtres par tags
+            allTags.length > 0 && createElement("div", { className: "doc-tags-container" },
+              createElement("span", { 
+                style: { 
+                  fontSize: '1rem', 
+                  fontWeight: '600', 
+                  color: 'var(--doc-gray-600)' 
+                } 
+              },
+                "🏷️ Filtrer par tag:"
+              ),
+              allTags.map(tag =>
+                createElement("span", {
+                  key: tag,
+                  className: `doc-tag ${selectedTag === tag ? 'active' : ''}`,
+                  onClick: () => {
+                    setSelectedTag(selectedTag === tag ? "" : tag);
+                    setCurrentPage(1);
+                  }
+                }, tag)
+              ),
+              selectedTag && createElement("button", {
+                className: "doc-btn doc-btn-secondary",
+                style: { padding: '8px 16px', fontSize: '0.85rem' },
+                onClick: () => {
+                  setSelectedTag("");
+                  setCurrentPage(1);
+                }
+              }, "✕ Effacer")
+            ),
+
+            currentView === 'form' ? renderForm() :
+            currentView === 'detail' ? renderDetail() :
+            renderIndex()
+          )
+        )
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(React.createElement(App));
+    
+    } // Fin de initApp
+  </script>
+</body>
+</html>

@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Gestion des Informations</title>
+
+  <!-- Bootstrap & NiceAdmin -->
+  <link href="assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet"/>
+  <link href="assets/css/style.css" rel="stylesheet"/>
+
+  <!-- React + Babel -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script crossorigin src="https://unpkg.com/babel-standalone@6.26.0/babel.min.js"></script>
+</head>
+
+<body>
+
+  <!-- ======= Header ======= -->
+  <header id="header" class="header fixed-top d-flex align-items-center">
+
+    <div class="d-flex align-items-center justify-content-between">
+      <a href="./index.html" class="logo d-flex align-items-center">
+        <img src="./assets/img/logo.png" alt="">
+        <span class="d-none d-lg-block">NiceAdmin</span>
+      </a>
+      <i class="bi bi-list toggle-sidebar-btn"></i>
+    </div><!-- End Logo -->
+
+    <nav class="header-nav ms-auto">
+      <ul class="d-flex align-items-center">
+
+        <li class="nav-item d-block d-lg-none">
+          <a class="nav-link nav-icon search-bar-toggle " href="#">
+            <i class="bi bi-search"></i>
+          </a>
+        </li><!-- End Search Icon-->
+
+        <li class="nav-item dropdown">
+
+          <a class="nav-link nav-icon" href="#" data-bs-toggle="dropdown">
+            <i class="bi bi-bell"></i>
+            <span class="badge bg-primary badge-number">4</span>
+          </a><!-- End Notification Icon -->
+
+          <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow notifications">
+            <li class="dropdown-header">
+              You have 4 new notifications
+              <a href="#"><span class="badge rounded-pill bg-primary p-2 ms-2">View all</span></a>
+            </li>
+            <li>
+              <hr class="dropdown-divider">
+            </li>
+
+            <li class="notification-item">
+              <i class="bi bi-exclamation-circle text-warning"></i>
+              <div>
+                <h4>Lorem Ipsum</h4>
+                <p>Quae dolorem earum veritatis oditseno</p>
+                <p>30 min. ago</p>
+              </div>
+            </li>
+
+            <li>
+              <hr class="dropdown-divider">
+            </li>
+
+            <li class="notification-item">
+              <i class="bi bi-x-circle text-danger"></i>
+              <div>
+                <h4>Atque rerum nesciunt</h4>
+                <p>Quae dolorem earum veritatis oditseno</p>
+                <p>1 hr. ago</p>
+              </div>
+            </li>
+
+            <li>
+              <hr class="dropdown-divider">
+            </li>
+
+            <li class="notification-item">
+              <i class="bi bi-check-circle text-success"></i>
+              <div>
+                <h4>Sit rerum fuga</h4>
+                <p>Quae dolorem earum veritatis oditseno</p>
+                <p>2 hrs. ago</p>
+              </div>
+            </li>
+
+            <li>
+              <hr class="dropdown-divider">
+            </li>
+
+            <li class="notification-item">
+              <i class="bi bi-info-circle text-primary"></i>
+              <div>
+                <h4>Dicta reprehenderit</h4>
+                <p>Quae dolorem earum veritatis oditseno</p>
+                <p>4 hrs. ago</p>
+              </div>
+            </li>
+
+            <li>
+              <hr class="dropdown-divider">
+            </li>
+            <li class="dropdown-footer">
+              <a href="#">Show all notifications</a>
+            </li>
+
+          </ul><!-- End Notification Dropdown Items -->
+
+        </li><!-- End Notification Nav -->
+
+        <li class="nav-item dropdown">
+
+          <a class="nav-link nav-icon" href="#" data-bs-toggle="dropdown">
+            <i class="bi bi-chat-left-text"></i>
+            <span class="badge bg-success badge-number">3</span>
+          </a><!-- End Messages Icon -->
+
+          <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow messages">
+            <li class="dropdown-header">
+              You have 3 new messages
+              <a href="#"><span class="badge rounded-pill bg-primary p-2 ms-2">View all</span></a>
+            </li>
+            <li>
+              <hr class="dropdown-divider">
+            </li>
+
+            <li class="message-item">
+              <a href="#">
+                <img src="assets/img/messages-1.jpg" alt="" class="rounded-circle">
+                <div>
+                  <h4>Maria Hudson</h4>
+                  <p>Velit asperiores et ducimus soluta repudiandae labore officia est ut...</p>
+                  <p>4 hrs. ago</p>
+                </div>
+              </a>
+            </li>
+            <li>
+              <hr class="dropdown-divider">
+            </li>
+
+            <li class="message-item">
+              <a href="#">
+                <img src="assets/img/messages-2.jpg" alt="" class="rounded-circle">
+                <div>
+                  <h4>Anna Nelson</h4>
+                  <p>Velit asperiores et ducimus soluta repudiandae labore officia est ut...</p>
+                  <p>6 hrs. ago</p>
+                </div>
+              </a>
+            </li>
+            <li>
+              <hr class="dropdown-divider">
+            </li>
+
+            <li class="message-item">
+              <a href="#">
+                <img src="assets/img/messages-3.jpg" alt="" class="rounded-circle">
+                <div>
+                  <h4>David Muldon</h4>
+                  <p>Velit asperiores et ducimus soluta repudiandae labore officia est ut...</p>
+                  <p>8 hrs. ago</p>
+                </div>
+              </a>
+            </li>
+            <li>
+              <hr class="dropdown-divider">
+            </li>
+
+            <li class="dropdown-footer">
+              <a href="#">Show all messages</a>
+            </li>
+
+          </ul><!-- End Messages Dropdown Items -->
+
+        </li><!-- End Messages Nav -->
+
+        <li class="nav-item dropdown pe-3">
+
+          <a class="nav-link nav-profile d-flex align-items-center pe-0" href="#" data-bs-toggle="dropdown">
+            <img src="assets/img/profile-img.jpg" alt="Profile" class="rounded-circle">
+            <span class="d-none d-md-block dropdown-toggle ps-2">K. Anderson</span>
+          </a><!-- End Profile Iamge Icon -->
+
+          <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow profile">
+            <li class="dropdown-header">
+              <h6>Kevin Anderson</h6>
+              <span>Web Designer</span>
+            </li>
+            <li>
+              <hr class="dropdown-divider">
+            </li>
+
+            <li>
+              <a class="dropdown-item d-flex align-items-center" href="users-profile.html">
+                <i class="bi bi-person"></i>
+                <span>My Profile</span>
+              </a>
+            </li>
+            <li>
+              <hr class="dropdown-divider">
+            </li>
+
+            <li>
+              <a class="dropdown-item d-flex align-items-center" href="users-profile.html">
+                <i class="bi bi-gear"></i>
+                <span>Account Settings</span>
+              </a>
+            </li>
+            <li>
+              <hr class="dropdown-divider">
+            </li>
+
+            <li>
+              <a class="dropdown-item d-flex align-items-center" href="pages-faq.html">
+                <i class="bi bi-question-circle"></i>
+                <span>Need Help?</span>
+              </a>
+            </li>
+            <li>
+              <hr class="dropdown-divider">
+            </li>
+
+            <li>
+              <a class="dropdown-item d-flex align-items-center" href="#">
+                <i class="bi bi-box-arrow-right"></i>
+                <span>Sign Out</span>
+              </a>
+            </li>
+
+          </ul><!-- End Profile Dropdown Items -->
+        </li><!-- End Profile Nav -->
+
+      </ul>
+    </nav><!-- End Icons Navigation -->
+
+  </header><!-- End Header -->
+
+  <!-- ======= Sidebar ======= -->
+  <aside id="sidebar" class="sidebar">
+
+    <ul class="sidebar-nav" id="sidebar-nav">
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="index.html">
+          <i class="bi bi-file-earmark"></i>
+          <span>Accueil</span>
+        </a>
+      </li><!-- End document-manager -->
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="document-manager.html">
+          <i class="bi bi-file-earmark"></i>
+          <span>Documents manager</span>
+        </a>
+      </li><!-- End document-manager -->
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="information-manager.html">
+          <i class="bi bi-file-earmark"></i>
+          <span>Information manager</span>
+        </a>
+      </li><!-- End information-manager -->
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="timeline-action.html">
+          <i class="bi bi-file-earmark"></i>
+          <span>Timeline action</span>
+        </a>
+      </li><!-- End information-manager -->
+    </ul>
+  </aside><!-- End Sidebar-->
+
+  <main id="main" class="main">
+
+    <div class="pagetitle">
+      <h1>Information manager</h1>
+      <nav>
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item">Home</li>
+          <li class="breadcrumb-item active"><a href="information-manager.html">Information manager</a></li>
+        </ol>
+      </nav>
+    </div><!-- End Page Title -->
+
+    <section class="section">
+  
+    <div class="row">
+      <div class="col-lg-12" id="root"></div>
+    </div>
+  </section>
+</main>
+
+<!-- Footer -->
+<footer id="footer" class="footer">
+  <div class="copyright">
+    &copy; 2025 <strong><span>NiceAdmin</span></strong>. Tous droits réservés.
+  </div>
+</footer>
+
+<!-- React App -->
+<script type="text/babel">
+  const STORAGE_KEY = 'copiedInfoBlocks';
+
+  function InformationManager() {
+    const [infos, setInfos] = React.useState(() => {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      return saved ? JSON.parse(saved) : [];
+    });
+
+    const [subject, setSubject] = React.useState('');
+    const [category, setCategory] = React.useState('');
+    const [text, setText] = React.useState('');
+    const [editId, setEditId] = React.useState(null);
+
+    const saveToStorage = (data) => {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    };
+
+    const handleAdd = () => {
+      if (text.trim() && subject.trim()) {
+        const newItem = {
+          id: editId || Date.now(),
+          subject,
+          category,
+          content: text
+        };
+        const newList = editId
+          ? infos.map(i => i.id === editId ? newItem : i)
+          : [...infos, newItem];
+        setInfos(newList);
+        saveToStorage(newList);
+        setText('');
+        setSubject('');
+        setCategory('');
+        setEditId(null);
+      }
+    };
+
+    const handleEdit = (id) => {
+      const item = infos.find(i => i.id === id);
+      setText(item.content);
+      setSubject(item.subject);
+      setCategory(item.category);
+      setEditId(id);
+    };
+
+    const handleDelete = (id) => {
+      const updated = infos.filter(i => i.id !== id);
+      setInfos(updated);
+      saveToStorage(updated);
+    };
+
+    const exportJSON = () => {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(infos, null, 2));
+      const dl = document.createElement('a');
+      dl.setAttribute("href", dataStr);
+      dl.setAttribute("download", "informations.json");
+      dl.click();
+    };
+
+    return (
+      <div className="card">
+        <div className="card-body pt-4">
+          <h5 className="card-title">Ajouter / Modifier une information</h5>
+
+          <input
+            className="form-control mb-2"
+            placeholder="Sujet de l'information"
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+          />
+
+          <input
+            className="form-control mb-2"
+            placeholder="Catégorie de l'information"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          />
+
+          <textarea
+            className="form-control mb-3"
+            rows="4"
+            placeholder="Contenu / Copier-coller ici..."
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          ></textarea>
+
+          <div className="d-flex gap-2">
+            <button onClick={handleAdd} className="btn btn-primary">
+              {editId ? 'Modifier' : 'Ajouter'}
+            </button>
+            <button onClick={exportJSON} className="btn btn-success">
+              Exporter JSON
+            </button>
+          </div>
+
+          <hr />
+          <h5 className="card-title mt-4">Informations enregistrées</h5>
+          {infos.length === 0 && <p>Aucune information enregistrée.</p>}
+
+          <ul className="list-group">
+            {infos.map(info => (
+              <li key={info.id} className="list-group-item">
+                <div className="fw-bold">{info.subject}</div>
+                <small className="text-muted">{info.category}</small>
+                <pre className="mt-2 mb-0">{info.content}</pre>
+                <div className="mt-2">
+                  <button onClick={() => handleEdit(info.id)} className="btn btn-sm btn-outline-secondary me-1">
+                    <i className="bi bi-pencil"></i>
+                  </button>
+                  <button onClick={() => handleDelete(info.id)} className="btn btn-sm btn-outline-danger">
+                    <i className="bi bi-trash"></i>
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    );
+  }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(<InformationManager />);
+</script>
+
+<!-- Bootstrap JS -->
+<script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script src="assets/js/main.js"></script>
+</body>
+</html>

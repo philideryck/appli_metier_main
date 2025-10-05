@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Graphiques - Analyse des données</title>
+
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <!-- Styles communs -->
+  <link rel="stylesheet" href="assets/css/app-common.css">
+  <link rel="stylesheet" href="assets/css/dashboard-charts.css">
+</head>
+<body>
+  <!-- Header -->
+  <header class="dashboard-header">
+    <div class="container">
+      <div style="display: flex; align-items: center; justify-content: space-between;">
+        <div>
+          <h1 style="margin: 0; font-size: var(--text-2xl); color: white;">
+            <i class="bi bi-graph-up-arrow"></i>
+            Dashboard Analytics
+          </h1>
+          <p style="margin: var(--spacing-xs) 0 0; color: rgba(255,255,255,0.9); font-size: var(--text-sm);">
+            Visualisation complète des données
+          </p>
+        </div>
+        <div style="display: flex; gap: var(--spacing-sm);">
+          <button class="app-btn app-btn-light" onclick="location.href='gest_mat_improved.html'">
+            <i class="bi bi-arrow-left"></i>
+            Retour
+          </button>
+          <button class="app-btn app-btn-light" onclick="refreshDashboard()">
+            <i class="bi bi-arrow-clockwise"></i>
+            Actualiser
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Statistiques rapides -->
+  <section class="stats-overview">
+    <div class="container">
+      <div class="stats-grid">
+        <div class="stat-card stat-card-primary">
+          <div class="stat-icon">
+            <i class="bi bi-table"></i>
+          </div>
+          <div class="stat-content">
+            <div class="stat-value" id="totalRows">0</div>
+            <div class="stat-label">Total lignes</div>
+          </div>
+        </div>
+
+        <div class="stat-card stat-card-success">
+          <div class="stat-icon">
+            <i class="bi bi-columns"></i>
+          </div>
+          <div class="stat-content">
+            <div class="stat-value" id="totalColumns">0</div>
+            <div class="stat-label">Colonnes</div>
+          </div>
+        </div>
+
+        <div class="stat-card stat-card-warning">
+          <div class="stat-icon">
+            <i class="bi bi-check-circle"></i>
+          </div>
+          <div class="stat-content">
+            <div class="stat-value" id="fillRate">0%</div>
+            <div class="stat-label">Taux remplissage</div>
+          </div>
+        </div>
+
+        <div class="stat-card stat-card-info">
+          <div class="stat-icon">
+            <i class="bi bi-pie-chart"></i>
+          </div>
+          <div class="stat-content">
+            <div class="stat-value" id="uniqueValues">0</div>
+            <div class="stat-label">Valeurs uniques</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Graphiques principaux -->
+  <main class="container">
+    <!-- Ligne 1: Grands graphiques -->
+    <div class="charts-row">
+      <div class="chart-card chart-card-large">
+        <div class="chart-header">
+          <h3><i class="bi bi-bar-chart-fill"></i> Répartition par colonne</h3>
+          <div class="chart-actions">
+            <button class="chart-btn" onclick="changeChartType('columnChart', 'bar')">
+              <i class="bi bi-bar-chart"></i>
+            </button>
+            <button class="chart-btn" onclick="changeChartType('columnChart', 'line')">
+              <i class="bi bi-graph-up"></i>
+            </button>
+          </div>
+        </div>
+        <div class="chart-body">
+          <canvas id="columnChart"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-card chart-card-large">
+        <div class="chart-header">
+          <h3><i class="bi bi-pie-chart-fill"></i> Distribution des valeurs</h3>
+          <div class="chart-actions">
+            <button class="chart-btn" onclick="changeChartType('distributionChart', 'pie')">
+              <i class="bi bi-pie-chart"></i>
+            </button>
+            <button class="chart-btn" onclick="changeChartType('distributionChart', 'doughnut')">
+              <i class="bi bi-circle"></i>
+            </button>
+          </div>
+        </div>
+        <div class="chart-body">
+          <canvas id="distributionChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ligne 2: Graphiques Entrées et FEB -->
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-header chart-header-success">
+          <h3><i class="bi bi-box-arrow-in-right"></i> Entrées</h3>
+          <span class="chart-badge badge-success" id="entreesCount">0</span>
+        </div>
+        <div class="chart-body">
+          <canvas id="entreesChart"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header chart-header-info">
+          <h3><i class="bi bi-file-earmark-check"></i> FEB</h3>
+          <span class="chart-badge badge-info" id="febCount">0</span>
+        </div>
+        <div class="chart-body">
+          <canvas id="febChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ligne 3: Graphiques avancés -->
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-header chart-header-warning">
+          <h3><i class="bi bi-clipboard-data"></i> Taux de remplissage</h3>
+        </div>
+        <div class="chart-body">
+          <canvas id="fillRateChart"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header chart-header-danger">
+          <h3><i class="bi bi-exclamation-triangle"></i> Cellules vides</h3>
+        </div>
+        <div class="chart-body">
+          <canvas id="emptyChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ligne 4: Graphiques radar et polaires -->
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3><i class="bi bi-radar"></i> Analyse radar</h3>
+        </div>
+        <div class="chart-body">
+          <canvas id="radarChart"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3><i class="bi bi-circle-half"></i> Distribution polaire</h3>
+        </div>
+        <div class="chart-body">
+          <canvas id="polarChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ligne 5: Graphiques horizontaux -->
+    <div class="charts-row">
+      <div class="chart-card chart-card-full">
+        <div class="chart-header">
+          <h3><i class="bi bi-bar-chart-line"></i> Top 15 des valeurs les plus fréquentes</h3>
+        </div>
+        <div class="chart-body">
+          <canvas id="topValuesChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ligne 6: Graphiques de tendance -->
+    <div class="charts-row">
+      <div class="chart-card chart-card-large">
+        <div class="chart-header">
+          <h3><i class="bi bi-graph-up-arrow"></i> Tendances et évolutions</h3>
+        </div>
+        <div class="chart-body">
+          <canvas id="trendChart"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-card chart-card-large">
+        <div class="chart-header">
+          <h3><i class="bi bi-box"></i> Boîtes à moustaches</h3>
+        </div>
+        <div class="chart-body">
+          <canvas id="boxPlotChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ligne 7: Tableau récapitulatif -->
+    <div class="chart-card chart-card-full" style="margin-top: var(--spacing-xl);">
+      <div class="chart-header">
+        <h3><i class="bi bi-table"></i> Tableau récapitulatif des statistiques</h3>
+        <button class="app-btn app-btn-sm app-btn-primary" onclick="exportStats()">
+          <i class="bi bi-download"></i>
+          Exporter
+        </button>
+      </div>
+      <div class="chart-body">
+        <div id="statsTable" class="stats-table-container"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="dashboard-footer">
+    <div class="container">
+      <p style="margin: 0; text-align: center; color: var(--gray-600); font-size: var(--text-sm);">
+        Dashboard Analytics - Powered by Chart.js v4.4.0 |
+        <a href="gest_mat_improved.html" style="color: var(--primary-color);">Retour à la gestion</a>
+      </p>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="assets/js/app-common.js"></script>
+  <script src="assets/js/dashboard-charts.js"></script>
+</body>
+</html>

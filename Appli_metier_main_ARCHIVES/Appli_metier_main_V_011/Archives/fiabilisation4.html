@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Gestionnaire de Documents - Optimisé & Ergonomique</title>
+
+  <!-- Vendor CSS -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Icon Font -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <!-- Custom Styles -->
+  <link href="./assets/css/style.css" rel="stylesheet">
+  <style>
+    /* Styles principaux, responsive et accessibilité */
+    body { background: #f9fafb; }
+    .app-container { max-width: 1200px; margin: 0 auto; padding: 32px 0; }
+    .step-indicator { display: flex; gap: 16px; margin-bottom: 32px; }
+    .step-indicator .step {
+      padding: 8px 16px; border-radius: 20px; font-weight: bold; background: #e3e7ee;
+      color: #555; transition: background .2s;
+    }
+    .step-indicator .step.active, .step-indicator .step.completed {
+      background: linear-gradient(90deg,#007bff,#0056b3); color: #fff;
+    }
+    .step-indicator .step.completed { opacity: .7; }
+    .notification { position: fixed; top: 24px; right: 24px; z-index: 9999; min-width: 260px; }
+    @media (max-width: 768px) {
+      .app-container { padding: 12px 2vw; }
+      .step-indicator { flex-direction: column; gap: 8px; }
+    }
+    /* Visibilité pour lecteurs d'écran */
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <!-- React & ReactDOM -->
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.development.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.development.js"></script>
+  <script>
+    const { useState, useEffect, useRef } = React;
+
+    // Notification composant
+    function Notification({ message, type = "info", onClose }) {
+      useEffect(() => {
+        if (message) {
+          const timer = setTimeout(onClose, 2500);
+          return () => clearTimeout(timer);
+        }
+      }, [message]);
+      if (!message) return null;
+      return (
+        <div className={`notification alert alert-${type} shadow-sm`} role="status" tabIndex={0}>
+          {message}
+        </div>
+      );
+    }
+
+    // Steps Components
+    function StepIndicator({ step }) {
+      const labels = [
+        "1. Informations",
+        "2. Critères",
+        "3. Sérialisation",
+        "4. Résultat"
+      ];
+      return (
+        <nav aria-label="Progression formulaire">
+          <div className="step-indicator">
+            {labels.map((label, i) =>
+              <span
+                key={i}
+                className={`step${step === i + 1 ? ' active' : step > i + 1 ? ' completed' : ''}`}
+                aria-current={step === i + 1 ? "step" : undefined}
+              >{label}</span>
+            )}
+          </div>
+        </nav>
+      );
+    }
+
+    function Step1({ data, onChange, onNext, onReset }) {
+      return (
+        <form aria-labelledby="step1-title" onSubmit={e => {e.preventDefault(); onNext();}}>
+          <h2 id="step1-title"><i className="bi bi-info-circle-fill text-primary me-2"></i>Informations de base</h2>
+          <div className="mb-3">
+            <label htmlFor="atlc" className="form-label">ATLC <span className="text-danger">*</span></label>
+            <input type="text" id="atlc" className="form-control" value={data.atlc} required
+              onChange={e => onChange("atlc",e.target.value)} autoFocus />
+          </div>
+          <div className="mb-3">
+            <label htmlFor="motCle" className="form-label">Mot Clé <span className="text-danger">*</span></label>
+            <input type="text" id="motCle" className="form-control" value={data.motCle} required
+              onChange={e => onChange("motCle",e.target.value)} />
+          </div>
+          <div className="mb-3">
+            <label htmlFor="emploi" className="form-label">Emploi</label>
+            <input type="text" id="emploi" className="form-control" value={data.emploi}
+              onChange={e => onChange("emploi",e.target.value)} />
+          </div>
+          <div className="mb-3">
+            <label htmlFor="description" className="form-label">Description</label>
+            <input type="text" id="description" className="form-control" value={data.description}
+              onChange={e => onChange("description",e.target.value)} />
+          </div>
+          <div className="mb-3">
+            <label htmlFor="logistique" className="form-label">Commentaire logistique</label>
+            <input type="text" id="logistique" className="form-control" value={data.logistique}
+              onChange={e => onChange("logistique",e.target.value)} />
+          </div>
+          <div className="d-flex gap-2">
+            <button type="button" className="btn btn-outline-secondary" onClick={onReset}>
+              <i className="bi bi-arrow-clockwise me-1"></i>Réinitialiser
+            </button>
+            <button type="submit" className="btn btn-primary">
+              Suivant <i className="bi bi-arrow-right ms-1"></i>
+            </button>
+          </div>
+        </form>
+      );
+    }
+
+    function Step2({ data, onChange, onNext, onPrev }) {
+      const [criteriaResult, setCriteriaResult] = useState(null);
+
+      useEffect(() => { setCriteriaResult(null); }, [data.typeObjet]);
+
+      function getCriteres() {
+        if (data.typeObjet === "article") {
+          return ["consommable", "nonReparableArticle", "nonEchangeableGarantie"];
+        } else if (data.typeObjet === "materiel") {
+          return [
+            "reparableLocalement", "echangeableLocalement",
+            "reparableCNSO", "reformableCNSO", "reparableIndustriel", "transiterCNSO"
+          ];
+        }
+        return [];
+      }
+
+      function calculate() {
+        let criteres = [];
+        if (data.typeObjet === "article") {
+          if (data.consommable) criteres.push("Consommable");
+          if (data.nonReparableArticle) criteres.push("Non Réparable");
+          if (data.nonEchangeableGarantie) criteres.push("Non Échangeable");
+        } else if (data.typeObjet === "materiel") {
+          if (data.reparableLocalement) criteres.push("Réparable Localement");
+          if (data.echangeableLocalement) criteres.push("Échangeable Localement");
+          if (data.reparableCNSO) criteres.push("Réparable au CNSO");
+          if (data.reformableCNSO) criteres.push("Réformable au CNSO");
+          if (data.reparableIndustriel) criteres.push("Réparable par Industriel");
+          if (data.transiterCNSO) criteres.push("Transiter par CNSO");
+        }
+        let serializable = data.typeObjet === "materiel" ? criteres.length > 0 : criteres.length === 0;
+        setCriteriaResult({
+          type: data.typeObjet,
+          criteres,
+          serializable
+        });
+      }
+
+      return (
+        <form aria-labelledby="step2-title" onSubmit={e => {e.preventDefault(); onNext();}}>
+          <h2 id="step2-title"><i className="bi bi-calculator-fill text-warning me-2"></i>Calcul des critères</h2>
+          <div className="mb-3">
+            <span>Type d'objet : </span>
+            <div className="form-check form-check-inline">
+              <input className="form-check-input" type="radio" id="article" name="typeObjet"
+                value="article" checked={data.typeObjet==="article"}
+                onChange={() => onChange("typeObjet","article")} />
+              <label className="form-check-label" htmlFor="article">Article</label>
+            </div>
+            <div className="form-check form-check-inline">
+              <input className="form-check-input" type="radio" id="materiel" name="typeObjet"
+                value="materiel" checked={data.typeObjet==="materiel"}
+                onChange={() => onChange("typeObjet","materiel")} />
+              <label className="form-check-label" htmlFor="materiel">Matériel</label>
+            </div>
+          </div>
+          {/* Article criteria */}
+          {data.typeObjet==="article" &&
+            <div className="mb-3" aria-labelledby="criteres-article">
+              <h6 id="criteres-article">Critères pour Article :</h6>
+              <div className="form-check">
+                <input className="form-check-input" type="checkbox" id="consommable"
+                  checked={!!data.consommable}
+                  onChange={e => onChange("consommable",e.target.checked)} />
+                <label className="form-check-label" htmlFor="consommable">Consommable</label>
+              </div>
+              <div className="form-check">
+                <input className="form-check-input" type="checkbox" id="nonReparableArticle"
+                  checked={!!data.nonReparableArticle}
+                  onChange={e => onChange("nonReparableArticle",e.target.checked)} />
+                <label className="form-check-label" htmlFor="nonReparableArticle">Non Réparable</label>
+              </div>
+              <div className="form-check">
+                <input className="form-check-input" type="checkbox" id="nonEchangeableGarantie"
+                  checked={!!data.nonEchangeableGarantie}
+                  onChange={e => onChange("nonEchangeableGarantie",e.target.checked)} />
+                <label className="form-check-label" htmlFor="nonEchangeableGarantie">Non Échangeable (Garantie ou MCO)</label>
+              </div>
+            </div>
+          }
+          {/* Materiel criteria */}
+          {data.typeObjet==="materiel" &&
+            <div className="mb-3" aria-labelledby="criteres-materiel">
+              <h6 id="criteres-materiel">Critères pour Matériel :</h6>
+              {["reparableLocalement","echangeableLocalement","reparableCNSO","reformableCNSO","reparableIndustriel","transiterCNSO"].map(key =>
+                <div className="form-check" key={key}>
+                  <input className="form-check-input" type="checkbox" id={key}
+                    checked={!!data[key]}
+                    onChange={e => onChange(key,e.target.checked)} />
+                  <label className="form-check-label" htmlFor={key}>
+                    {({
+                      reparableLocalement:"Réparable Localement",
+                      echangeableLocalement:"Échangeable Localement",
+                      reparableCNSO:"Réparable au CNSO",
+                      reformableCNSO:"Réformable au CNSO",
+                      reparableIndustriel:"Réparable par Industriel",
+                      transiterCNSO:"Transiter par CNSO"
+                    })[key]}
+                  </label>
+                </div>
+              )}
+            </div>
+          }
+          <button type="button" className="btn btn-success w-100 mb-3" onClick={calculate}>
+            <i className="bi bi-calculator me-1"></i>Calculer les Critères
+          </button>
+          <div className="mb-3">
+            {criteriaResult ? (
+              <div>
+                <h6><i className="bi bi-check-circle-fill text-success me-1"></i>Analyse des critères :</h6>
+                <p><strong>Type :</strong> {criteriaResult.type}</p>
+                <p><strong>Critères :</strong> {criteriaResult.criteres.length ? criteriaResult.criteres.join(", ") : "Aucun"}</p>
+                <p><strong>Recommandation :</strong> {criteriaResult.serializable
+                  ? <span className="text-success">✓ Sérialisation recommandée</span>
+                  : <span className="text-warning">⚠ Sérialisation non recommandée</span>}
+                </p>
+              </div>
+            ) : <span className="text-muted"><i className="bi bi-info-circle me-1"></i>Sélectionnez le type d'objet et les critères.</span>}
+          </div>
+          <div className="d-flex gap-2">
+            <button type="button" className="btn btn-outline-secondary" onClick={onPrev}>
+              <i className="bi bi-arrow-left me-1"></i>Précédent
+            </button>
+            <button type="submit" className="btn btn-primary">
+              Suivant <i className="bi bi-arrow-right ms-1"></i>
+            </button>
+          </div>
+        </form>
+      );
+    }
+
+    function Step3({ data, onChange, onNext, onPrev }) {
+      const [result, setResult] = useState(null);
+
+      function calculate() {
+        const critere = data.critereSerial;
+        const prix = parseFloat(data.prixMateriel) || 0;
+        let serializable = false, raison = '';
+        if (prix > 400) {
+          serializable = true; raison = `Prix supérieur à 400€ (${prix}€)`;
+        } else if (critere && critere !== "non") {
+          serializable = true; raison = "Matériel réparable";
+        } else {
+          raison = "Matériel non réparable et prix < 400€";
+        }
+        setResult({
+          prix, critere,
+          serializable, raison
+        });
+      }
+
+      return (
+        <form aria-labelledby="step3-title" onSubmit={e => {e.preventDefault(); onNext();}}>
+          <h2 id="step3-title"><i className="bi bi-tag-fill text-info me-2"></i>Détermination de la sérialisation</h2>
+          <div className="mb-3">
+            <h6>Critères de sérialisation :</h6>
+            {[
+              {value:"non", label:"Non réparable"},
+              {value:"local", label:"Réparable en local"},
+              {value:"centrale", label:"Réparable en centrale"},
+              {value:"externe", label:"Réparable par prestataire externe"}
+            ].map(opt =>
+              <div className="form-check" key={opt.value}>
+                <input className="form-check-input" type="radio" name="critereSerial"
+                  id={opt.value} value={opt.value} checked={data.critereSerial===opt.value}
+                  onChange={e => onChange("critereSerial",opt.value)} />
+                <label className="form-check-label" htmlFor={opt.value}>{opt.label}</label>
+              </div>
+            )}
+          </div>
+          <div className="mb-3">
+            <label htmlFor="prixMateriel" className="form-label">Prix du matériel (€)</label>
+            <input type="number" min="0" step="0.01" id="prixMateriel" className="form-control"
+              value={data.prixMateriel || ""} onChange={e => onChange("prixMateriel",e.target.value)} />
+          </div>
+          <button type="button" className="btn btn-success w-100 mb-3" onClick={calculate}>
+            <i className="bi bi-tag me-1"></i>Déterminer la Sérialisation
+          </button>
+          <div className="mb-3">
+            {result ? (
+              <div>
+                <h6><i className="bi bi-tag-fill text-info me-1"></i>Résultat de la sérialisation :</h6>
+                <p><strong>Prix :</strong> {result.prix}€</p>
+                <p><strong>Critère :</strong> {
+                  {
+                    "non":"Non réparable",
+                    "local":"Réparable en local",
+                    "centrale":"Réparable en centrale",
+                    "externe":"Réparable par prestataire externe"
+                  }[result.critere]
+                }</p>
+                <p><strong>Décision :</strong> {result.serializable
+                  ? <span className="text-success">✓ SÉRIALISATION REQUISE</span>
+                  : <span className="text-danger">✗ PAS DE SÉRIALISATION</span>}
+                </p>
+                <p><strong>Raison :</strong> {result.raison}</p>
+              </div>
+            ) : <span className="text-muted"><i className="bi bi-info-circle me-1"></i>Sélectionnez les critères et le prix.</span>}
+          </div>
+          <div className="d-flex gap-2">
+            <button type="button" className="btn btn-outline-secondary" onClick={onPrev}>
+              <i className="bi bi-arrow-left me-1"></i>Précédent
+            </button>
+            <button type="submit" className="btn btn-primary">
+              Finaliser <i className="bi bi-arrow-right ms-1"></i>
+            </button>
+          </div>
+        </form>
+      );
+    }
+
+    function Step4({ onPrev }) {
+      return (
+        <div aria-labelledby="step4-title">
+          <h2 id="step4-title"><i className="bi bi-check2-square-fill text-success me-2"></i>Résultats finaux</h2>
+          <div className="alert alert-success" role="status">
+            <h6><i className="bi bi-check-circle me-1"></i>Traitement terminé avec succès</h6>
+            <p className="mb-0">Les textes de fiabilisation ont été générés automatiquement.</p>
+          </div>
+          <button type="button" className="btn btn-outline-secondary" onClick={onPrev}>
+            <i className="bi bi-arrow-left me-1"></i>Précédent
+          </button>
+        </div>
+      );
+    }
+
+    // Génération de texte fiabilisation
+    function generateText(data) {
+      const { atlc, motCle, emploi, description, logistique } = data;
+      let textPS = '';
+      if (atlc && motCle) {
+        textPS = `®${motCle}`;
+        if (emploi) textPS += ` / ${emploi}`;
+        if (description) textPS += ` : ${description}`;
+        if (logistique) textPS += `\n--- ${logistique} ---`;
+      }
+      let textPC = textPS;
+      if (textPS) {
+        textPC += `\n\n${atlc || 'ATLC2'} : ${emploi || motCle} : ${description || 'Description technique'}`;
+        if (logistique) textPC += `\n--- INFORMATIONS LOGISTIQUES ---\n${logistique}`;
+      }
+      return { textPS, textPC };
+    }
+
+    function FiabilisationApp() {
+      // Multi-step form state
+      const [step, setStep] = useState(1);
+      const [form, setForm] = useState({
+        atlc:"", motCle:"", emploi:"", description:"", logistique:"",
+        typeObjet:"", consommable:false, nonReparableArticle:false, nonEchangeableGarantie:false,
+        reparableLocalement:false, echangeableLocalement:false, reparableCNSO:false, reformableCNSO:false,
+        reparableIndustriel:false, transiterCNSO:false,
+        critereSerial:"", prixMateriel:""
+      });
+      const [notif, setNotif] = useState({message:"",type:"info"});
+
+      function handleChange(field, value) {
+        setForm(f => ({...f, [field]:value}));
+      }
+
+      function handleReset() {
+        setForm({
+          atlc:"", motCle:"", emploi:"", description:"", logistique:"",
+          typeObjet:"", consommable:false, nonReparableArticle:false, nonEchangeableGarantie:false,
+          reparableLocalement:false, echangeableLocalement:false, reparableCNSO:false, reformableCNSO:false,
+          reparableIndustriel:false, transiterCNSO:false,
+          critereSerial:"", prixMateriel:""
+        });
+        setStep(1);
+        setNotif({message:"Formulaire réinitialisé",type:"info"});
+      }
+
+      // Texte généré
+      const { textPS, textPC } = generateText(form);
+
+      function copyToClipboard(id) {
+        const text = id==="ps"? textPS : textPC;
+        navigator.clipboard.writeText(text);
+        setNotif({message:"Texte copié dans le presse-papier",type:"success"});
+      }
+
+      return (
+        <div className="app-container">
+          <Notification {...notif} onClose={() => setNotif({message:"",type:"info"})} />
+          <StepIndicator step={step} />
+          <div className="row g-4">
+            {/* Formulaire Multi-étapes */}
+            <div className="col-lg-6">
+              <div className="card shadow-sm mb-3">
+                <div className="card-body">
+                  {step===1 && <Step1 data={form} onChange={handleChange} onNext={()=>setStep(2)} onReset={handleReset} />}
+                  {step===2 && <Step2 data={form} onChange={handleChange} onNext={()=>setStep(3)} onPrev={()=>setStep(1)} />}
+                  {step===3 && <Step3 data={form} onChange={handleChange} onNext={()=>setStep(4)} onPrev={()=>setStep(2)} />}
+                  {step===4 && <Step4 onPrev={()=>setStep(3)} />}
+                </div>
+              </div>
+            </div>
+            {/* Résultat généré & procédure */}
+            <div className="col-lg-6">
+              <div className="card shadow-sm mb-3">
+                <div className="card-body">
+                  <h5 className="mb-3"><i className="bi bi-file-text-fill text-success me-2"></i>Texte de fiabilisation</h5>
+                  <div className="mb-4">
+                    <label className="form-label fw-bold">Procédure simplifiée
+                      <span className="badge bg-secondary ms-2">{textPS.length}</span> caractères
+                    </label>
+                    <textarea className="form-control" rows={4} readOnly value={textPS} aria-label="Procédure simplifiée"></textarea>
+                    <button type="button" className="btn btn-outline-primary btn-sm mt-2"
+                      onClick={() => copyToClipboard("ps")}>
+                      <i className="bi bi-clipboard me-1"></i>Copier
+                    </button>
+                  </div>
+                  <div className="mb-4">
+                    <label className="form-label fw-bold">Procédure complète
+                      <span className="badge bg-secondary ms-2">{textPC.length}</span> caractères
+                    </label>
+                    <textarea className="form-control" rows={6} readOnly value={textPC} aria-label="Procédure complète"></textarea>
+                    <button type="button" className="btn btn-outline-primary btn-sm mt-2"
+                      onClick={() => copyToClipboard("pc")}>
+                      <i className="bi bi-clipboard me-1"></i>Copier
+                    </button>
+                  </div>
+                </div>
+              </div>
+              {/* Checklist procédure */}
+              <div className="card shadow-sm mb-3">
+                <div className="card-body">
+                  <h5 className="mb-3"><i className="bi bi-list-check text-primary me-2"></i>Procédure à suivre</h5>
+                  <ol>
+                    <li>Aller dans SILICIUM <span className="text-muted">→ Cliquer sur "NNO sans critères de réparabilité"</span></li>
+                    <li>Rechercher le prix <span className="text-muted">→ Ouvrir l'onglet "RA CE"</span></li>
+                    <li>Déterminer la sérialisation <span className="text-muted">→ Voir conditions selon type d'objet</span></li>
+                    <li>Renseigner l'ATLC <span className="text-muted">→ Remplacer "ATLC1" par "ATLC2" si nécessaire</span></li>
+                  </ol>
+                  <div className="alert alert-warning mt-3" role="alert">
+                    <i className="bi bi-exclamation-triangle-fill me-1"></i>
+                    <strong>Important :</strong> Matériel Sérialisé si &gt; 400 € OU décision des "admin-ref"
+                  </div>
+                  <div className="alert alert-info" role="alert">
+                    <i className="bi bi-info-circle-fill me-1"></i>
+                    Il existe la procédure <strong>"simplifiée"</strong> et la procédure <strong>"complète"</strong>
+                  </div>
+                  <div className="alert alert-danger" role="alert">
+                    <i className="bi bi-exclamation-octagon-fill me-1"></i>
+                    Garder les informations logistiques déjà présentes et indiquer <strong>---</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<FiabilisationApp />);
+  </script>
+</body>
+</html>

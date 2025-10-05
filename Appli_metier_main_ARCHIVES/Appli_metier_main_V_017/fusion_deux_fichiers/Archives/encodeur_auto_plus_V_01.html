@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Encodeur — Auto++ détection, réparation & export encodé</title>
+  <style>
+    :root { --bg:#0b1020; --panel:#0f172a; --muted:#94a3b8; --text:#e5e7eb; --accent:#22d3ee; --warn:#f59e0b; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial; background:var(--bg); color:var(--text); }
+    header { padding:18px 20px; background:linear-gradient(180deg,#0ea5e9 0%,#22d3ee 100%); color:#001018; font-weight:800; letter-spacing:.3px; }
+    header small { font-weight:600; opacity:.9 }
+    main { max-width:1160px; margin:24px auto; padding:0 16px 60px; }
+    .card { background: var(--panel); border:1px solid #1f2a44; border-radius:16px; box-shadow: 0 10px 30px rgba(0,0,0,.25); overflow:hidden; }
+    .card h2 { margin:0; padding:16px 18px; background:#0a1225; border-bottom:1px solid #1f2a44; font-size:18px; }
+    .grid { display:grid; grid-template-columns: 1fr; gap:14px; padding:16px; }
+    @media (min-width: 920px) {
+      .grid-2 { grid-template-columns: 1fr 1fr; }
+      .grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+    }
+    label { font-size:13px; color:var(--muted); margin-bottom:6px; display:block; }
+    input[type="file"], select, input[type="text"] { width:100%; padding:10px 12px; border-radius:10px; background:#0a1225; color:var(--text); border:1px solid #233253; }
+    .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .btn { cursor:pointer; padding:10px 14px; border-radius:12px; border:1px solid #204663; background:#0c1d2b; color:#d8f3ff; font-weight:700; }
+    .btn:hover { filter:brightness(1.08); }
+    .btn-primary { background:#0e7490; border-color:#155e75; }
+    .btn-warn { background:#7c3aed; border-color:#5b21b6; }
+    .btn-ghost { background:transparent; border-color:#374151; color:#cbd5e1; }
+    .badge { display:inline-flex; align-items:center; gap:6px; padding:6px 10px; font-size:12px; border-radius:999px; background:#071126; border:1px solid #21335d; color:#c7dbff; }
+    .muted { color:var(--muted); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+    textarea { width:100%; min-height:300px; padding:12px; background:#050a18; color:#e7eefb; border:1px solid #1a2650; border-radius:14px; resize:vertical; }
+    .footer { margin-top:12px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    .hint { font-size:12px; color:#9fb4d9; }
+    .error { color:#fecaca; background:#3b0c15; border:1px solid #dc2626; padding:10px 12px; border-radius:12px; }
+    .ok { color:#d1fae5; background:#064e3b; border:1px solid #10b981; padding:10px 12px; border-radius:12px; }
+    .pill { padding:6px 9px; border-radius:999px; background:#041326; border:1px solid #1e3a5f; }
+    .kpis { display:flex; gap:10px; flex-wrap:wrap; }
+    .kpis .pill { font-size:12px; color:#c7dbff; }
+    .dz { border:2px dashed #1f2a44; background:#071126; border-radius:14px; padding:18px; text-align:center; transition: all .15s ease; }
+    .dz.dragover { border-color:#22d3ee; background:#0b1a33; }
+    table { width:100%; border-collapse: collapse; font-size:12px; }
+    th, td { border-bottom:1px dashed #223456; padding:6px 8px; text-align:left; }
+  </style>
+</head>
+<body>
+  <header>
+    <div style="max-width:1160px;margin:0 auto;padding:0 16px;">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:20px">Encodeur avancé — Auto++ détection & réparation • Export multi-format & multi-encodage</div>
+          <small>Détection (BOM + scoring multi-encodages) • Réparation de mojibake • Normalisation NFC • Export encodé</small>
+        </div>
+        <div class="badge"><span>🔤</span><span class="mono">UTF‑8 / CP1252 / Shift_JIS / GBK…</span></div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="card">
+      <h2>1) Fichier source & encodage</h2>
+      <div class="grid grid-3">
+        <div>
+          <label>Choisir un fichier (tout type)</label>
+          <input id="file-input" type="file" />
+          <div id="file-name" class="hint" style="margin-top:6px;"></div>
+        </div>
+        <div>
+          <label>Encodage source</label>
+          <div class="row">
+            <select id="encoding-select" style="min-width:220px;"></select>
+            <label class="row" style="gap:6px;font-weight:600;">
+              <input id="auto-plus" type="checkbox" checked />
+              <span>Auto++</span>
+            </label>
+          </div>
+        </div>
+        <div id="custom-enc-box" style="display:none;">
+          <label>Autre… (saisie manuelle de l’encodage)</label>
+          <input id="custom-enc" type="text" placeholder="ex. windows-1252, shift_jis, gbk" />
+        </div>
+      </div>
+
+      <div class="grid">
+        <div>
+          <label>Ou glissez-déposez un fichier ici</label>
+          <div id="dropzone" class="dz">
+            <div style="font-size:14px;">📥 Déposez un fichier dans la zone</div>
+            <div class="hint" style="margin-top:4px;">Tout type accepté • Seul le 1<sup>er</sup> fichier est pris en compte</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="row">
+          <button id="btn-preview" class="btn btn-primary">🔎 Prévisualiser</button>
+          <button id="btn-fix" class="btn">🛠️ Corriger encodage (mojibake)</button>
+          <button id="btn-clear" class="btn btn-ghost">🧹 Effacer</button>
+        </div>
+        <div class="kpis" id="kpis"></div>
+        <div id="status"></div>
+      </div>
+    </div>
+
+    <div style="height:16px"></div>
+
+    <div class="card">
+      <h2>2) Prévisualisation & export</h2>
+      <div class="grid grid-2">
+        <div>
+          <label>Texte décodé (éditable)</label>
+          <textarea id="preview" placeholder="La prévisualisation décodée apparaîtra ici…"></textarea>
+          <div class="row" style="margin-top:8px;">
+            <label class="row" style="gap:6px;"><input id="normalize-nfc" type="checkbox" checked /> Normaliser en NFC</label>
+            <label class="row" style="gap:6px;"><input id="strip-controls" type="checkbox" checked /> Nettoyer caractères de contrôle</label>
+          </div>
+        </div>
+        <div>
+          <label>Options d’export</label>
+          <div class="row" style="gap:8px; margin-bottom:10px;">
+            <select id="export-format" title="Format d’export">
+              <option value="same">Même extension que la source</option>
+              <option value="txt">.txt</option>
+              <option value="csv">.csv</option>
+              <option value="tsv">.tsv</option>
+              <option value="json">.json</option>
+              <option value="md">.md</option>
+              <option value="xml">.xml</option>
+              <option value="log">.log</option>
+              <option value="custom">Autre…</option>
+            </select>
+            <input id="export-custom-ext" type="text" placeholder="ex. rst, yaml" style="width:160px; display:none;" />
+          </div>
+
+          <div class="row" style="gap:8px; margin-bottom:10px;">
+            <select id="export-encoding" title="Encodage d’export">
+              <option value="utf-8">UTF-8</option>
+              <option value="utf-8-sig">UTF-8 avec BOM</option>
+              <option value="windows-1252">Windows-1252</option>
+              <option value="iso-8859-1">ISO-8859-1</option>
+              <option value="utf-16le">UTF-16 LE</option>
+              <option value="utf-16be">UTF-16 BE</option>
+              <option value="__custom__">Autre… (iconv-lite)</option>
+            </select>
+            <input id="export-custom-enc" type="text" placeholder="ex. shift_jis, gbk, big5, koi8-r, macintosh" style="width:260px; display:none;" />
+          </div>
+
+          <div class="row">
+            <button id="btn-export" class="btn btn-warn" disabled>💾 Exporter (format & encodage choisis)</button>
+            <span class="hint">Pour d’autres encodages (Shift_JIS, GBK, Big5…), l’export utilise <span class="mono">iconv-lite</span>.</span>
+          </div>
+
+          <div id="scores-wrap" style="margin-top:12px; display:none;">
+            <div class="muted" style="margin-bottom:6px;">Auto++ — meilleurs candidats :</div>
+            <table id="scores-table">
+              <thead><tr><th>Encodage</th><th>Score</th><th>�</th><th>Ctrl</th><th>Mojibake</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="footer">
+        <div class="hint">
+          Astuce : en cas de “Ã©”, activez <b>Auto++</b> et/ou cliquez sur <b>Corriger encodage</b>. Vous pouvez aussi essayer une sélection manuelle (Windows‑1252, ISO‑8859‑15…).
+        </div>
+        <div class="muted">Sortie : encodage au choix (par défaut UTF‑8 sans BOM)</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- React & Babel CDN -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Optional: iconv-lite UMD for non-UTF exports -->
+  <script src="https://unpkg.com/iconv-lite-umd@0.7.8/lib/index.js"></script>
+
+  <script type="text/babel">
+    // --- Encodages proposés --- //
+    const POPULAR_ENCODINGS = [
+      "auto",
+      "utf-8", "utf-8-sig",
+      "windows-1252", "iso-8859-1", "iso-8859-15",
+      "windows-1250", "windows-1251", "windows-1254", "windows-1256",
+      "macintosh", "koi8-r", "koi8-u",
+      "utf-16le", "utf-16be",
+      "shift_jis", "euc-jp",
+      "euc-kr",
+      "gbk", "gb18030",
+      "big5",
+      "__custom__"
+    ];
+
+    // Alias -> TextDecoder label
+    const ENCODING_ALIASES = {
+      "utf8":"utf-8",
+      "utf-8":"utf-8",
+      "utf-8-sig":"utf-8", // on supprimera BOM en lecture
+      "unicode":"utf-16le",
+      "utf-16":"utf-16le",
+      "utf-16le":"utf-16le",
+      "utf-16be":"utf-16be",
+      "latin1":"windows-1252",
+      "latin-1":"windows-1252",
+      "iso-8859-1":"windows-1252",
+      "windows-1252":"windows-1252",
+      "cp1252":"windows-1252",
+      "iso-8859-15":"iso-8859-15",
+      "mac":"macintosh",
+      "macintosh":"macintosh",
+      "koi8-r":"koi8-r",
+      "koi8-u":"koi8-u",
+      "windows-1250":"windows-1250",
+      "windows-1251":"windows-1251",
+      "windows-1254":"windows-1254",
+      "windows-1256":"windows-1256",
+      "shift_jis":"shift_jis",
+      "sjis":"shift_jis",
+      "euc-jp":"euc-jp",
+      "euc-kr":"euc-kr",
+      "gbk":"gbk",
+      "gb18030":"gb18030",
+      "big5":"big5"
+    };
+
+    const EXPORT_MIMES = {
+      "txt": "text/plain",
+      "csv": "text/csv",
+      "tsv": "text/tab-separated-values",
+      "json": "application/json",
+      "md": "text/markdown",
+      "xml": "application/xml",
+      "log": "text/plain"
+    };
+
+    // --- Helpers encodage/decodage --- //
+    function detectBOM(buffer) {
+      const b = new Uint8Array(buffer);
+      if (b.length >= 3 && b[0] === 0xEF && b[1] === 0xBB && b[2] === 0xBF) return "utf-8";
+      if (b.length >= 2 && b[0] === 0xFF && b[1] === 0xFE) return "utf-16le";
+      if (b.length >= 2 && b[0] === 0xFE && b[1] === 0xFF) return "utf-16be";
+      return null;
+    }
+    function stripUTF8BOM(text) {
+      if (text.charCodeAt(0) === 0xFEFF) return text.slice(1);
+      if (text.length >= 1 && text[0] === "\\uFEFF") return text.slice(1);
+      return text;
+    }
+    function normalizeEncoding(label) {
+      if (!label) return "";
+      const key = String(label).trim().toLowerCase();
+      return ENCODING_ALIASES[key] || key;
+    }
+    function tryDecode(buffer, label, strict=true) {
+      try {
+        const td = new TextDecoder(label || "utf-8", { fatal: strict });
+        return td.decode(buffer);
+      } catch (e) {
+        if (strict) return tryDecode(buffer, label, false);
+        return null;
+      }
+    }
+
+    // --- Mesures de "qualité" du décodage --- //
+    function measureWeirdness(str) {
+      const total = str.length || 1;
+      const repl = (str.match(/\\uFFFD/g) || []).length;
+      const badSeq = (str.match(/[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F]/g) || []).length;
+      const mojibake = countMojibakeHints(str);
+      return { total, repl, badSeq, mojibake };
+    }
+    function countMojibakeHints(s) {
+      let c = 0;
+      c += (s.match(/Ã./g) || []).length;
+      c += (s.match(/Â./g) || []).length;
+      c += (s.match(/â..?/g) || []).length;
+      c += (s.match(/�/g) || []).length;
+      return c;
+    }
+    function frenchCharsBonus(s) {
+      const fr = s.match(/[éèêëàâäîïôöùûüçÉÈÊËÀÂÄÎÏÔÖÙÛÜÇœŒ]/g) || [];
+      return fr.length;
+    }
+    function scoreDecoded(str) {
+      const { total, repl, badSeq, mojibake } = measureWeirdness(str);
+      const weirdPenalty = (repl*50) + (badSeq*2) + (mojibake*5);
+      const bonus = frenchCharsBonus(str);
+      // Also reward printable ratio
+      const printable = (str.match(/[^\x00-\x08\x0B\x0C\x0E-\x1F]/g) || []).length;
+      const printableRatio = printable / total;
+      const base = 1000 * printableRatio + bonus;
+      return Math.max(0, Math.round(base - weirdPenalty));
+    }
+
+    // --- Auto-detect agressif (Auto++) --- //
+    const CANDIDATES = ["utf-8","windows-1252","iso-8859-15","iso-8859-1","macintosh","koi8-r","koi8-u","utf-16le","utf-16be","shift_jis","euc-jp","euc-kr","gbk","gb18030","big5"];
+    function autoDetectDecodeBasic(buffer) {
+      const bom = detectBOM(buffer);
+      if (bom) {
+        let txt = tryDecode(buffer, bom);
+        if (!txt) throw new Error("Échec de décodage malgré BOM: " + bom);
+        if (bom === "utf-8") txt = stripUTF8BOM(txt);
+        return { encoding: bom, text: txt, via: "BOM" };
+      }
+      // utf-8 strict then cp1252 then utf8 permissive
+      try {
+        const txt = new TextDecoder("utf-8", { fatal: true }).decode(buffer);
+        return { encoding: "utf-8", text: txt, via: "UTF-8 (strict)" };
+      } catch {}
+      let txt = tryDecode(buffer, "windows-1252");
+      if (txt !== null) return { encoding: "windows-1252", text: txt, via: "Heuristique (cp1252)" };
+      txt = tryDecode(buffer, "utf-8", false);
+      if (txt !== null) return { encoding: "utf-8", text: txt, via: "UTF-8 (permissif)" };
+      throw new Error("Impossible de décoder automatiquement le fichier.");
+    }
+    function autoDetectDecodeAggressive(buffer) {
+      const bomRes = detectBOM(buffer);
+      let best = null;
+      if (bomRes) {
+        const txt = tryDecode(buffer, bomRes);
+        if (txt) best = { enc: bomRes, txt: bomRes==="utf-8"?stripUTF8BOM(txt):txt, via: "BOM" , score: scoreDecoded(txt)};
+      }
+      const tried = new Set();
+      for (const lab of CANDIDATES) {
+        if (best && lab === best.enc) continue;
+        const txt = tryDecode(buffer, lab);
+        if (txt !== null) {
+          const score = scoreDecoded(txt);
+          if (!best || score > best.score) best = { enc: lab, txt, via: "Auto++", score };
+        }
+        tried.add(lab);
+      }
+      if (!best) throw new Error("Auto++: aucun décodage concluant.");
+      return { encoding: best.enc, text: best.txt, via: best.via, score: best.score, leaderboard: buildLeaderboard(buffer) };
+    }
+    function buildLeaderboard(buffer) {
+      const items = [];
+      for (const lab of CANDIDATES) {
+        const txt = tryDecode(buffer, lab);
+        if (txt !== null) {
+          const m = measureWeirdness(txt);
+          items.push({ enc: lab, score: scoreDecoded(txt), m });
+        }
+      }
+      items.sort((a,b)=>b.score-a.score);
+      return items.slice(0, 8);
+    }
+
+    // --- Réparation mojibake / nettoyage --- //
+    function toLatin1Bytes(str) { const out = new Uint8Array(str.length); for (let i=0;i<str.length;i++) out[i]=str.charCodeAt(i)&0xFF; return out; }
+    function fixMojibakeUTF8(str) {
+      try { const bytes = toLatin1Bytes(str); const dec = new TextDecoder("utf-8"); return dec.decode(bytes); }
+      catch { return str; }
+    }
+    function replaceNBSPandControls(str) { return str.replace(/\u00A0/g," ").replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g," "); }
+    function smartQuotesFallback(str) {
+      return str
+        .replace(/â€˜/g,"‘").replace(/â€™/g,"’")
+        .replace(/â€œ/g,"“").replace(/â€\x9d/g,"”")
+        .replace(/â€“/g,"–").replace(/â€”/g,"—")
+        .replace(/â€¢/g,"•").replace(/â€¦/g,"…");
+    }
+    function normalizeNFC(str) { try { return str.normalize("NFC"); } catch { return str; } }
+    function autoRepairMojibake(str, opts={nfc:true, strip:true}) {
+      const before = str;
+      let after = str;
+      after = fixMojibakeUTF8(after);
+      if (opts.strip) after = replaceNBSPandControls(after);
+      after = smartQuotesFallback(after);
+      if (opts.nfc) after = normalizeNFC(after);
+      const hintsBefore = countMojibakeHints(before);
+      const hintsAfter = countMojibakeHints(after);
+      return { text: after, improved: hintsAfter < hintsBefore };
+    }
+
+    // --- Elements --- //
+    const elFile = document.getElementById("file-input");
+    const elFileName = document.getElementById("file-name");
+    const elSelect = document.getElementById("encoding-select");
+    const elCustomBox = document.getElementById("custom-enc-box");
+    const elCustom = document.getElementById("custom-enc");
+    const elPreview = document.getElementById("preview");
+    const elStatus = document.getElementById("status");
+    const elKPIs = document.getElementById("kpis");
+    const btnPreview = document.getElementById("btn-preview");
+    const btnFix = document.getElementById("btn-fix");
+    const btnExport = document.getElementById("btn-export");
+    const btnClear = document.getElementById("btn-clear");
+    const dropzone = document.getElementById("dropzone");
+    const exportFormat = document.getElementById("export-format");
+    const exportCustomExt = document.getElementById("export-custom-ext");
+    const exportEncoding = document.getElementById("export-encoding");
+    const exportCustomEnc = document.getElementById("export-custom-enc");
+    const autoPlus = document.getElementById("auto-plus");
+    const normalizeNFCcheck = document.getElementById("normalize-nfc");
+    const stripControlsCheck = document.getElementById("strip-controls");
+    const scoresWrap = document.getElementById("scores-wrap");
+    const scoresTableBody = document.querySelector("#scores-table tbody");
+
+    // Populate select (source encodings)
+    function populateSelect() {
+      elSelect.innerHTML = "";
+      for (const enc of POPULAR_ENCODINGS) {
+        const opt = document.createElement("option");
+        opt.value = enc;
+        if (enc === "auto") { opt.textContent = "🔎 Auto (détection)"; }
+        else if (enc === "__custom__") { opt.textContent = "✍️ Autre… (saisie)"; }
+        else { opt.textContent = enc.toUpperCase(); }
+        elSelect.appendChild(opt);
+      }
+      elSelect.value = "auto";
+    }
+    populateSelect();
+
+    elSelect.addEventListener("change", () => {
+      elCustomBox.style.display = elSelect.value === "__custom__" ? "block" : "none";
+    });
+    exportFormat.addEventListener("change", () => {
+      exportCustomExt.style.display = exportFormat.value === "custom" ? "inline-block" : "none";
+    });
+    exportEncoding.addEventListener("change", () => {
+      exportCustomEnc.style.display = exportEncoding.value === "__custom__" ? "inline-block" : "none";
+    });
+
+    let lastDecodedText = "";
+    let lastUsedEncoding = "utf-8";
+    let lastVia = "—";
+    let lastFileName = "";
+    let currentFile = null;
+
+    function setStatus(kind, html) {
+      elStatus.innerHTML = "";
+      if (!html) return;
+      const div = document.createElement("div");
+      div.className = kind === "error" ? "error" : (kind === "ok" ? "ok" : "hint");
+      div.innerHTML = html;
+      elStatus.appendChild(div);
+    }
+    function setKPIs(data) {
+      elKPIs.innerHTML = "";
+      const mk = (label, value) => {
+        const d = document.createElement("div");
+        d.className = "pill";
+        d.innerHTML = "<span class='muted'>" + label + ":</span> <span class='mono'>" + value + "</span>";
+        return d;
+      };
+      elKPIs.appendChild(mk("Encodage utilisé", data.encoding || "—"));
+      elKPIs.appendChild(mk("Méthode", data.via || "—"));
+      elKPIs.appendChild(mk("Lignes", (data.lines || 0).toString()));
+      elKPIs.appendChild(mk("�/Ctrl/Moji", `${data.metrics?.repl||0}/${data.metrics?.badSeq||0}/${data.metrics?.mojibake||0}`));
+      if (lastFileName) elKPIs.appendChild(mk("Fichier", lastFileName));
+      if (typeof data.score === "number") elKPIs.appendChild(mk("Score Auto++", data.score));
+    }
+    function readAsArrayBuffer(file) { return new Promise((resolve, reject) => { const fr = new FileReader(); fr.onerror = () => reject(fr.error); fr.onload = () => resolve(fr.result); fr.readAsArrayBuffer(file); }); }
+    function setCurrentFile(file) { currentFile = file || null; lastFileName = file ? file.name : ""; elFileName.textContent = file ? "Fichier sélectionné : " + file.name : ""; }
+
+    elFile.addEventListener("change", () => { const file = elFile.files && elFile.files[0] ? elFile.files[0] : null; setCurrentFile(file); });
+
+    // Drag & Drop
+    function preventDefaults(e){ e.preventDefault(); e.stopPropagation(); }
+    ["dragenter","dragover","dragleave","drop"].forEach(ev => {
+      dropzone.addEventListener(ev, preventDefaults, false);
+      document.body.addEventListener(ev, preventDefaults, false);
+    });
+    ["dragenter","dragover"].forEach(ev => { dropzone.addEventListener(ev, () => dropzone.classList.add("dragover"), false); });
+    ["dragleave","drop"].forEach(ev => { dropzone.addEventListener(ev, () => dropzone.classList.remove("dragover"), false); });
+    dropzone.addEventListener("drop", (e) => { const dt = e.dataTransfer; const files = dt.files; if (!files || !files.length) return; setCurrentFile(files[0]); setStatus("ok", "Fichier déposé : <b>" + files[0].name + "</b>."); });
+
+    async function handlePreview() {
+      const file = currentFile || (elFile.files?.[0] || null);
+      if (!file) { setStatus("error", "Veuillez choisir ou déposer un fichier."); return; }
+      setStatus("hint", "Lecture du fichier…");
+
+      try {
+        const buffer = await readAsArrayBuffer(file);
+        const choice = elSelect.value;
+        let usedEncoding = "utf-8";
+        let via = "—";
+        let text = "";
+        let score = undefined;
+        let leaderboard = null;
+
+        if (choice === "auto") {
+          let res = autoDetectDecodeBasic(buffer);
+          usedEncoding = res.encoding; via = res.via; text = res.text;
+          if (autoPlus.checked) {
+            const ag = autoDetectDecodeAggressive(buffer);
+            leaderboard = ag.leaderboard;
+            // choisir meilleur si nettement supérieur ou si mojibake détecté
+            const mBasic = measureWeirdness(text);
+            const basicScore = scoreDecoded(text);
+            if (ag.score > basicScore || mBasic.mojibake > 0 || mBasic.repl > 0) {
+              usedEncoding = ag.encoding; via = "Auto++"; text = ag.text; score = ag.score;
+            } else {
+              score = basicScore;
+            }
+          } else {
+            score = scoreDecoded(text);
+          }
+        } else if (choice === "__custom__") {
+          const custom = normalizeEncoding(elCustom.value);
+          if (!custom) throw new Error("Veuillez saisir un label d’encodage valide.");
+          const decoded = tryDecode(buffer, custom);
+          if (decoded === null) throw new Error("Décodage impossible avec l’encodage saisi : " + custom);
+          usedEncoding = custom; via = "Saisie personnalisée"; text = decoded; score = scoreDecoded(text);
+        } else {
+          const label = normalizeEncoding(choice);
+          const decoded = tryDecode(buffer, label);
+          if (decoded === null) throw new Error("Décodage impossible avec l’encodage : " + label);
+          usedEncoding = label; via = "Sélection manuelle"; text = decoded; score = scoreDecoded(text);
+        }
+
+        if (usedEncoding === "utf-8") text = stripUTF8BOM(text);
+        // Normalisations post-décode selon toggles (non destructives)
+        if (stripControlsCheck.checked) text = text.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g," ");
+        if (normalizeNFCcheck.checked && text.normalize) text = text.normalize("NFC");
+
+        lastDecodedText = text;
+        lastUsedEncoding = usedEncoding;
+        lastVia = via;
+
+        elPreview.value = text;
+        btnExport.disabled = false;
+
+        const metrics = measureWeirdness(text);
+        setKPIs({ encoding: usedEncoding, via, lines: (text.match(/\n/g) || []).length + 1, metrics, score });
+
+        // Scores table (Auto++)
+        if (leaderboard && leaderboard.length) {
+          scoresWrap.style.display = "block";
+          const tbody = scoresTableBody;
+          tbody.innerHTML = "";
+          for (const it of leaderboard) {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `<td class="mono">${it.enc}</td><td>${it.score}</td><td>${it.m.repl}</td><td>${it.m.badSeq}</td><td>${it.m.mojibake}</td>`;
+            tbody.appendChild(tr);
+          }
+        } else {
+          scoresWrap.style.display = "none";
+        }
+
+        if (metrics.mojibake > 0) {
+          setStatus("ok", "Décodage : <b>" + usedEncoding + "</b> (" + via + "). Indices de mojibake : " + metrics.mojibake + ". Cliquez sur <b>Corriger encodage</b> si besoin.");
+        } else {
+          setStatus("ok", "Décodage : <b>" + usedEncoding + "</b> (" + via + ").");
+        }
+      } catch (err) {
+        btnExport.disabled = true;
+        lastDecodedText = "";
+        setKPIs({ encoding: "—", via: "—", lines: 0, metrics: {repl:0,badSeq:0,mojibake:0} });
+        setStatus("error", "Erreur: " + (err?.message || String(err)));
+        scoresWrap.style.display = "none";
+      }
+    }
+
+    function handleFix() {
+      const src = elPreview.value || lastDecodedText || "";
+      if (!src) { setStatus("error", "Aucun texte à corriger. Lancez d’abord la prévisualisation."); return; }
+      const { text, improved } = autoRepairMojibake(src, { nfc: normalizeNFCcheck.checked, strip: stripControlsCheck.checked });
+      elPreview.value = text;
+      lastDecodedText = text;
+      const metrics = measureWeirdness(text);
+      setKPIs({ encoding: lastUsedEncoding, via: lastVia + " + réparation", lines: (text.match(/\n/g) || []).length + 1, metrics, score: scoreDecoded(text) });
+      if (improved) setStatus("ok", "Réparation appliquée (mojibake réduit).");
+      else setStatus("hint", "Peu ou pas d’amélioration. Essayez un autre encodage source ou corrigez manuellement.");
+    }
+
+    function pickExportExtension() {
+      let ext = "";
+      const choice = exportFormat.value;
+      if (choice === "same") {
+        const m = (lastFileName || "").match(/\.([A-Za-z0-9]+)$/);
+        ext = m ? m[1].toLowerCase() : "txt";
+      } else if (choice === "custom") {
+        const raw = (exportCustomExt.value || "").trim().replace(/^\./, "");
+        ext = raw || "txt";
+      } else {
+        ext = choice;
+      }
+      return ext;
+    }
+    function getExportEncodingLabel() {
+      if (exportEncoding.value === "__custom__") {
+        const raw = (exportCustomEnc.value || "").trim();
+        return raw || "utf-8";
+        }
+      return exportEncoding.value;
+    }
+
+    function exportFile() {
+      let txt = elPreview.value || lastDecodedText || "";
+      // Garantir normalisation conforme aux options
+      if (stripControlsCheck.checked) txt = txt.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g," ");
+      if (normalizeNFCcheck.checked && txt.normalize) txt = txt.normalize("NFC");
+
+      const ext = pickExportExtension();
+      const encLabel = getExportEncodingLabel();
+      const mime = EXPORT_MIMES[ext] || "text/plain";
+
+      let bytes = null;
+      let fileNameBase = (lastFileName ? lastFileName.replace(/\.[A-Za-z0-9]+$/,"") : "texte");
+
+      try {
+        if (encLabel === "utf-8" || encLabel === "utf-8-sig") {
+          const te = new TextEncoder();
+          const utf8 = te.encode(txt);
+          if (encLabel === "utf-8-sig") {
+            const bom = new Uint8Array([0xEF,0xBB,0xBF]);
+            bytes = new Uint8Array(bom.length + utf8.length);
+            bytes.set(bom, 0); bytes.set(utf8, bom.length);
+          } else { bytes = utf8; }
+        } else {
+          const iconv = window.iconv;
+          if (!iconv || !iconv.encode) {
+            setStatus("error", "Export en " + encLabel + " indisponible : <b>iconv-lite</b> non chargé.");
+            return;
+          }
+          const iconvName = encLabel; // laisser libre (ex: shift_jis, gbk, big5, koi8-r…)
+          bytes = iconv.encode(txt, iconvName); // Uint8Array
+        }
+      } catch (err) {
+        setStatus("error", "Erreur d’encodage à l’export (" + encLabel + ") : " + (err?.message || err));
+        return;
+      }
+
+      const blob = new Blob([bytes], { type: mime + ";charset=" + encLabel });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = fileNameBase + "." + ext;
+      document.body.appendChild(a);
+      a.click();
+      URL.revokeObjectURL(a.href);
+      a.remove();
+      setStatus("ok", "Fichier exporté en <b>" + encLabel + "</b> avec extension <b>." + ext + "</b>.");
+    }
+
+    function clearAll() {
+      elFile.value = "";
+      setCurrentFile(null);
+      elPreview.value = "";
+      lastDecodedText = "";
+      lastUsedEncoding = "utf-8";
+      lastVia = "—";
+      btnExport.disabled = true;
+      setKPIs({ encoding: "—", via: "—", lines: 0, metrics: {repl:0,badSeq:0,mojibake:0} });
+      setStatus("", "");
+      scoresWrap.style.display = "none";
+    }
+
+    btnPreview.addEventListener("click", handlePreview);
+    btnFix.addEventListener("click", handleFix);
+    btnExport.addEventListener("click", exportFile);
+    btnClear.addEventListener("click", clearAll);
+  </script>
+</body>
+</html>
