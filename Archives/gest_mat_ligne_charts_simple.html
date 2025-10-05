@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Matériel — Graphiques par ligne (UI simple)</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    :root { --head: 56px; --b:#e5e7eb; --muted:#6b7280; --primary:#6366f1; }
+    html, body { height:100%; width:100%; }
+    body { margin:0; overflow:hidden; background:#f6f8fb; font-family: system-ui,-apple-system, Segoe UI, Roboto, "Open Sans", Arial, sans-serif; color:#111827; }
+    .shell { height:100vh; display:grid; grid-template-rows: var(--head) auto 1fr; }
+    .head { display:flex; gap:10px; align-items:center; padding:8px 12px; background:linear-gradient(135deg,#6366f1,#8b5cf6); color:#fff; }
+    .title { font-weight:800; }
+    .actions { margin-left:auto; display:flex; gap:8px; }
+    .btn-ghost { background:transparent; border:1px solid #ffffff77; color:#fff; border-radius:10px; padding:6px 10px; }
+    .btn-ghost:hover { background:#ffffff22; }
+    .btn-soft { background:#fff; color:#111; border:none; border-radius:10px; padding:6px 10px; }
+    .toolbar { background:#fff; border-top:1px solid #ffffff33; border-bottom:1px solid var(--b); padding:8px 12px; display:grid; grid-template-columns: 1fr auto auto; gap:8px; align-items:center; }
+    .content { padding:10px; display:grid; grid-template-rows: 1fr; overflow:hidden; }
+    .panel { background:#fff; border:1px solid var(--b); border-radius:12px; padding:10px; display:flex; flex-direction:column; gap:8px; min-height:0; }
+    .wrap { border:1px solid var(--b); border-radius:10px; background:#fff; flex:1 1 auto; min-height:0; overflow:auto; }
+    table { width:max-content; min-width:100%; border-collapse:collapse; }
+    thead th { position:sticky; top:0; background:#f3f4f6; border-bottom:2px solid var(--b); padding:8px; font-weight:800; font-size:13px; }
+    tbody td { border-bottom:1px solid #f3f4f6; padding: var(--rowpad,8px) 10px; font-size:13px; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; max-width:360px; }
+    .muted { color:var(--muted); }
+    #row-info { font-size:12px; color:var(--muted); }
+    #toasts { position:fixed; right:12px; top:calc(var(--head) + 10px); z-index:2000; display:grid; gap:8px; width:min(420px,90vw); }
+    .toastx{ background:#fff; border-left:6px solid; border-radius:10px; box-shadow:0 10px 30px rgba(0,0,0,.08); padding:8px 12px; }
+    .ok{ border-left-color:#10b981; } .err{ border-left-color:#ef4444; } .info{ border-left-color:#3b82f6; }
+    /* Modal for per-row charts */
+    .backdrop { position: fixed; inset: 0; background: rgba(17,24,39,.55); display: none; align-items: center; justify-content: center; z-index: 1600; }
+    .modal-card { background:#fff; width: 100vw; height: 100vh; border-radius:0; display:flex; flex-direction:column; }
+    .modal-head { display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:linear-gradient(135deg,#6366f1,#8b5cf6); color:#fff; }
+    .modal-body { flex:1; overflow:auto; padding:12px; }
+    .charts-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(320px,1fr)); gap:10px; }
+    .chart-box { border:1px solid var(--b); border-radius:12px; padding:10px; height:380px; background:#fff; }
+    .detail-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap:10px; }
+    .kv { border:1px solid var(--b); border-radius:10px; padding:8px; }
+    .kv .k { font-weight:700; font-size:12px; color:#374151; }
+    .kv .v { font-size:13px; }
+    /* Columns modal */
+    .backdrop-small { position: fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:1650; background: rgba(0,0,0,.35); }
+    .small-card { background:#fff; width:min(520px, 92vw); border-radius:12px; border:1px solid var(--b); box-shadow:0 20px 40px rgba(0,0,0,.15); }
+    .small-head { padding:10px 12px; border-bottom:1px solid var(--b); font-weight:800; }
+    .small-body { padding:10px 12px; max-height:60vh; overflow:auto; }
+    .small-foot { padding:10px 12px; border-top:1px solid var(--b); display:flex; justify-content:flex-end; gap:8px; }
+    @media (max-width: 920px){ .toolbar { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- Header -->
+    <div class="head">
+      <div class="title">📦 Matériel</div><div class="d-none d-md-inline">— Graphiques par ligne (simple)</div>
+      <div class="actions">
+        <button id="btn-density" class="btn-ghost" title="Densité des lignes"><i class="bi bi-distribute-vertical"></i></button>
+        <button id="btn-fit" class="btn-ghost" title="Ajuster / Scroll horizontal"><i class="bi bi-arrows-expand"></i></button>
+        <div class="position-relative">
+          <input id="file-input" type="file" class="position-absolute top-0 start-0 w-100 h-100 opacity-0" accept=".csv,.txt,.json,.xls,.xlsx">
+          <button id="btn-file" class="btn-soft"><i class="bi bi-upload me-1"></i> Importer</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toolbar (simple) -->
+    <div class="toolbar">
+      <div class="input-group input-group-sm">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input id="search" type="text" class="form-control" placeholder="Rechercher dans les colonnes affichées…">
+      </div>
+      <div class="input-group input-group-sm">
+        <span class="input-group-text">Mesures</span>
+        <select id="sel-measures" class="form-select form-select-sm" multiple size="1" style="min-width: 220px;"></select>
+      </div>
+      <div class="d-flex gap-2">
+        <button id="btn-columns" class="btn btn-outline-secondary btn-sm"><i class="bi bi-columns"></i> Colonnes</button>
+        <button id="btn-export" class="btn btn-outline-secondary btn-sm" disabled><i class="bi bi-download"></i> Export</button>
+      </div>
+    </div>
+
+    <!-- Content -->
+    <div class="content">
+      <section class="panel">
+        <div class="d-flex align-items-center justify-content-between">
+          <div class="small muted">Tableau</div>
+          <div id="row-info" class="small"></div>
+        </div>
+        <div class="wrap" id="table-wrap">
+          <table>
+            <thead><tr id="thead"></tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Per-row charts modal -->
+  <div id="backdrop" class="backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="d-flex align-items-center gap-2">
+          <button id="m-prev" class="btn btn-light btn-sm"><i class="bi bi-chevron-left"></i></button>
+          <div id="m-index" class="fw-bold"></div>
+          <button id="m-next" class="btn btn-light btn-sm"><i class="bi bi-chevron-right"></i></button>
+        </div>
+        <div class="fw-bold">📊 Graphiques — ligne de matériel</div>
+        <button id="m-close" class="btn btn-light btn-sm"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="modal-body">
+        <div id="detail" class="detail-grid mb-2"></div>
+        <div class="charts-grid">
+          <div class="chart-box"><canvas id="rbar"></canvas></div>
+          <div class="chart-box"><canvas id="rpie"></canvas></div>
+          <div class="chart-box"><canvas id="rhbar"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Columns chooser -->
+  <div id="col-backdrop" class="backdrop-small">
+    <div class="small-card">
+      <div class="small-head">Colonnes affichées</div>
+      <div class="small-body" id="col-body"></div>
+      <div class="small-foot">
+        <button id="col-cancel" class="btn btn-outline-secondary btn-sm">Annuler</button>
+        <button id="col-apply" class="btn btn-primary btn-sm">Appliquer</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toasts"></div>
+
+<script>
+const S = {
+  data:[], filtered:[], cols:[], selectedCols:[], measures:[], rowIndex:null,
+  charts:{}, fit:false, density:0
+};
+
+// --- helpers
+const $ = (q)=>document.querySelector(q);
+const $$ = (q)=>Array.from(document.querySelectorAll(q));
+const fmt = (x)=> (x??'').toString();
+const debounce = (fn, d=220)=>{ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a), d); }; };
+function toast(kind, html, ms=3000){ const n=document.createElement('div'); n.className=`toastx ${kind}`; n.innerHTML=html; $("#toasts").appendChild(n); setTimeout(()=>n.remove(), ms); }
+function stripBOM(t){ return (t && t.charCodeAt(0)===0xFEFF) ? t.slice(1) : t; }
+function decodeArrayBuffer(buf){ const tryD=(lab)=>{ try{ return new TextDecoder(lab).decode(buf) }catch{ return null } }; let txt=tryD('utf-8')||tryD('windows-1252')||tryD('iso-8859-1')||new TextDecoder().decode(buf); return stripBOM(txt); }
+function dedupeHeaders(hs){ const seen={}; return hs.map(h=>{ const b=fmt(h).trim()||'Colonne'; if(!seen[b]){ seen[b]=1; return b } return `${b}_${++seen[b]}`; }); }
+function detectDelimiter(sample){ const lines=sample.split(/\r?\n/).slice(0,10), cand=[',',';','\\t','|'], sc={',':0,';':0,'\\t':0,'|':0}; const count=(l,d)=>{ let c=0,q=false; for(let i=0;i<l.length;i++){ const ch=l[i]; if(ch=='"'){ if(q&&l[i+1]=='"'){i++;continue;} q=!q } else if(!q && ch===d){ c++ } } return c }; lines.forEach(l=>cand.forEach(d=>sc[d]+=count(l,d))); return cand.sort((a,b)=>sc[b]-sc[a])[0]||','; }
+function parseCSV(text){ const d=detectDelimiter(text); const rows=[]; let row=[], field='', q=false; const F=()=>{row.push(field); field=''}; const R=()=>{rows.push(row); row=[]}; for(let i=0;i<text.length;i++){ const ch=text[i]; if(ch=='"'){ if(q&&text[i+1]=='"'){ field+='"'; i++ } else q=!q; continue } if(!q && ch===d){ F(); continue } if(!q && (ch=='\\n' || ch=='\\r')){ if(ch=='\\r' && text[i+1]=='\\n') i++; F(); R(); continue } field+=ch } if(field.length||row.length){ F(); R() } if(!rows.length) return {headers:[], rows:[]}; const headers=dedupeHeaders(rows[0]); const out=rows.slice(1).map(r=>{ const o={}; headers.forEach((h,i)=>o[h]=fmt(r[i])); return o }); return { headers, rows: out }; }
+function parseJSON(text){ try{ const p=JSON.parse(stripBOM(text)); const arr=Array.isArray(p)?p:Array.isArray(p?.data)?p.data:Array.isArray(p?.rows)?p.rows:[]; if(!arr.length) return {headers:[], rows:[]}; const headers=dedupeHeaders(Object.keys(arr[0]||{})); const rows=arr.map(r=>{ const o={}; headers.forEach(h=>o[h]=fmt(r[h])); return o }); return { headers, rows } }catch{ return {headers:[], rows:[]} } }
+function parseExcel(file, cb){ const reader=new FileReader(); reader.onload=(e)=>{ try{ const data=new Uint8Array(e.target.result); const wb=XLSX.read(data,{type:'array'}); const ws=wb.Sheets[wb.SheetNames[0]]; const json=XLSX.utils.sheet_to_json(ws,{defval:""}); if(!json.length) return cb({headers:[], rows:[]}); const headers=dedupeHeaders(Object.keys(json[0]||{})); const rows=json.map(r=>{ const o={}; headers.forEach(h=>o[h]=fmt(r[h])); return o }); cb({headers, rows}) }catch(err){ console.error(err); cb({headers:[], rows:[]}) } }; reader.readAsArrayBuffer(file); }
+function safeParseNumber(v){ if(v===null||v===undefined) return NaN; if(typeof v==='number') return isNaN(v)?NaN:v; const s=fmt(v).replace(/\\s/g,'').replace(/[^0-9.,-]/g,'').replace(',', '.'); const n=parseFloat(s); return isNaN(n)?NaN:n; }
+function autoNumericCols(rows, cols){ const sample=rows.slice(0,200), out=[]; cols.forEach(c=>{ let ok=0,nz=0; for(const r of sample){ const n=safeParseNumber(r[c]); if(!isNaN(n)){ ok++; if(n!==0) nz++ } if(ok>=3&&nz>=1) break } if(ok>=3&&nz>=1) out.push(c) }); if(!out.length){ const fb=['qte','qté','quantite','quantité','stock','total','montant','valeur','quantity','qty','count']; cols.forEach(c=>{ const low=(c||'').toLowerCase(); if(fb.some(k=>low.includes(k))) out.push(c) }) } return out.slice(0,5) }
+
+// charts
+function destroyChart(id){ const c=S.charts[id]; if(c){ try{c.destroy()}catch{}; delete S.charts[id]; } }
+function createWhenVisible(canvas, builder){ const id=canvas.id; destroyChart(id); let tries=0; const step=()=>{ tries++; if(canvas.offsetWidth>20 && canvas.offsetHeight>20 && window.Chart){ const ctx=canvas.getContext('2d'); S.charts[id]=new Chart(ctx, builder()); } else if(tries<30){ requestAnimationFrame(step) } }; requestAnimationFrame(step) }
+
+// selectors
+function renderSelectors(){
+  const msel=$("#sel-measures"); msel.innerHTML='';
+  S.cols.forEach(c=>{ const op=document.createElement('option'); op.value=c; op.textContent=c; op.selected = S.measures.includes(c); msel.appendChild(op); });
+}
+
+// table
+function renderTable(){
+  $("#row-info").textContent = `${S.filtered.length} ligne(s) • ${S.selectedCols.length} colonne(s)`;
+  const thead=$("#thead"), tbody=$("#tbody"); thead.innerHTML=''; tbody.innerHTML='';
+  if(!S.selectedCols.length) return;
+  // headers + extra action column
+  S.selectedCols.forEach(c=>{ const th=document.createElement('th'); th.textContent=c; thead.appendChild(th); });
+  const thA=document.createElement('th'); thA.textContent='Actions'; thA.style.minWidth='120px'; thead.appendChild(thA);
+
+  if(!S.filtered.length){ const tr=document.createElement('tr'); const td=document.createElement('td'); td.colSpan=S.selectedCols.length+1; td.className='text-center text-secondary py-4'; td.textContent='Aucune ligne'; tr.appendChild(td); tbody.appendChild(tr); return; }
+
+  S.filtered.forEach((r,idx)=>{
+    const tr=document.createElement('tr');
+    S.selectedCols.forEach(c=>{ const td=document.createElement('td'); td.textContent=fmt(r[c]); td.title=fmt(r[c]); tr.appendChild(td) });
+    const tdA=document.createElement('td'); tdA.innerHTML = `<button class="btn btn-primary btn-sm" data-dash="${idx}">📊</button>`; tr.appendChild(tdA);
+    tr.dataset.idx = idx;
+    tr.addEventListener('dblclick', ()=> openModal(idx));
+    tbody.appendChild(tr);
+  });
+  $$('[data-dash]').forEach(b=> b.addEventListener('click', e=> openModal(parseInt(e.currentTarget.getAttribute('data-dash'),10))));
+}
+
+// search
+function applySearch(){
+  const q = ($("#search").value||"").toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  let rows = [...S.data];
+  if(q){
+    rows = rows.filter(r => S.selectedCols.some(c => (fmt(r[c]).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')).includes(q)));
+  }
+  S.filtered = rows;
+  renderTable();
+}
+
+// columns modal
+function openCols(){
+  const body=$("#col-body"); body.innerHTML='';
+  S.cols.forEach(c=>{
+    const id='col_'+btoa(c).replace(/=/g,'');
+    const row=document.createElement('div'); row.className='form-check';
+    row.innerHTML = `<input class="form-check-input" type="checkbox" id="${id}" ${S.selectedCols.includes(c)?'checked':''}><label class="form-check-label" for="${id}">${c}</label>`;
+    body.appendChild(row);
+  });
+  $("#col-backdrop").style.display='flex';
+}
+function applyCols(){
+  const body=$("#col-body");
+  const checks = Array.from(body.querySelectorAll('.form-check-input'));
+  const newCols = [];
+  checks.forEach(ch => {
+    if(ch.checked){
+      const lbl=ch.nextElementSibling?.textContent || '';
+      newCols.push(lbl);
+    }
+  });
+  if(!newCols.length){ toast('info','Sélectionne au moins une colonne.'); return; }
+  S.selectedCols = newCols;
+  $("#col-backdrop").style.display='none';
+  renderTable();
+}
+
+// per-row modal
+function openModal(i){ S.rowIndex=i; $("#backdrop").style.display='flex'; renderModal(); }
+function closeModal(){ $("#backdrop").style.display='none'; ['rbar','rpie','rhbar'].forEach(destroyChart); }
+function navRow(dir){ const len=S.filtered.length; if(len===0) return; S.rowIndex = dir==='next' ? (S.rowIndex+1)%len : (S.rowIndex-1+len)%len; renderModal(); }
+function renderModal(){
+  const i=S.rowIndex; if(i==null) return; const row=S.filtered[i];
+  $("#m-index").textContent = `Ligne ${i+1} / ${S.filtered.length}`;
+
+  // details (show up to first 18 selected columns)
+  const detail=$("#detail"); detail.innerHTML='';
+  S.selectedCols.slice(0,18).forEach(c=>{
+    const d=document.createElement('div'); d.className='kv';
+    d.innerHTML = `<div class="k">${c}</div><div class="v">${fmt(row[c]) || '(vide)'}</div>`;
+    detail.appendChild(d);
+  });
+
+  // charts from measures
+  const labels = S.measures.slice();
+  const vals = labels.map(c => { const n=safeParseNumber(row[c]); return isNaN(n)?0:n; });
+  if(!labels.length){ ['rbar','rpie','rhbar'].forEach(destroyChart); toast('info','Aucune mesure sélectionnée. Choisis des colonnes numériques.'); return; }
+
+  createWhenVisible($("#rbar"), ()=>({ type:'bar', data:{ labels, datasets:[{ label:'Valeur', data:vals, borderWidth:2 }]}, options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, title:{display:true, text:'Valeurs (ligne)'} }, scales:{ y:{ beginAtZero:true } } } }));
+  createWhenVisible($("#rpie"), ()=>({ type:'pie', data:{ labels, datasets:[{ data:vals, borderWidth:2 }]}, options:{ responsive:true, maintainAspectRatio:false, plugins:{ title:{display:true, text:'Répartition (ligne)'} } } }));
+  createWhenVisible($("#rhbar"), ()=>({ type:'bar', data:{ labels, datasets:[{ label:'Valeur', data:vals, borderWidth:2 }]}, options:{ responsive:true, maintainAspectRatio:false, indexAxis:'y', plugins:{ legend:{display:false}, title:{display:true, text:'Valeurs (ligne)'} }, scales:{ x:{ beginAtZero:true } } } }));
+}
+
+// process import
+function renderSelectors(){ /* already above but redefined to avoid hoist issues */ }
+async function handleFile(file){
+  if(!file) return;
+  const name=file.name.toLowerCase(); $("#btn-export").disabled = true;
+  if(name.endsWith('.csv')||name.endsWith('.txt')){ const buf=await file.arrayBuffer(); const txt=decodeArrayBuffer(buf); const p=parseCSV(txt); processImported(p.headers,p.rows); }
+  else if(name.endsWith('.json')){ const buf=await file.arrayBuffer(); const txt=decodeArrayBuffer(buf); const p=parseJSON(txt); processImported(p.headers,p.rows); }
+  else if(name.endsWith('.xls')||name.endsWith('.xlsx')){ parseExcel(file, ({headers, rows})=>processImported(headers, rows)); }
+  else toast('err','Format non supporté.');
+}
+function processImported(headers, rows){
+  S.cols = headers; S.data = rows; S.filtered = rows;
+  S.selectedCols = headers.slice(0, Math.min(8, headers.length));
+  S.measures = autoNumericCols(rows, headers);
+
+  renderSelectors();
+  renderTable();
+
+  $("#btn-export").disabled = !rows.length;
+  toast('ok', `Fichier chargé : <b>${rows.length}</b> lignes, <b>${headers.length}</b> colonnes.`);
+  if(S.measures.length) toast('ok', `Mesures détectées → ${S.measures.join(', ')}`);
+  else toast('info', 'Sélectionne des colonnes numériques dans Mesures.');
+}
+
+// export
+function exportAll(){
+  if(!S.filtered.length) return;
+  const lines=[];
+  lines.push(S.selectedCols.join(','));
+  S.filtered.forEach(r => { lines.push(S.selectedCols.map(c=>{ const v=fmt(r[c]); return /[",\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v }).join(',')) });
+  const blob = new Blob([lines.join('\n')], {type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`export_${new Date().toISOString().slice(0,10)}.csv`; a.click(); URL.revokeObjectURL(a.href);
+}
+
+// init
+function init(){
+  $("#btn-file").addEventListener('click', ()=> $("#file-input").click());
+  $("#file-input").addEventListener('change', e=> handleFile(e.target.files?.[0]));
+  $("#btn-export").addEventListener('click', exportAll);
+  $("#btn-density").addEventListener('click', ()=>{ S.density=(S.density+1)%3; document.documentElement.style.setProperty('--rowpad', S.density===0?'8px':S.density===1?'6px':'3px'); });
+  $("#btn-fit").addEventListener('click', ()=>{ S.fit=!S.fit; const t=document.querySelector('table'); t.style.width=S.fit?'100%':'max-content'; toast('info', S.fit?'Ajuster activé (pas de scroll horizontal).':'Scroll horizontal activé.'); });
+  $("#search").addEventListener('input', debounce(applySearch, 200));
+  $("#sel-measures").addEventListener('change', ()=>{ S.measures = Array.from($("#sel-measures").selectedOptions).map(o=>o.value); });
+  $("#btn-columns").addEventListener('click', openCols);
+  $("#col-cancel").addEventListener('click', ()=> $("#col-backdrop").style.display='none');
+  $("#col-apply").addEventListener('click', applyCols);
+  $("#m-close").addEventListener('click', closeModal);
+  $("#backdrop").addEventListener('click', (e)=>{ if (e.target.id === 'backdrop') closeModal(); });
+  $("#m-prev").addEventListener('click', ()=> navRow('prev'));
+  $("#m-next").addEventListener('click', ()=> navRow('next'));
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
