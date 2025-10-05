@@ -5,9 +5,30 @@
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
   <title>Gestionnaire de Matériel - Tableau de Bord Global</title>
   
-  <!-- Bootstrap CSS -->
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.10.0/font/bootstrap-icons.min.css" rel="stylesheet">
+  <!-- Favicons -->
+  <link href="./assets/img/favicon.png" rel="icon">
+  <link href="./assets/img/apple-touch-icon.png" rel="apple-touch-icon">
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,600,600i,700,700i|Nunito:300,300i,400,400i,600,600i,700,700i|Poppins:300,300i,400,400i,500,500i,600,600i,700,700i" rel="stylesheet">
+
+  <!-- Vendor CSS Files -->
+  <link href="./assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="./assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="./assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="./assets/vendor/quill/quill.snow.css" rel="stylesheet">
+  <link href="./assets/vendor/quill/quill.bubble.css" rel="stylesheet">
+  <link href="./assets/vendor/remixicon/remixicon.css" rel="stylesheet">
+  <link href="./assets/vendor/simple-datatables/style.css" rel="stylesheet">
+
+  <!-- Application CSS Files -->
+  <link href="assets/css/app-common.css" rel="stylesheet">
+  <link href="assets/css/style.css" rel="stylesheet">
+  <link href="assets/css/style2.css" rel="stylesheet">
+  <link href="assets/css/style3.css" rel="stylesheet">
+  <link href="assets/css/style4.css" rel="stylesheet">
+  <link href="assets/css/style5.css" rel="stylesheet">
 
   <!-- XLSX et Chart.js -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -21,12 +42,17 @@
       padding: 0;
       font-family: 'Open Sans', sans-serif;
       background-color: #f8f9fa;
-      overflow-x: hidden;
+      overflow-y: auto !important;
+      height: auto !important;
+    }
+
+    html {
+      overflow-y: auto !important;
+      scroll-behavior: smooth;
     }
 
     .mat-app {
       width: 100%;
-      height: 100vh;
       padding: 20px;
       overflow-y: auto;
       overflow-x: hidden;
@@ -55,10 +81,6 @@
       color: #333;
       margin: 0 0 20px 0;
       font-size: 24px;
-      position: sticky;
-      top: 0;
-      background: white;
-      z-index: 10;
       padding: 10px 0;
       border-bottom: 2px solid #e9ecef;
     }
@@ -691,7 +713,184 @@
 </head>
 
 <body>
-  <div id="app"></div>
+  <!-- ======= Header ======= -->
+  <header id="header" class="header fixed-top d-flex align-items-center">
+    <div class="d-flex align-items-center justify-content-between">
+      <a href="./index.html" class="logo d-flex align-items-center">
+        <img src="./assets/img/logo.png" alt="">
+        <span class="d-none d-lg-block">NiceAdmin</span>
+      </a>
+      <i class="bi bi-list toggle-sidebar-btn"></i>
+    </div><!-- End Logo -->
+
+    <nav class="header-nav ms-auto">
+      <ul class="d-flex align-items-center">
+        <li class="nav-item d-block d-lg-none">
+          <a class="nav-link nav-icon search-bar-toggle " href="#">
+            <i class="bi bi-search"></i>
+          </a>
+        </li><!-- End Search Icon-->
+
+        <li class="nav-item dropdown">
+          <a class="nav-link nav-icon" href="#" data-bs-toggle="dropdown">
+            <i class="bi bi-bell"></i>
+            <span class="badge bg-primary badge-number">4</span>
+          </a><!-- End Notification Icon -->
+
+          <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow notifications">
+            <li class="dropdown-header">
+              You have 4 new notifications
+              <a href="#"><span class="badge rounded-pill bg-primary p-2 ms-2">View all</span></a>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li class="notification-item">
+              <i class="bi bi-exclamation-circle text-warning"></i>
+              <div>
+                <h4>Lorem Ipsum</h4>
+                <p>Quae dolorem earum veritatis oditseno</p>
+                <p>30 min. ago</p>
+              </div>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li class="dropdown-footer">
+              <a href="#">Show all notifications</a>
+            </li>
+          </ul><!-- End Notification Dropdown Items -->
+        </li><!-- End Notification Nav -->
+
+        <li class="nav-item dropdown">
+          <a class="nav-link nav-icon" href="#" data-bs-toggle="dropdown">
+            <i class="bi bi-chat-left-text"></i>
+            <span class="badge bg-success badge-number">3</span>
+          </a><!-- End Messages Icon -->
+
+          <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow messages">
+            <li class="dropdown-header">
+              You have 3 new messages
+              <a href="#"><span class="badge rounded-pill bg-primary p-2 ms-2">View all</span></a>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li class="dropdown-footer">
+              <a href="#">Show all messages</a>
+            </li>
+          </ul><!-- End Messages Dropdown Items -->
+        </li><!-- End Messages Nav -->
+
+        <li class="nav-item dropdown pe-3">
+          <a class="nav-link nav-profile d-flex align-items-center pe-0" href="#" data-bs-toggle="dropdown">
+            <img src="assets/img/coluche-qui-rit.jpg" alt="Profile" class="rounded-circle">
+            <span class="d-none d-md-block dropdown-toggle ps-2">K. Anderson</span>
+          </a><!-- End Profile Image Icon -->
+
+          <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow profile">
+            <li class="dropdown-header">
+              <h6>Kevin Anderson</h6>
+              <span>Web Designer</span>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <a class="dropdown-item d-flex align-items-center" href="users-profile.html">
+                <i class="bi bi-person"></i>
+                <span>My Profile</span>
+              </a>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <a class="dropdown-item d-flex align-items-center" href="#">
+                <i class="bi bi-box-arrow-right"></i>
+                <span>Sign Out</span>
+              </a>
+            </li>
+          </ul><!-- End Profile Dropdown Items -->
+        </li><!-- End Profile Nav -->
+      </ul>
+    </nav><!-- End Icons Navigation -->
+  </header><!-- End Header -->
+
+  <!-- ======= Sidebar ======= -->
+  <aside id="sidebar" class="sidebar">
+    <ul class="sidebar-nav" id="sidebar-nav">
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="index.html"><i class="bi bi-grid"></i><span>Accueil</span></a>
+      </li>
+      <li class="nav-heading">Gestion des documents</li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="gest_doc.html"><i class="bi bi-file-earmark-text"></i><span>Gestionnaire Documents</span></a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="document_manager.html"><i class="bi bi-folder2-open"></i><span>Document Manager</span></a>
+      </li>
+      <li class="nav-heading">Gestion du matériel</li>
+      <li class="nav-item">
+        <a class="nav-link active" href="gest_mat.html"><i class="bi bi-stack-overflow"></i><span>Gestionnaire Matériel</span></a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="fiabilisation9.html"><i class="bi bi-gear-fill"></i><span>Fiabilisation</span></a>
+      </li>        
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="ana_mat_import.html"><i class="bi bi-box-seam-fill"></i><span>Analyse import matériels</span></a>
+      </li>
+
+      <li class="nav-heading">Informations & Activités</li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="information_manager.html"><i class="bi bi-info-circle"></i><span>Information Manager</span></a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="timeline_action.html"><i class="bi bi-clock-history"></i><span>Timeline Action</span></a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="liste_domaine.html"><i class="bi bi-list-task"></i><span>Liste domaine</span></a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="tao.html"><i class="bi bi-bus-front-fill"></i><span>TAO</span></a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="mel.html"><i class="bi bi-envelope-at"></i><span>mail</span></a>
+      </li>
+    </ul>
+  </aside><!-- End Sidebar -->
+
+  <main id="main" class="main">
+    <div class="pagetitle">
+      <h1>Gestionnaire de Matériel</h1>
+      <nav>
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="index.html">Home</a></li>
+          <li class="breadcrumb-item active">Gestionnaire Matériel</li>
+        </ol>
+      </nav>
+    </div><!-- End Page Title -->
+
+    <section class="section">
+      <div id="app"></div>
+    </section>
+  </main><!-- End #main -->
+
+  <!-- ======= Footer ======= -->
+  <footer id="footer" class="footer">
+    <div class="copyright">
+      &copy; Copyright <strong><span>NiceAdmin</span></strong>. All Rights Reserved
+    </div>
+    <div class="credits">
+      Designed by <a href="https://bootstrapmade.com/">BootstrapMade</a>
+    </div>
+  </footer><!-- End Footer -->
+
+  <a href="#" class="back-to-top d-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-short"></i></a>
+
+  <!-- Vendor JS Files -->
+  <script src="./assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="./assets/vendor/apexcharts/apexcharts.min.js"></script>
+  <script src="./assets/vendor/chart.js/chart.umd.js"></script>
+  <script src="./assets/vendor/echarts/echarts.min.js"></script>
+  <script src="./assets/vendor/quill/quill.min.js"></script>
+  <script src="./assets/vendor/simple-datatables/simple-datatables.js"></script>
+  <script src="./assets/vendor/tinymce/tinymce.min.js"></script>
+  <script src="./assets/vendor/php-email-form/validate.js"></script>
+
+  <!-- Application JavaScript Files -->
+  <script src="./assets/js/app-common.js"></script>
+  <script src="./assets/js/main.js"></script>
 
   <script>
     let appState = {
@@ -714,7 +913,6 @@
       uniqueValues: {}
     };
 
-    // Fonctions utilitaires
     function truncateColumnName(name, maxLength = 20) {
       if (!name || typeof name !== 'string') return 'N/A';
       if (name.length <= maxLength) return name;
@@ -778,7 +976,6 @@
       });
     }
 
-    // Parseurs de fichiers
     function parseCSV(text) {
       try {
         const lines = text.split(/\r?\n/).filter(line => line.trim());
@@ -861,7 +1058,6 @@
       reader.readAsArrayBuffer(file);
     }
 
-    // Gestion d'état
     function updateState(newState) {
       Object.assign(appState, newState);
       renderApp();
@@ -898,7 +1094,6 @@
       return Object.entries(appState.filters).filter(([key, value]) => value && value.trim() !== '');
     }
 
-    // Gestion des données
     function filterData() {
       if (appState.data.length === 0) {
         appState.filteredData = [];
@@ -976,7 +1171,6 @@
       }
     }
 
-    // Gestion des colonnes
     function toggleColumn(col) {
       if (appState.selectedColumns.includes(col)) {
         appState.selectedColumns = appState.selectedColumns.filter(c => c !== col);
@@ -995,6 +1189,33 @@
       renderApp();
     }
 
+    function toggleBarChartColumn(col) {
+      if (appState.barChartColumns.includes(col)) {
+        appState.barChartColumns = appState.barChartColumns.filter(c => c !== col);
+      } else {
+        appState.barChartColumns = [...appState.barChartColumns, col];
+      }
+      renderApp();
+    }
+
+    function togglePieChartColumn(col) {
+      if (appState.pieChartColumns.includes(col)) {
+        appState.pieChartColumns = appState.pieChartColumns.filter(c => c !== col);
+      } else {
+        appState.pieChartColumns = [...appState.pieChartColumns, col];
+      }
+      renderApp();
+    }
+
+    function toggleHorizontalBarColumn(col) {
+      if (appState.horizontalBarColumns.includes(col)) {
+        appState.horizontalBarColumns = appState.horizontalBarColumns.filter(c => c !== col);
+      } else {
+        appState.horizontalBarColumns = [...appState.horizontalBarColumns, col];
+      }
+      renderApp();
+    }
+
     function getAvailableColumnsForDashboard() {
       const allUsedColumns = [
         ...appState.selectedColumns,
@@ -1006,7 +1227,10 @@
       );
     }
 
-    // Gestion des filtres
+    function getAvailableColumnsForChart(chartType) {
+      return appState.columns;
+    }
+
     function handleFilterChange(column, value) {
       appState.filters[column] = value;
       filterData();
@@ -1025,7 +1249,6 @@
       renderApp();
     }
 
-    // Gestion des graphiques
     function destroyAllCharts() {
       Object.keys(appState.chartInstances).forEach(key => {
         try {
@@ -1181,7 +1404,6 @@
       }
     }
 
-    // Gestion du dashboard
     function canOpenDashboard() {
       return appState.dashboardColumns.length > 0 || 
              appState.barChartColumns.length > 0 || 
@@ -1300,7 +1522,6 @@
       }
     }
 
-    // Fonctions d'export
     function exportToCSV() {
       if (appState.filteredData.length === 0) return;
       
@@ -1393,7 +1614,6 @@
       return summary;
     }
 
-    // Rendu principal
     function renderApp() {
       const app = document.getElementById('app');
       if (!app) return;
@@ -1409,12 +1629,10 @@
       const container = document.createElement('div');
       container.className = 'mat-container';
 
-      // Titre
       const title = document.createElement('h2');
       title.textContent = 'Gestionnaire de Matériel - Tableau de Bord Global';
       container.appendChild(title);
 
-      // Messages
       if (appState.error) {
         const errorDiv = document.createElement('div');
         errorDiv.className = 'mat-error-message';
@@ -1429,7 +1647,6 @@
         container.appendChild(successDiv);
       }
 
-      // Section import
       const fileSection = document.createElement('div');
       fileSection.className = 'mat-section';
 
@@ -1470,7 +1687,6 @@
         container.appendChild(loadingDiv);
       }
 
-      // Statistiques
       if (appState.data.length > 0) {
         const statsDiv = document.createElement('div');
         statsDiv.className = 'mat-stats';
@@ -1502,9 +1718,7 @@
         container.appendChild(statsDiv);
       }
 
-      // Sélection colonnes
       if (appState.columns.length > 0) {
-        // Colonnes de la table
         const tableColumnsSection = document.createElement('div');
         tableColumnsSection.className = 'mat-section';
 
@@ -1530,7 +1744,6 @@
         tableColumnsSection.appendChild(tableColumnsList);
         container.appendChild(tableColumnsSection);
 
-        // Colonnes du tableau de bord
         const dashboardSection = document.createElement('div');
         dashboardSection.className = 'mat-section';
 
@@ -1558,7 +1771,6 @@
         dashboardSection.appendChild(dashboardColumnsList);
         container.appendChild(dashboardSection);
 
-        // Colonnes pour graphique barres verticales
         const barChartSection = document.createElement('div');
         barChartSection.className = 'mat-section';
 
@@ -1586,7 +1798,6 @@
         barChartSection.appendChild(barChartColumnsList);
         container.appendChild(barChartSection);
 
-        // Colonnes pour graphique circulaire
         const pieChartSection = document.createElement('div');
         pieChartSection.className = 'mat-section';
 
@@ -1614,7 +1825,6 @@
         pieChartSection.appendChild(pieChartColumnsList);
         container.appendChild(pieChartSection);
 
-        // Colonnes pour graphique barres horizontales
         const horizontalBarSection = document.createElement('div');
         horizontalBarSection.className = 'mat-section';
 
@@ -1643,7 +1853,6 @@
         container.appendChild(horizontalBarSection);
       }
 
-      // Filtres
       if (appState.selectedColumns.length > 0) {
         const filtersSection = document.createElement('div');
         filtersSection.className = 'mat-section';
@@ -1748,7 +1957,6 @@
         filtersSection.appendChild(filtersContainer);
         container.appendChild(filtersSection);
 
-        // Boutons d'export
         const exportDiv = document.createElement('div');
         exportDiv.className = 'mat-export-buttons';
 
@@ -1768,7 +1976,6 @@
 
         container.appendChild(exportDiv);
 
-        // Table
         const tableContainer = document.createElement('div');
         tableContainer.className = 'mat-table-container';
 
@@ -1868,7 +2075,6 @@
       modal.className = 'mat-modal';
       modal.addEventListener('click', (e) => e.stopPropagation());
 
-      // Header
       const header = document.createElement('div');
       header.className = 'mat-modal-header';
       
@@ -1885,7 +2091,6 @@
       header.appendChild(title);
       header.appendChild(closeBtn);
 
-      // Navigation
       const navContainer = document.createElement('div');
       navContainer.className = 'mat-navigation-container';
       
@@ -1915,15 +2120,14 @@
       navSection.appendChild(nextRowBtn);
       navContainer.appendChild(navSection);
 
-      // Onglets
       const tabsContainer = document.createElement('div');
       tabsContainer.className = 'mat-tabs-container';
 
       const tabs = [
         { id: 'overview', name: '📋 Vue d\'ensemble', icon: '📋' },
-        { id: 'details', name: '📝 Détails', icon: '📝' },
+        { id: 'details', name: '🔍 Détails', icon: '🔍' },
         { id: 'charts', name: '📊 Graphiques', icon: '📊' },
-        { id: 'all', name: '🔍 Tout voir', icon: '🔍' }
+        { id: 'all', name: '🔎 Tout voir', icon: '🔎' }
       ];
 
       tabs.forEach(tab => {
@@ -1934,14 +2138,12 @@
         tabsContainer.appendChild(tabBtn);
       });
 
-      // Contenu
       const content = document.createElement('div');
       content.className = 'mat-modal-content';
 
       content.appendChild(navContainer);
       content.appendChild(tabsContainer);
 
-      // Vue d'ensemble
       const overviewTab = document.createElement('div');
       overviewTab.className = `mat-tab-content ${appState.activeTab === 'overview' ? 'active' : ''}`;
       
@@ -1977,7 +2179,6 @@
       
       content.appendChild(overviewTab);
 
-      // Détails
       const detailsTab = document.createElement('div');
       detailsTab.className = `mat-tab-content ${appState.activeTab === 'details' ? 'active' : ''}`;
       
@@ -2005,14 +2206,12 @@
       
       content.appendChild(detailsTab);
 
-      // Graphiques
       const chartsTab = document.createElement('div');
       chartsTab.className = `mat-tab-content ${appState.activeTab === 'charts' ? 'active' : ''}`;
       
       const chartsGrid = document.createElement('div');
       chartsGrid.className = 'mat-charts-grid';
       
-      // Afficher seulement les graphiques avec des colonnes sélectionnées
       if (appState.barChartColumns.length > 0) {
         const chartContainer = document.createElement('div');
         chartContainer.className = 'mat-chart-container';
@@ -2061,15 +2260,31 @@
       chartsTab.appendChild(chartsGrid);
       content.appendChild(chartsTab);
 
-      // Tout voir
       const allTab = document.createElement('div');
       allTab.className = `mat-tab-content ${appState.activeTab === 'all' ? 'active' : ''}`;
       
       if (appState.dashboardColumns.length > 0) {
-        const allSummary = summary.cloneNode(true);
+        const allSummary = document.createElement('div');
+        allSummary.className = 'mat-text-display-summary';
+        allSummary.innerHTML = `
+          <div class="mat-text-display-summary-title">📊 Résumé du Tableau de Bord</div>
+          <div class="mat-text-display-summary-content">${generateDataSummary(appState.activeRow, appState.dashboardColumns)}</div>
+        `;
         allTab.appendChild(allSummary);
         
-        const allText = textContainer.cloneNode(true);
+        const allText = document.createElement('div');
+        allText.className = 'mat-text-display-container';
+        
+        appState.dashboardColumns.forEach(col => {
+          const item = document.createElement('div');
+          item.className = 'mat-text-display-item';
+          item.innerHTML = `
+            <div class="mat-text-display-label">${col}</div>
+            <div class="mat-text-display-value">${appState.activeRow[col] || '(Valeur vide)'}</div>
+          `;
+          allText.appendChild(item);
+        });
+        
         allTab.appendChild(allText);
       }
       
@@ -2144,7 +2359,6 @@
       console.log(`Dashboard créé avec succès - Tab: ${appState.activeTab}`);
     }
 
-    // Gestion clavier
     document.addEventListener('keydown', (e) => {
       if (!appState.activeRow) return;
       
@@ -2164,7 +2378,6 @@
       }
     });
 
-    // Initialisation
     document.addEventListener('DOMContentLoaded', () => {
       renderApp();
     });

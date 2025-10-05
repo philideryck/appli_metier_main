@@ -5,119 +5,583 @@
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
   <title>Gestionnaire de Matériel - Dashboard Configurable</title>
   
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.10.0/font/bootstrap-icons.min.css" rel="stylesheet">
+  <!-- Favicons -->
+  <link href="./assets/img/favicon.png" rel="icon">
+  <link href="./assets/img/apple-touch-icon.png" rel="apple-touch-icon">
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,600,600i,700,700i|Nunito:300,300i,400,400i,600,600i,700,700i|Poppins:300,300i,400,400i,500,500i,600,600i,700,700i" rel="stylesheet">
+
+  <!-- Vendor CSS Files -->
+  <link href="./assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="./assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="./assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet">
+  <link href="./assets/vendor/quill/quill.snow.css" rel="stylesheet">
+  <link href="./assets/vendor/quill/quill.bubble.css" rel="stylesheet">
+  <link href="./assets/vendor/remixicon/remixicon.css" rel="stylesheet">
+  <link href="./assets/vendor/simple-datatables/style.css" rel="stylesheet">
+
+  <!-- Application CSS Files -->
+  <link href="assets/css/app-common.css" rel="stylesheet">
+  <link href="assets/css/style.css" rel="stylesheet">
+  <link href="assets/css/style2.css" rel="stylesheet">
+  <link href="assets/css/style3.css" rel="stylesheet">
+  <link href="assets/css/style4.css" rel="stylesheet">
+  <link href="assets/css/style5.css" rel="stylesheet">
+
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; background: #f8f9fa; }
     
-    .app { display: flex; flex-direction: column; height: 100vh; }
-    .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 12px 16px; display: flex; align-items: center; gap: 12px; }
-    .header h1 { margin: 0; font-size: 20px; font-weight: 700; }
-    .header-actions { margin-left: auto; display: flex; gap: 8px; }
-    .btn-header { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); color: white; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
-    .btn-header:hover { background: rgba(255,255,255,0.3); }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Open Sans', sans-serif;
+      background-color: #f8f9fa;
+      overflow-y: auto !important;
+      height: auto !important;
+    }
+
+    html {
+      overflow-y: auto !important;
+      scroll-behavior: smooth;
+    }
     
-    .toolbar { background: white; border-bottom: 1px solid #e5e7eb; padding: 10px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .content-wrapper { 
+      padding: 16px; 
+    }
     
-    .content { flex: 1; padding: 16px; overflow: auto; }
-    .table-container { background: white; border-radius: 8px; border: 1px solid #e5e7eb; overflow: auto; max-height: 600px; }
-    table { width: 100%; border-collapse: collapse; }
-    th { position: sticky; top: 0; background: #f9fafb; padding: 10px; text-align: left; font-weight: 600; border-bottom: 2px solid #e5e7eb; font-size: 13px; white-space: nowrap; }
-    td { padding: 8px 10px; border-bottom: 1px solid #f3f4f6; font-size: 13px; }
-    tr:hover { background: #f9fafb; }
+    .toolbar { 
+      background: white; 
+      border-radius: 8px;
+      border: 1px solid #e5e7eb; 
+      padding: 12px 16px; 
+      display: flex; 
+      gap: 12px; 
+      align-items: center; 
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
     
-    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 1000; }
-    .modal-overlay.active { display: flex; }
-    .modal { background: white; width: 100%; height: 100vh; display: flex; flex-direction: column; }
-    .modal-header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; }
-    .modal-body { flex: 1; overflow: auto; padding: 16px; }
+    .table-container { 
+      background: white; 
+      border-radius: 8px; 
+      border: 1px solid #e5e7eb; 
+      overflow: auto; 
+      max-height: 600px; 
+    }
     
-    .nav-row { background: #f9fafb; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e5e7eb; }
-    .nav-buttons { display: flex; gap: 8px; align-items: center; }
+    table { 
+      width: 100%; 
+      border-collapse: collapse; 
+    }
     
-    .tabs { display: flex; gap: 4px; background: white; border-bottom: 2px solid #e5e7eb; padding: 0 16px; }
-    .tab { padding: 12px 20px; background: transparent; border: none; color: #6b7280; cursor: pointer; font-weight: 500; border-bottom: 3px solid transparent; }
-    .tab:hover { color: #374151; background: #f9fafb; }
-    .tab.active { color: #667eea; border-bottom-color: #667eea; background: #f9fafb; }
+    th { 
+      position: sticky; 
+      top: 0; 
+      background: #f9fafb; 
+      padding: 10px; 
+      text-align: left; 
+      font-weight: 600; 
+      border-bottom: 2px solid #e5e7eb; 
+      font-size: 13px; 
+      white-space: nowrap; 
+      z-index: 10;
+    }
     
-    .tab-content { display: none; padding: 16px; }
-    .tab-content.active { display: block; }
+    td { 
+      padding: 8px 10px; 
+      border-bottom: 1px solid #f3f4f6; 
+      font-size: 13px; 
+    }
     
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
-    .chip { padding: 6px 12px; border: 2px solid #e5e7eb; background: white; border-radius: 999px; cursor: pointer; font-size: 13px; transition: all 0.2s; }
-    .chip:hover { border-color: #667eea; }
-    .chip.active { background: #667eea; color: white; border-color: #667eea; }
+    tr:hover { 
+      background: #f9fafb; 
+    }
     
-    .chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 16px; margin: 16px 0; }
-    .chart-box { border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; height: 400px; background: white; }
+    .modal-overlay { 
+      display: none; 
+      position: fixed; 
+      inset: 0; 
+      background: rgba(0,0,0,0.5); 
+      align-items: center; 
+      justify-content: center; 
+      z-index: 1000; 
+    }
     
-    .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
-    .detail-item { border: 1px solid #e5e7eb; border-radius: 6px; padding: 12px; background: white; }
-    .detail-label { font-weight: 600; font-size: 12px; color: #6b7280; margin-bottom: 4px; }
-    .detail-value { font-size: 14px; color: #111827; }
+    .modal-overlay.active { 
+      display: flex; 
+    }
     
-    .summary-box { background: linear-gradient(135deg, #e0e7ff 0%, #f3e8ff 100%); border: 1px solid #c7d2fe; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
-    .summary-title { font-weight: 700; font-size: 16px; color: #667eea; margin-bottom: 8px; }
+    .modal { 
+      background: white; 
+      width: 100%; 
+      height: 100vh; 
+      display: flex; 
+      flex-direction: column; 
+    }
     
-    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 16px 0; }
-    .stat-item { background: white; border: 1px solid #e5e7eb; border-radius: 6px; padding: 12px; text-align: center; }
-    .stat-value { font-size: 24px; font-weight: 700; color: #667eea; }
-    .stat-label { font-size: 12px; color: #6b7280; margin-top: 4px; }
+    .modal-header { 
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+      color: white; 
+      padding: 12px 16px; 
+      display: flex; 
+      justify-content: space-between; 
+      align-items: center; 
+    }
     
-    .btn { padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer; font-weight: 500; font-size: 14px; }
-    .btn-primary { background: #667eea; color: white; }
-    .btn-primary:hover { background: #5568d3; }
-    .btn-secondary { background: #6b7280; color: white; }
-    .btn-secondary:hover { background: #4b5563; }
-    .btn-outline { background: white; border: 1px solid #e5e7eb; color: #374151; }
-    .btn-outline:hover { background: #f9fafb; }
-    .btn-sm { padding: 4px 8px; font-size: 12px; }
+    .modal-body { 
+      flex: 1; 
+      overflow: auto; 
+      padding: 16px; 
+    }
     
-    .toast-container { position: fixed; top: 70px; right: 16px; z-index: 2000; display: flex; flex-direction: column; gap: 8px; }
-    .toast { background: white; border-left: 4px solid; border-radius: 6px; padding: 12px 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); min-width: 300px; }
-    .toast.success { border-left-color: #10b981; }
-    .toast.error { border-left-color: #ef4444; }
-    .toast.info { border-left-color: #3b82f6; }
+    .nav-row { 
+      background: #f9fafb; 
+      padding: 12px 16px; 
+      display: flex; 
+      justify-content: space-between; 
+      align-items: center; 
+      border-bottom: 1px solid #e5e7eb; 
+    }
+    
+    .nav-buttons { 
+      display: flex; 
+      gap: 8px; 
+      align-items: center; 
+    }
+    
+    .tabs { 
+      display: flex; 
+      gap: 4px; 
+      background: white; 
+      border-bottom: 2px solid #e5e7eb; 
+      padding: 0 16px; 
+    }
+    
+    .tab { 
+      padding: 12px 20px; 
+      background: transparent; 
+      border: none; 
+      color: #6b7280; 
+      cursor: pointer; 
+      font-weight: 500; 
+      border-bottom: 3px solid transparent; 
+    }
+    
+    .tab:hover { 
+      color: #374151; 
+      background: #f9fafb; 
+    }
+    
+    .tab.active { 
+      color: #667eea; 
+      border-bottom-color: #667eea; 
+      background: #f9fafb; 
+    }
+    
+    .tab-content { 
+      display: none; 
+      padding: 16px; 
+    }
+    
+    .tab-content.active { 
+      display: block; 
+    }
+    
+    .chips { 
+      display: flex; 
+      flex-wrap: wrap; 
+      gap: 6px; 
+      margin: 12px 0; 
+    }
+    
+    .chip { 
+      padding: 6px 12px; 
+      border: 2px solid #e5e7eb; 
+      background: white; 
+      border-radius: 999px; 
+      cursor: pointer; 
+      font-size: 13px; 
+      transition: all 0.2s; 
+    }
+    
+    .chip:hover { 
+      border-color: #667eea; 
+    }
+    
+    .chip.active { 
+      background: #667eea; 
+      color: white; 
+      border-color: #667eea; 
+    }
+    
+    .chart-grid { 
+      display: grid; 
+      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); 
+      gap: 16px; 
+      margin: 16px 0; 
+    }
+    
+    .chart-box { 
+      border: 1px solid #e5e7eb; 
+      border-radius: 8px; 
+      padding: 16px; 
+      height: 400px; 
+      background: white; 
+    }
+    
+    .detail-grid { 
+      display: grid; 
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); 
+      gap: 12px; 
+    }
+    
+    .detail-item { 
+      border: 1px solid #e5e7eb; 
+      border-radius: 6px; 
+      padding: 12px; 
+      background: white; 
+    }
+    
+    .detail-label { 
+      font-weight: 600; 
+      font-size: 12px; 
+      color: #6b7280; 
+      margin-bottom: 4px; 
+    }
+    
+    .detail-value { 
+      font-size: 14px; 
+      color: #111827; 
+    }
+    
+    .summary-box { 
+      background: linear-gradient(135deg, #e0e7ff 0%, #f3e8ff 100%); 
+      border: 1px solid #c7d2fe; 
+      border-radius: 8px; 
+      padding: 16px; 
+      margin-bottom: 16px; 
+    }
+    
+    .summary-title { 
+      font-weight: 700; 
+      font-size: 16px; 
+      color: #667eea; 
+      margin-bottom: 8px; 
+    }
+    
+    .stats { 
+      display: grid; 
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); 
+      gap: 12px; 
+      margin: 16px 0; 
+    }
+    
+    .stat-item { 
+      background: white; 
+      border: 1px solid #e5e7eb; 
+      border-radius: 6px; 
+      padding: 12px; 
+      text-align: center; 
+    }
+    
+    .stat-value { 
+      font-size: 24px; 
+      font-weight: 700; 
+      color: #667eea; 
+    }
+    
+    .stat-label { 
+      font-size: 12px; 
+      color: #6b7280; 
+      margin-top: 4px; 
+    }
+    
+    .btn { 
+      padding: 8px 16px; 
+      border-radius: 6px; 
+      border: none; 
+      cursor: pointer; 
+      font-weight: 500; 
+      font-size: 14px; 
+    }
+    
+    .btn-primary { 
+      background: #667eea; 
+      color: white; 
+    }
+    
+    .btn-primary:hover { 
+      background: #5568d3; 
+    }
+    
+    .btn-secondary { 
+      background: #6b7280; 
+      color: white; 
+    }
+    
+    .btn-secondary:hover { 
+      background: #4b5563; 
+    }
+    
+    .btn-outline { 
+      background: white; 
+      border: 1px solid #e5e7eb; 
+      color: #374151; 
+    }
+    
+    .btn-outline:hover { 
+      background: #f9fafb; 
+    }
+    
+    .btn-sm { 
+      padding: 4px 8px; 
+      font-size: 12px; 
+    }
+    
+    .toast-container { 
+      position: fixed; 
+      top: 70px; 
+      right: 16px; 
+      z-index: 2000; 
+      display: flex; 
+      flex-direction: column; 
+      gap: 8px; 
+    }
+    
+    .toast { 
+      background: white; 
+      border-left: 4px solid; 
+      border-radius: 6px; 
+      padding: 12px 16px; 
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15); 
+      min-width: 300px; 
+    }
+    
+    .toast.success { 
+      border-left-color: #10b981; 
+    }
+    
+    .toast.error { 
+      border-left-color: #ef4444; 
+    }
+    
+    .toast.info { 
+      border-left-color: #3b82f6; 
+    }
+    
+    .file-input-wrapper {
+      position: relative;
+      display: inline-block;
+    }
+    
+    .file-input-hidden {
+      position: absolute;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+    }
     
     @media (max-width: 768px) {
-      .chart-grid { grid-template-columns: 1fr; }
-      .modal { width: 100%; }
+      .chart-grid { 
+        grid-template-columns: 1fr; 
+      }
+      .modal { 
+        width: 100%; 
+      }
     }
   </style>
 </head>
 
 <body>
-  <div class="app">
-    <div class="header">
+  <!-- ======= Header ======= -->
+  <header id="header" class="header fixed-top d-flex align-items-center">
+    <div class="d-flex align-items-center justify-content-between">
+      <a href="./index.html" class="logo d-flex align-items-center">
+        <img src="./assets/img/logo.png" alt="">
+        <span class="d-none d-lg-block">NiceAdmin</span>
+      </a>
+      <i class="bi bi-list toggle-sidebar-btn"></i>
+    </div>
+
+    <nav class="header-nav ms-auto">
+      <ul class="d-flex align-items-center">
+        <li class="nav-item d-block d-lg-none">
+          <a class="nav-link nav-icon search-bar-toggle " href="#">
+            <i class="bi bi-search"></i>
+          </a>
+        </li>
+
+        <li class="nav-item dropdown">
+          <a class="nav-link nav-icon" href="#" data-bs-toggle="dropdown">
+            <i class="bi bi-bell"></i>
+            <span class="badge bg-primary badge-number">4</span>
+          </a>
+
+          <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow notifications">
+            <li class="dropdown-header">
+              You have 4 new notifications
+              <a href="#"><span class="badge rounded-pill bg-primary p-2 ms-2">View all</span></a>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li class="notification-item">
+              <i class="bi bi-exclamation-circle text-warning"></i>
+              <div>
+                <h4>Lorem Ipsum</h4>
+                <p>Quae dolorem earum veritatis oditseno</p>
+                <p>30 min. ago</p>
+              </div>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li class="dropdown-footer">
+              <a href="#">Show all notifications</a>
+            </li>
+          </ul>
+        </li>
+
+        <li class="nav-item dropdown">
+          <a class="nav-link nav-icon" href="#" data-bs-toggle="dropdown">
+            <i class="bi bi-chat-left-text"></i>
+            <span class="badge bg-success badge-number">3</span>
+          </a>
+
+          <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow messages">
+            <li class="dropdown-header">
+              You have 3 new messages
+              <a href="#"><span class="badge rounded-pill bg-primary p-2 ms-2">View all</span></a>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li class="dropdown-footer">
+              <a href="#">Show all messages</a>
+            </li>
+          </ul>
+        </li>
+
+        <li class="nav-item dropdown pe-3">
+          <a class="nav-link nav-profile d-flex align-items-center pe-0" href="#" data-bs-toggle="dropdown">
+            <img src="assets/img/coluche-qui-rit.jpg" alt="Profile" class="rounded-circle">
+            <span class="d-none d-md-block dropdown-toggle ps-2">K. Anderson</span>
+          </a>
+
+          <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow profile">
+            <li class="dropdown-header">
+              <h6>Kevin Anderson</h6>
+              <span>Web Designer</span>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <a class="dropdown-item d-flex align-items-center" href="users-profile.html">
+                <i class="bi bi-person"></i>
+                <span>My Profile</span>
+              </a>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <a class="dropdown-item d-flex align-items-center" href="#">
+                <i class="bi bi-box-arrow-right"></i>
+                <span>Sign Out</span>
+              </a>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- ======= Sidebar ======= -->
+  <aside id="sidebar" class="sidebar">
+    <ul class="sidebar-nav" id="sidebar-nav">
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="index.html"><i class="bi bi-grid"></i><span>Accueil</span></a>
+      </li>
+      <li class="nav-heading">Gestion des documents</li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="gest_doc.html"><i class="bi bi-file-earmark-text"></i><span>Gestionnaire Documents</span></a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="document_manager.html"><i class="bi bi-folder2-open"></i><span>Document Manager</span></a>
+      </li>
+      <li class="nav-heading">Gestion du matériel</li>
+      <li class="nav-item">
+        <a class="nav-link active" href="gest_mat_projet.html"><i class="bi bi-stack-overflow"></i><span>Gestionnaire Matériel</span></a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="fiabilisation9.html"><i class="bi bi-gear-fill"></i><span>Fiabilisation</span></a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="ana_mat_import.html"><i class="bi bi-box-seam-fill"></i><span>Analyse import matériels</span></a>
+      </li>
+      <li class="nav-heading">Informations & Activités</li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="information_manager.html"><i class="bi bi-info-circle"></i><span>Information Manager</span></a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="timeline_action.html"><i class="bi bi-clock-history"></i><span>Timeline Action</span></a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="liste_domaine.html"><i class="bi bi-list-task"></i><span>Liste domaine</span></a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="tao.html"><i class="bi bi-bus-front-fill"></i><span>TAO</span></a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="mel.html"><i class="bi bi-envelope-at"></i><span>mail</span></a>
+      </li>
+    </ul>
+  </aside>
+
+  <main id="main" class="main">
+    <div class="pagetitle">
       <h1>📦 Gestionnaire de Matériel</h1>
-      <div class="header-actions">
-        <div style="position: relative;">
-          <input type="file" id="file-input" accept=".csv,.txt,.json,.xls,.xlsx" style="position: absolute; opacity: 0; width: 100%; height: 100%; cursor: pointer;">
-          <button class="btn-header">📁 Importer fichier</button>
+      <nav>
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="index.html">Home</a></li>
+          <li class="breadcrumb-item active">Gestionnaire Matériel</li>
+        </ol>
+      </nav>
+    </div>
+
+    <section class="section">
+      <div class="content-wrapper">
+        <div class="toolbar">
+          <div class="file-input-wrapper">
+            <input type="file" id="file-input" accept=".csv,.txt,.json,.xls,.xlsx" class="file-input-hidden">
+            <label for="file-input" class="btn btn-primary btn-sm" style="margin: 0; cursor: pointer;">📁 Importer fichier</label>
+          </div>
+          <input type="text" id="search" class="form-control form-control-sm" placeholder="🔍 Rechercher..." style="max-width: 300px;">
+          <button id="btn-columns" class="btn btn-outline btn-sm">📋 Colonnes</button>
+          <button id="btn-export" class="btn btn-outline btn-sm" disabled>⬇️ Export CSV</button>
+          <div class="ms-auto" id="stats-info" style="font-size: 13px; color: #6b7280;"></div>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead><tr id="thead"></tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
         </div>
       </div>
-    </div>
+    </section>
+  </main>
 
-    <div class="toolbar">
-      <input type="text" id="search" class="form-control form-control-sm" placeholder="🔍 Rechercher..." style="max-width: 300px;">
-      <button id="btn-columns" class="btn btn-outline btn-sm">📋 Colonnes</button>
-      <button id="btn-export" class="btn btn-outline btn-sm" disabled>⬇️ Export CSV</button>
-      <div class="ms-auto" id="stats-info" style="font-size: 13px; color: #6b7280;"></div>
+  <!-- ======= Footer ======= -->
+  <footer id="footer" class="footer">
+    <div class="copyright">
+      &copy; Copyright <strong><span>NiceAdmin</span></strong>. All Rights Reserved
     </div>
+    <div class="credits">
+      Designed by <a href="https://bootstrapmade.com/">BootstrapMade</a>
+    </div>
+  </footer>
 
-    <div class="content">
-      <div class="table-container">
-        <table>
-          <thead><tr id="thead"></tr></thead>
-          <tbody id="tbody"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
+  <a href="#" class="back-to-top d-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-short"></i></a>
 
   <!-- Modal Dashboard -->
   <div id="modal" class="modal-overlay">
@@ -189,7 +653,7 @@
         <div style="margin-bottom: 16px; padding: 12px; background: #f9fafb; border-radius: 8px; border: 1px solid #e5e7eb;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
             <div style="font-weight: 600; font-size: 14px;">
-              📝 Colonnes pour l'onglet Détails
+              🔍 Colonnes pour l'onglet Détails
             </div>
             <div style="display: flex; gap: 4px;">
               <button id="detail-all" class="btn btn-outline btn-sm">Tout</button>
@@ -204,7 +668,7 @@
       <div class="tabs">
         <button class="tab active" data-tab="overview">📋 Vue d'ensemble</button>
         <button class="tab" data-tab="charts">📊 Graphiques</button>
-        <button class="tab" data-tab="details">📝 Détails</button>
+        <button class="tab" data-tab="details">🔍 Détails</button>
       </div>
 
       <div class="modal-body">
@@ -238,6 +702,20 @@
 
   <div id="toast-container" class="toast-container"></div>
 
+  <!-- Vendor JS Files -->
+  <script src="./assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="./assets/vendor/apexcharts/apexcharts.min.js"></script>
+  <script src="./assets/vendor/chart.js/chart.umd.js"></script>
+  <script src="./assets/vendor/echarts/echarts.min.js"></script>
+  <script src="./assets/vendor/quill/quill.min.js"></script>
+  <script src="./assets/vendor/simple-datatables/simple-datatables.js"></script>
+  <script src="./assets/vendor/tinymce/tinymce.min.js"></script>
+  <script src="./assets/vendor/php-email-form/validate.js"></script>
+
+  <!-- Application JavaScript Files -->
+  <script src="./assets/js/app-common.js"></script>
+  <script src="./assets/js/main.js"></script>
+
   <script>
     const state = {
       data: [],
@@ -261,7 +739,6 @@
       showHbar: true
     };
 
-    // Helpers
     function showToast(type, message, duration = 3000) {
       const toast = document.createElement('div');
       toast.className = `toast ${type}`;
@@ -303,7 +780,6 @@
       return numeric;
     }
 
-    // File parsing
     function parseCSV(text) {
       const lines = text.split(/\r?\n/).filter(line => line.trim());
       if (!lines.length) return { headers: [], rows: [] };
@@ -375,7 +851,6 @@
       reader.readAsArrayBuffer(file);
     }
 
-    // File handling
     async function handleFile(file) {
       if (!file) return;
       
@@ -418,7 +893,6 @@
       }
     }
 
-    // Table rendering
     function renderTable() {
       const thead = document.getElementById('thead');
       const tbody = document.getElementById('tbody');
@@ -479,7 +953,6 @@
       info.textContent = `${state.filtered.length} ligne(s) • ${state.selectedColumns.length} colonne(s)`;
     }
 
-    // Search
     function applySearch() {
       const query = document.getElementById('search').value.toLowerCase();
       if (!query) {
@@ -495,7 +968,6 @@
       updateStats();
     }
 
-    // Column selector
     function openColumnSelector() {
       const list = document.getElementById('col-list');
       list.innerHTML = '';
@@ -535,7 +1007,6 @@
       updateStats();
     }
 
-    // Dashboard
     function openDashboard(index) {
       state.currentIndex = index;
       state.currentRow = state.filtered[index];
@@ -570,7 +1041,6 @@
     function renderMeasureChips() {
       const filter = document.getElementById('chip-filter').value.toLowerCase();
       
-      // Barres verticales
       const barContainer = document.getElementById('bar-chips');
       barContainer.innerHTML = '';
       state.numericColumns.forEach(col => {
@@ -589,7 +1059,6 @@
         barContainer.appendChild(chip);
       });
       
-      // Camembert
       const pieContainer = document.getElementById('pie-chips');
       pieContainer.innerHTML = '';
       state.numericColumns.forEach(col => {
@@ -608,7 +1077,6 @@
         pieContainer.appendChild(chip);
       });
       
-      // Barres horizontales
       const hbarContainer = document.getElementById('hbar-chips');
       hbarContainer.innerHTML = '';
       state.numericColumns.forEach(col => {
@@ -627,7 +1095,6 @@
         hbarContainer.appendChild(chip);
       });
       
-      // Colonnes de détails (toutes les colonnes, pas seulement numériques)
       const detailContainer = document.getElementById('detail-chips');
       detailContainer.innerHTML = '';
       state.columns.forEach(col => {
@@ -673,7 +1140,7 @@
           📊 Barres: <strong>${state.barMeasures.size}</strong> •
           🥧 Camembert: <strong>${state.pieMeasures.size}</strong> •
           📋 Barres H: <strong>${state.hbarMeasures.size}</strong> •
-          📝 Détails: <strong>${state.detailColumns.size}</strong><br>
+          🔍 Détails: <strong>${state.detailColumns.size}</strong><br>
           Total: <strong>${total.toLocaleString('fr-FR')}</strong> •
           Moyenne: <strong>${avg.toLocaleString('fr-FR', { maximumFractionDigits: 2 })}</strong> •
           Min: <strong>${min.toLocaleString('fr-FR')}</strong> •
@@ -871,7 +1338,6 @@
       });
     }
 
-    // Export
     function exportCSV() {
       if (!state.filtered.length) return;
       
@@ -893,7 +1359,6 @@
       URL.revokeObjectURL(url);
     }
 
-    // Event listeners
     document.getElementById('file-input').addEventListener('change', (e) => handleFile(e.target.files[0]));
     document.getElementById('search').addEventListener('input', () => setTimeout(applySearch, 200));
     document.getElementById('btn-columns').addEventListener('click', openColumnSelector);
@@ -910,7 +1375,6 @@
     
     document.getElementById('chip-filter').addEventListener('input', renderMeasureChips);
     
-    // Barres verticales
     document.getElementById('bar-all').addEventListener('click', () => {
       state.barMeasures = new Set(state.numericColumns);
       renderDashboard();
@@ -924,7 +1388,6 @@
       showToast('success', 'Mesures par défaut (barres) enregistrées');
     });
     
-    // Camembert
     document.getElementById('pie-all').addEventListener('click', () => {
       state.pieMeasures = new Set(state.numericColumns);
       renderDashboard();
@@ -938,7 +1401,6 @@
       showToast('success', 'Mesures par défaut (camembert) enregistrées');
     });
     
-    // Barres horizontales
     document.getElementById('hbar-all').addEventListener('click', () => {
       state.hbarMeasures = new Set(state.numericColumns);
       renderDashboard();
@@ -952,7 +1414,6 @@
       showToast('success', 'Mesures par défaut (barres H) enregistrées');
     });
     
-    // Colonnes de détails
     document.getElementById('detail-all').addEventListener('click', () => {
       state.detailColumns = new Set(state.columns);
       renderDashboard();
